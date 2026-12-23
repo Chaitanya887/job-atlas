@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(({ page }) => { expect((page as any).errors).toEqual([]); });
 
 test("filters jobs by visa label and country, and keeps them in the address", async ({ page }) => {
-  await page.goto("/#/jobs");
+  await page.goto("./#/jobs");
   const all = await count(page, "jobs");
   expect(all).toBeGreaterThan(1000);
   await filter(page, /^Visa in ad/);
@@ -34,7 +34,7 @@ test("filters jobs by visa label and country, and keeps them in the address", as
 });
 
 test("searches", async ({ page }) => {
-  await page.goto("/#/jobs");
+  await page.goto("./#/jobs");
   const all = await count(page, "jobs");
   await page.getByLabel("Search title, company, skill or city").fill("python berlin");
   await expect.poll(() => count(page, "jobs")).toBeLessThan(all / 5);
@@ -44,21 +44,21 @@ test("searches", async ({ page }) => {
 });
 
 test("opens a job, saves it, and remembers it", async ({ page }) => {
-  await page.goto("/#/jobs");
+  await page.goto("./#/jobs");
   await page.getByRole("row").filter({ has: page.getByRole("button") }).nth(phone(page) ? 0 : 1).getByRole("button").first().click();
   const box = phone(page) ? page.getByRole("dialog") : page.getByLabel("Job details");
   await expect(box.getByRole("link", { name: "View and apply" })).toHaveAttribute("href", /^https?:/);
   await box.getByRole("button", { name: "Save", exact: true }).click();
   await box.getByRole("button", { name: "Mark applied" }).click();
-  await page.goto("/#/jobs?view=saved"); await page.reload();
+  await page.goto("./#/jobs?view=saved"); await page.reload();
   await expect.poll(() => count(page, "jobs")).toBe(1);
-  await page.goto("/#/jobs?view=applied");
+  await page.goto("./#/jobs?view=applied");
   await expect.poll(() => count(page, "jobs")).toBe(1);
 });
 
 test("sorts by title both ways", async ({ page }) => {
   test.skip(phone(page), "headers are desktop only");
-  await page.goto("/#/jobs");
+  await page.goto("./#/jobs");
   const first = () => page.getByRole("row").nth(1).getByRole("button").first().innerText();
   await page.getByRole("button", { name: "Job", exact: true }).click();
   await expect(page).toHaveURL(/sort=title/);
@@ -69,7 +69,7 @@ test("sorts by title both ways", async ({ page }) => {
 });
 
 test("shows hidden gems and a company page", async ({ page }) => {
-  await page.goto("/#/companies");
+  await page.goto("./#/companies");
   const all = await count(page, "companies");
   await page.getByRole("button", { name: "Hidden gems" }).click();
   await expect.poll(() => count(page, "companies")).toBeLessThan(all);
@@ -80,14 +80,14 @@ test("shows hidden gems and a company page", async ({ page }) => {
 });
 
 test("coverage lists all regions and no excluded country", async ({ page }) => {
-  await page.goto("/#/overview");
+  await page.goto("./#/overview");
   for (const r of ["Nordics", "East Asia", "Southeast Asia", "Middle East"]) await expect(page.getByRole("heading", { name: r, exact: true })).toBeVisible();
   for (const c of ["India", "Bangladesh", "Sri Lanka", "Pakistan"]) await expect(page.getByRole("cell", { name: c, exact: true })).toHaveCount(0);
 });
 
 test("nothing scrolls sideways", async ({ page }) => {
   for (const p of ["jobs", "companies", "overview"]) {
-    await page.goto(`/#/${p}`); await page.reload();
+    await page.goto(`./#/${p}`); await page.reload();
     await expect(page.getByRole("navigation")).toBeVisible(); await page.waitForTimeout(500);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
