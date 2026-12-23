@@ -1,0 +1,165 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import { Bookmark, Building2, Check, EyeOff, ExternalLink, SlidersHorizontal } from "lucide-react";
+import MiniSearch from "minisearch";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import type { Company, Role, Seniority, VisaStatus } from "../../shared/types.ts";
+import { ago, cn, countryName, dateOf, daysAgo, fmt, lastVisit, LEVEL, list, place, regionOf, REGIONS, ROLE, setParams, useMedia, VISA, VISA_ORDER, type Data, type Job, type MarkApi } from "./lib.ts";
+import { DataTable } from "./table.tsx";
+import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, VisaBadge, type Option } from "./ui.tsx";
+
+const isNew = (j: Job) => !!lastVisit && j.firstSeen > lastVisit;
+const DATES = [["1", "Last 24 hours"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
+
+/** Builds the search index in slices so the page never freezes. Until it is ready, search falls back to plain matching. */
+function useSearch(jobs: Job[]) {
+  const [index, set] = useState<MiniSearch<Job>>();
+  useEffect(() => {
+    if (!jobs.length) return;
+    let live = true;
+    const m = new MiniSearch<Job>({ fields: ["title", "company", "tech", "place"], extractField: (d, f) => (f === "id" ? d.id : f === "place" ? place(d).join(" ") : f === "tech" ? d.tech.join(" ") : (d as any)[f]), searchOptions: { boost: { title: 3, company: 2 }, prefix: true, fuzzy: (t) => (t.length > 4 ? 0.2 : false), combineWith: "AND" } });
+    m.addAllAsync(jobs, { chunkSize: 400 }).then(() => live && set(m));
+    return () => { live = false; };
+  }, [jobs]);
+  return index;
+}
+
+type Key = "country" | "role" | "level" | "visa";
+const values: Record<Key, (j: Job) => string[]> = { country: (j) => [...new Set(j.places.map((p) => p.cc))], role: (j) => [j.role], level: (j) => [j.seniority], visa: (j) => [j.visa.s] };
+
+export function JobsPage({ data, params, marks }: { data: Data; params: URLSearchParams; marks: MarkApi }) {
+  const { jobs, companies } = data;
+  const [q, setQ] = useState(params.get("q") ?? "");
+  const query = useDeferredValue(q.trim());
+  const index = useSearch(jobs);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const wide = useMedia("(min-width: 1280px)"), desk = useMedia("(min-width: 900px)");
+  const byId = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
+  const current = useRef(params); current.current = params;
+  const put = (k: string, v: string | string[] | null) => { const n = new URLSearchParams(current.current); const s = Array.isArray(v) ? v.join(",") : v; s ? n.set(k, s) : n.delete(k); setParams("jobs", n); };
+  useEffect(() => { const t = setTimeout(() => { if ((current.current.get("q") ?? "") !== query) put("q", query); }, 250); return () => clearTimeout(t); }, [query]);
+
+  const sel = { country: list(params, "country"), role: list(params, "role"), level: list(params, "level"), visa: list(params, "visa") };
+  const days = params.get("days"), remote = params.get("remote") === "1", view = params.get("view") ?? "";
+  const filterKey = [query, ...Object.values(sel).map(String), days, remote, view].join("|");
+
+  const { rows, counts } = useMemo(() => {
+    let base = jobs;
+    if (query) {
+      if (index) { const hit = new Set(index.search(query).map((r) => r.id)); base = jobs.filter((j) => hit.has(j.id)); }
+      else { const words = query.toLowerCase().split(/\s+/); base = jobs.filter((j) => { const t = `${j.title} ${j.company} ${j.tech.join(" ")} ${place(j).join(" ")}`.toLowerCase(); return words.every((w) => t.includes(w)); }); }
+    }
+    base = base.filter((j) =>
+      (view === "hidden" ? marks.hidden.has(j.id) : !marks.hidden.has(j.id)) && (view !== "saved" || marks.saved.has(j.id)) && (view !== "applied" || marks.applied.has(j.id)) && (view !== "new" || isNew(j)) &&
+      (!remote || j.remote) && (!days || daysAgo(dateOf(j)) <= Number(days)));
+    const keys = Object.keys(values) as Key[];
+    const sets = Object.fromEntries(keys.map((k) => [k, new Set(sel[k])])) as Record<Key, Set<string>>;
+    const counts = Object.fromEntries(keys.map((k) => [k, {} as Record<string, number>])) as Record<Key, Record<string, number>>;
+    const rows: Job[] = [];
+    for (const j of base) {
+      const vals = keys.map((k) => values[k](j));
+      const miss = keys.filter((k, i) => sets[k].size && !vals[i]!.some((v) => sets[k].has(v)));
+      if (!miss.length) rows.push(j);
+      // Each filter's counts ignore that filter itself, so you can see what adding an option would give.
+      keys.forEach((k, i) => { if (!miss.length || (miss.length === 1 && miss[0] === k)) for (const v of vals[i]!) counts[k][v] = (counts[k][v] ?? 0) + 1; });
+    }
+    return { rows, counts };
+  }, [jobs, index, filterKey, marks]);
+
+  const options = useMemo(() => ({
+    country: [...new Set(jobs.flatMap(values.country))].map((cc): Option => ({ value: cc, label: countryName(cc), count: counts.country[cc] ?? 0, group: regionOf(cc) })).sort((a, b) => REGIONS.indexOf(a.group as never) - REGIONS.indexOf(b.group as never) || b.count - a.count),
+    role: (Object.keys(ROLE) as Role[]).map((r): Option => ({ value: r, label: ROLE[r], count: counts.role[r] ?? 0 })),
+    level: (Object.keys(LEVEL) as Seniority[]).map((r): Option => ({ value: r, label: LEVEL[r], count: counts.level[r] ?? 0 })),
+    visa: VISA_ORDER.map((r): Option => ({ value: r, label: VISA[r].label, help: VISA[r].help, count: counts.visa[r] ?? 0 })),
+  }), [jobs, counts]);
+
+  const active = Object.values(sel).flat().length + (days ? 1 : 0) + (remote ? 1 : 0);
+  const clear = () => { setQ(""); setParams("jobs", new URLSearchParams(params.get("sort") ? { sort: params.get("sort")! } : {})); };
+  const filters = (
+    <div className="px-4">
+      <Facet title="Visa support" options={options.visa} selected={sel.visa} onChange={(v) => put("visa", v)} />
+      <Facet title="Country" options={options.country} selected={sel.country} onChange={(v) => put("country", v)} searchable />
+      <Facet title="Role" options={options.role} selected={sel.role} onChange={(v) => put("role", v)} />
+      <section className="border-b py-3"><p className="mb-2 font-semibold">Posted</p><div className="flex flex-wrap gap-1.5">{DATES.map(([v, l]) => <Button key={v} size="sm" variant={days === v ? "on" : "outline"} aria-pressed={days === v} onClick={() => put("days", days === v ? null : v)}>{l}</Button>)}</div>
+        <Button size="sm" className="mt-1.5" variant={remote ? "on" : "outline"} aria-pressed={remote} onClick={() => put("remote", remote ? null : "1")}>Remote only</Button></section>
+      <Facet title="Seniority" options={options.level} selected={sel.level} onChange={(v) => put("level", v)} />
+    </div>
+  );
+
+  const columns = useMemo<ColumnDef<Job, any>[]>(() => [
+    { id: "title", accessorFn: (j) => j.title.toLowerCase(), header: "Job", cell: ({ row: { original: j } }) => (
+      <div className="flex items-center gap-3">
+        <Logo name={j.company} website={byId.get(j.cid)?.website} />
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5"><button type="button" className={cn("truncate text-left font-semibold", marks.applied.has(j.id) && "text-muted")}>{j.title}</button>{isNew(j) && <Badge className="bg-accent text-accent-ink">New</Badge>}{marks.applied.has(j.id) && <Badge className="bg-soft text-muted">Applied</Badge>}</p>
+          <p className="truncate text-muted"><a className="hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a> · {ROLE[j.role]}</p>
+        </div>
+      </div>) },
+    { id: "country", accessorFn: (j) => countryName(j.places[0]!.cc) + (j.places[0]!.name ?? ""), header: "Location", cell: ({ row: { original: j } }) => { const p = place(j); return <div className="min-w-0" title={p.join("\n")}><p className="truncate">{p[0]}</p><p className="truncate text-xs text-muted">{[p.length > 1 && `+${p.length - 1} more`, j.remote && "Remote"].filter(Boolean).join(" · ")}</p></div>; } },
+    { id: "visa", accessorFn: (j) => VISA_ORDER.indexOf(j.visa.s), header: "Visa", cell: ({ row: { original: j } }) => <VisaBadge visa={j.visa} /> },
+    { id: "posted", accessorFn: dateOf, header: "Posted", cell: ({ row: { original: j } }) => <span className="text-muted" title={dateOf(j)}>{ago(dateOf(j))}</span> },
+    { id: "act", header: "", enableSorting: false, cell: ({ row: { original: j } }) => <button type="button" data-stop aria-label={marks.saved.has(j.id) ? `Unsave ${j.title}` : `Save ${j.title}`} aria-pressed={marks.saved.has(j.id)} onClick={() => marks.toggle("saved", j.id)} className={cn("rounded p-1.5 text-muted hover:text-accent", marks.saved.has(j.id) && "text-accent")}><Bookmark className="size-4" fill={marks.saved.has(j.id) ? "currentColor" : "none"} /></button> },
+  ], [byId, marks]);
+
+  const jobId = params.get("job");
+  const job = useMemo(() => (jobId ? jobs.find((j) => j.id === jobId) : undefined), [jobs, jobId]);
+  const newCount = useMemo(() => jobs.filter(isNew).length, [jobs]);
+  const views = [["", "All"], ...(newCount ? [["new", `New since last visit (${fmt(newCount)})`]] : []), ["saved", `Saved (${marks.saved.size})`], ["applied", `Applied (${marks.applied.size})`], ...(marks.hidden.size ? [["hidden", `Hidden (${marks.hidden.size})`]] : [])] as [string, string][];
+
+  return (
+    <div className="flex h-full min-h-0">
+      {desk && <aside aria-label="Filters" className="w-64 shrink-0 overflow-y-auto border-r bg-card">{filters}</aside>}
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div className="space-y-2.5 border-b bg-card px-4 py-3">
+          <div className="flex gap-2">
+            <SearchBox label="Search title, company, skill or city" value={q} onChange={setQ} />
+            {!desk && <Button onClick={() => setFiltersOpen(true)}><SlidersHorizontal />Filters{active > 0 && ` (${active})`}</Button>}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <div className="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label="Lists">{views.map(([v, l]) => <Button key={v} size="sm" variant={view === v ? "on" : "ghost"} aria-pressed={view === v} onClick={() => put("view", v)}>{l}</Button>)}</div>
+            <p aria-live="polite" className="ml-auto text-muted tabular-nums">{fmt(rows.length)} jobs</p>
+            {(active > 0 || q) && <button type="button" onClick={clear} className="font-medium text-accent hover:underline">Clear filters</button>}
+          </div>
+        </div>
+        <div className="min-h-0 flex-1">
+          {rows.length
+            ? <DataTable rows={rows} columns={columns} label="Jobs" grid="minmax(0,1fr) minmax(0,190px) 124px 96px 32px" rowHeight={desk ? 60 : 98} compact={!desk} sort={params.get("sort") ?? "-posted"} onSort={(s) => put("sort", s)} getId={(j) => j.id} selected={jobId ?? undefined} onOpen={(j) => put("job", j.id)} resetKey={filterKey}
+                mobile={(j) => <div className="py-2.5"><button type="button" className="block w-full truncate text-left font-semibold">{j.title}</button><p className="truncate text-muted">{j.company} · {place(j)[0]}{j.places.length > 1 && ` +${j.places.length - 1}`}</p><p className="mt-1.5 flex items-center gap-2"><VisaBadge visa={j.visa} /><span className="text-xs text-muted">{ago(dateOf(j))}</span></p></div>} />
+            : <Empty title={view === "saved" ? "No saved jobs yet" : view === "applied" ? "No applications marked yet" : "No jobs match"}>{view && !active && !q ? "Open a job and use the buttons there to add it to this list." : <Button className="mt-1" onClick={clear}>Clear filters</Button>}</Empty>}
+        </div>
+      </main>
+      {job && wide && <aside aria-label="Job details" className="w-[380px] shrink-0 overflow-y-auto border-l bg-card"><Detail job={job} company={byId.get(job.cid)} marks={marks} onClose={() => put("job", null)} /></aside>}
+      {!wide && <Sheet open={!!job} onClose={() => put("job", null)} title="Job details">{job && <Detail job={job} company={byId.get(job.cid)} marks={marks} />}</Sheet>}
+      {!desk && <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" side="left">{filters}<div className="sticky bottom-0 border-t bg-card p-3"><Button variant="solid" className="w-full" onClick={() => setFiltersOpen(false)}>Show {fmt(rows.length)} jobs</Button></div></Sheet>}
+    </div>
+  );
+}
+
+function Detail({ job: j, company, marks, onClose }: { job: Job; company?: Company; marks: MarkApi; onClose?: () => void }) {
+  const mark = (k: "saved" | "applied" | "hidden") => marks[k].has(j.id);
+  return (
+    <div className="space-y-5 p-5">
+      <div>
+        <div className="mb-3 flex items-center gap-2.5"><Logo name={j.company} website={company?.website} /><a className="font-medium hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a>{onClose && <Button variant="ghost" size="sm" className="ml-auto" onClick={onClose}>Close</Button>}</div>
+        <h2 className="text-xl leading-snug font-semibold text-balance">{j.title}</h2>
+        <p className="mt-1.5 text-muted">{ROLE[j.role]} · {LEVEL[j.seniority]} · posted {ago(dateOf(j)).toLowerCase()}{j.remote && " · remote"}</p>
+        {j.stale && <p className="mt-2 text-maybe">This company's job board didn't load on the last check, so the job may have closed.</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a className={buttonClass({ variant: "solid" })} href={j.url} target="_blank" rel="noreferrer">View and apply<ExternalLink /></a>
+        <Button variant={mark("saved") ? "on" : "outline"} aria-pressed={mark("saved")} onClick={() => marks.toggle("saved", j.id)}><Bookmark />{mark("saved") ? "Saved" : "Save"}</Button>
+        <Button variant={mark("applied") ? "on" : "outline"} aria-pressed={mark("applied")} onClick={() => marks.toggle("applied", j.id)}><Check />{mark("applied") ? "Applied" : "Mark applied"}</Button>
+        <Button variant="ghost" onClick={() => marks.toggle("hidden", j.id)}><EyeOff />{mark("hidden") ? "Unhide" : "Hide"}</Button>
+      </div>
+      <section className={cn("rounded-lg p-3.5", VISA[j.visa.s].tone)}>
+        <h3 className="font-semibold">{VISA[j.visa.s].label}</h3>
+        <p className="mt-0.5 text-ink">{VISA[j.visa.s].help}</p>
+        {j.visa.e && (["stated", "relocation", "none"].includes(j.visa.s) ? <blockquote className="mt-2 text-ink">“{j.visa.e}”</blockquote> : <p className="mt-2 text-ink">Source: {j.visa.e}</p>)}
+        {!j.read && <p className="mt-2 text-ink">The full ad hasn't been read yet, so check it for visa details.</p>}
+      </section>
+      <section><h3 className="mb-1 font-semibold">{j.places.length > 1 ? "Locations" : "Location"}</h3><ul>{place(j).map((p) => <li key={p}>{p}</li>)}</ul></section>
+      {j.tech.length > 0 && <section><h3 className="mb-1.5 font-semibold">Skills mentioned</h3><div className="flex flex-wrap gap-1.5">{j.tech.map((t) => <Badge key={t} className="bg-soft">{t}</Badge>)}</div></section>}
+      {company && <section className="border-t pt-4"><h3 className="mb-1 font-semibold">About {j.company}</h3>{company.about && <p className="mb-2">{company.about}</p>}<a className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline" href={`#/company/${encodeURIComponent(company.id)}`}><Building2 className="size-4" />See {company.open === 1 ? "company" : `all ${fmt(company.open)} jobs`}</a></section>}
+    </div>
+  );
+}
+export type { VisaStatus };

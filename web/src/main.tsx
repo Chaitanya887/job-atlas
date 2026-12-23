@@ -1,0 +1,33 @@
+import { Moon, Sun } from "lucide-react";
+import { StrictMode, useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { CompaniesPage, CompanyPage } from "./companies.tsx";
+import "./index.css";
+import { JobsPage } from "./jobs.tsx";
+import { ago, cn, useData, useMarks, useRoute } from "./lib.ts";
+import { OverviewPage } from "./overview.tsx";
+import { Button, Empty } from "./ui.tsx";
+
+const NAV = [["jobs", "Jobs"], ["companies", "Companies"], ["overview", "Coverage"]] as const;
+function App() {
+  const data = useData(), marks = useMarks(), { path, params } = useRoute();
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const flip = () => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); try { localStorage.setItem("ja.theme", d ? "dark" : "light"); } catch { /* not saved */ } };
+  const page = path.startsWith("company/") ? "companies" : path;
+  useEffect(() => { document.title = `${NAV.find(([p]) => p === page)?.[1] ?? "Jobs"} · Job Atlas`; }, [page]);
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="flex shrink-0 items-center gap-1 border-b bg-card px-4 sm:gap-2">
+        <a href="#/jobs" className="mr-2 py-3 text-base font-bold tracking-tight whitespace-nowrap sm:mr-4">Job Atlas</a>
+        <nav aria-label="Main" className="flex">{NAV.map(([p, l]) => <a key={p} href={`#/${p}`} aria-current={page === p ? "page" : undefined} className={cn("border-b-2 border-transparent px-2 py-3 font-medium text-muted hover:text-ink sm:px-3", page === p && "border-accent text-ink")}>{l}</a>)}</nav>
+        {data.meta && <p className="ml-auto hidden text-xs text-muted sm:block">Updated {ago(data.meta.updatedAt).toLowerCase()}</p>}
+        <Button variant="ghost" size="icon" className="ml-auto sm:ml-1" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
+      </header>
+      <div className="min-h-0 flex-1">
+        {data.loading ? <Empty title="Loading jobs…" /> : data.error ? <Empty title="Couldn't load the job data"><p>Check your connection, then try again.</p><Button className="mt-3" onClick={() => location.reload()}>Try again</Button></Empty>
+          : path.startsWith("company/") ? <CompanyPage key={path} data={data} id={path.slice(8)} /> : page === "companies" ? <CompaniesPage data={data} params={params} /> : page === "overview" ? <OverviewPage data={data} /> : <JobsPage data={data} params={params} marks={marks} />}
+      </div>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

@@ -1,0 +1,141 @@
+import type { Board, Company, Job, Role, Visa } from "../shared/types.ts";
+import { boardKey } from "../shared/types.ts";
+import { fold, looseName, normName } from "./classify/text.ts";
+import { FEEDS } from "./adapters/index.ts";
+import type { Curated, ShardResult, Sponsors } from "./store.ts";
+
+const DAY = 864e5;
+const age = (from: string, to: string) => (+new Date(to) - +new Date(from)) / DAY;
+export const STALE_DAYS = 7;
+
+export function mergeJobs(prev: Job[], results: ShardResult[], today: string): Job[] {
+  const loaded = new Set(results.filter((r) => r.ok).map((r) => r.key));
+  const failed = new Set(results.filter((r) => !r.ok).map((r) => r.key));
+  const jobs = new Map<string, Job>();
+  for (const j of prev) {
+    if (loaded.has(j.board)) continue; // the board loaded, so its new list is the truth
+    // Failed or not reached today: keep for up to a week, and flag only real failures.
+    if (age(j.lastSeen, today) <= STALE_DAYS) jobs.set(j.id, { ...j, ...((failed.has(j.board) || j.stale) && { stale: true }) });
+  }
+  for (const r of results) for (const j of r.jobs) jobs.set(j.id, j);
+  return dedupe([...jobs.values()]);
+}
+
+/** Same company, title and places is one job. Direct boards beat feeds, then the newest wins. */
+function dedupe(jobs: Job[]): Job[] {
+  const feed = (j: Job) => FEEDS.has(j.board.split(":")[0]!);
+  const rank = [...jobs].sort((a, b) => Number(feed(a)) - Number(feed(b)) || Number(!!a.stale) - Number(!!b.stale) || (b.posted ?? "").localeCompare(a.posted ?? "") || a.id.localeCompare(b.id));
+  const seen = new Set<string>();
+  return rank.filter((j) => {
+    const base = `${normName(j.company)}|${fold(j.title).replace(/\(.*?\)/g, "").replace(/\W+/g, " ").trim() || j.title}`;
+    const key = `${base}|${j.places.map((p) => p.cc + p.name).sort()}`;
+    // Feeds often shorten the location, so compare them by country only.
+    const loose = j.places.map((p) => `${base}~${p.cc}`);
+    if (seen.has(key) || (feed(j) && loose.some((k) => seen.has(k)))) return false;
+    seen.add(key); loose.forEach((k) => seen.add(k));
+    return true;
+  });
+}
+
+export function checkDrop(before: number, after: number, allow = false) {
+  if (!allow && before > 500 && after < before * 0.6) throw new Error(`refusing to publish: jobs fell from ${before} to ${after}. Set ALLOW_DROP=1 if this is real.`);
+}
+
+export function updateBoards(boards: Board[], results: ShardResult[], jobs: Job[], today: string): Board[] {
+  const byKey = new Map(results.map((r) => [r.key, r]));
+  const live = new Set(jobs.map((j) => j.board));
+  return boards.map((b) => {
+    const r = byKey.get(boardKey(b));
+    if (!r) return b;
+    if (!r.ok) return { ...b, fails: (b.fails ?? 0) + 1 };
+    const { fails: _, ...rest } = b;
+    return { ...rest, name: b.name || r.name || "", lastOk: today, relevant: r.jobs.length > 0 || live.has(boardKey(b)) };
+  });
+}
+
+type Evidence = Company["evidence"][number];
+export class SponsorIndex {
+  #exact = new Map<string, Set<string>>();
+  #loose = new Map<string, Set<string>>();
+  #firstWord = new Map<string, Map<string, number>>();
+  #curated = new Map<string, Curated[]>();
+  #cache = new Map<string, Evidence[]>();
+  constructor(private sponsors: Sponsors, curated: Curated[]) {
+    for (const [cc, { names }] of Object.entries(sponsors)) {
+      const uniq = new Set(names), first = new Map<string, number>();
+      for (const n of uniq) { const w = n.split(" ")[0]!; first.set(w, (first.get(w) ?? 0) + 1); }
+      this.#exact.set(cc, uniq); this.#firstWord.set(cc, first);
+      this.#loose.set(cc, new Set([...uniq].map(looseName).filter((n) => n.length >= 5)));
+    }
+    for (const c of curated) { const k = normName(c.name); this.#curated.set(k, [...(this.#curated.get(k) ?? []), c]); }
+  }
+  /** All evidence for a company, in any country. */
+  evidence(company: string): Evidence[] {
+    const n = normName(company);
+    let out = this.#cache.get(n);
+    if (out) return out;
+    out = [];
+    for (const [cc, s] of Object.entries(this.sponsors)) {
+      const exact = this.#exact.get(cc)!.has(n);
+      const loose = looseName(company);
+      // "Spring" could be any of dozens of unrelated firms starting with that word.
+      const vague = n.length < 4 || (!n.includes(" ") && (this.#firstWord.get(cc)!.get(n) ?? 0) > 6);
+      if (exact || (loose.length >= 5 && this.#loose.get(cc)!.has(loose))) out.push({ country: cc, source: s.source, url: s.url, certain: exact && !vague });
+    }
+    for (const c of this.#curated.get(n) ?? []) if (c.certain || !/Japan Dev/.test(c.source)) out.push({ country: c.country, source: c.source, url: c.url, certain: c.certain });
+    this.#cache.set(n, out);
+    return out;
+  }
+  /** The ad's own words win; then sponsor evidence for the country the job is in. */
+  label(j: Job): Visa {
+    const ad = j.ad ?? { s: "unknown" as const };
+    if (ad.s === "none" || ad.s === "stated") return ad;
+    const local = this.evidence(j.company).filter((e) => j.places.some((p) => p.cc === e.country));
+    const sure = local.find((e) => e.certain);
+    if (sure) return { s: "sponsor", e: sure.source };
+    if (ad.s === "relocation") return ad;
+    return local[0] ? { s: "possible", e: local[0].source } : { s: "unknown" };
+  }
+}
+
+const top = <T>(xs: T[], n: number): T[] => [...Map.groupBy(xs, (x) => x)].sort((a, b) => b[1].length - a[1].length).slice(0, n).map(([k]) => k);
+export const companyId = (name: string) => normName(name).replace(/[^\p{L}\p{N}]+/gu, "-") || "unknown";
+
+export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex, curated: Curated[], results: ShardResult[], famous: string[], today: string): Company[] {
+  const boardBy = new Map(boards.map((b) => [boardKey(b), b]));
+  const info = new Map<string, { about?: string; website?: string }>();
+  for (const r of results) for (const [name, v] of Object.entries(r.about ?? {})) {
+    const k = companyId(name), old = info.get(k);
+    info.set(k, { about: old?.about ?? v.about, website: old?.website ?? v.website });
+  }
+  // Remember what was learned on earlier days, when descriptions were read.
+  const known = new Set(famous.map(normName));
+  const out: Company[] = [];
+  for (const [id, js] of Map.groupBy(jobs, (j) => companyId(j.company))) {
+    const board = js.map((j) => boardBy.get(j.board)).find((b) => b && !FEEDS.has(b.ats));
+    const i = info.get(id);
+    if (board) { board.about ??= i?.about; board.website ??= i?.website; }
+    const name = top(js.map((j) => j.company), 1)[0]!;
+    const evidence = index.evidence(name);
+    const stated = js.filter((j) => j.visa.s === "stated").length;
+    const newWeek = js.filter((j) => age(j.posted ?? j.firstSeen, today) <= 7).length;
+    const visaJobs = js.filter((j) => j.visa.s === "stated" || j.visa.s === "sponsor").length;
+    const refused = js.filter((j) => j.visa.s === "none").length;
+    const isFamous = known.has(normName(name)) || [...known].some((k) => k.length > 4 && normName(name).startsWith(k + " "));
+    // Small to mid-size, actively hiring, with real visa evidence, and not mostly refusing.
+    const gem = isFamous || !visaJobs || js.length > 60 || refused > js.length / 2 || /recruit|staffing|personal|consult|talent|agency/i.test(name) ? 0
+      : Math.round(Math.min(stated, 10) * 6 + Math.min(visaJobs, 10) * 2 + Math.min(newWeek, 8) * 2 + (js.length >= 3 ? 10 : 0) + (evidence.some((e) => e.certain) ? 10 : 0));
+    out.push({
+      id, name, website: board?.website ?? i?.website, about: board?.about ?? i?.about, careers: board?.url ?? js[0]!.url, evidence,
+      countries: top(js.flatMap((j) => [...new Set(j.places.map((p) => p.cc))]), 30), roles: top(js.map((j) => j.role), 14) as Role[], tech: top(js.flatMap((j) => j.tech), 8),
+      open: js.length, newWeek, statedJobs: stated, gem,
+    });
+  }
+  // Known visa sponsors with no matching opening today are still worth knowing about.
+  const have = new Set(out.map((c) => c.id));
+  for (const [id, cs] of Map.groupBy(curated.filter((c) => c.certain), (c) => companyId(c.name))) {
+    if (have.has(id)) continue;
+    out.push({ id, name: cs[0]!.name, website: cs[0]!.website, careers: cs[0]!.website || cs[0]!.url, evidence: index.evidence(cs[0]!.name), countries: [...new Set(cs.map((c) => c.country))], roles: [], tech: [], open: 0, newWeek: 0, statedJobs: 0, gem: 0 });
+  }
+  return out.sort((a, b) => b.open - a.open);
+}

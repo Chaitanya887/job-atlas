@@ -1,0 +1,105 @@
+name: Daily scan
+on:
+  schedule:
+    - cron: "17 1 * * *" # 01:17 UTC, off the hour because GitHub delays busy slots
+  workflow_dispatch:
+    inputs:
+      allow_drop: { description: "Publish even if the job count falls sharply", type: boolean, default: false }
+  push:
+    branches: [main]
+    paths: ["web/**", "shared/**", "data/**"]
+concurrency: { group: daily, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  prepare:
+    # A push to main republishes the site from stored data, without scanning again.
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - &node
+        uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Load stored data
+        run: |
+          mkdir -p state
+          if git ls-remote --exit-code origin data >/dev/null; then
+            git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
+          else echo "First run: no stored data yet"; fi
+      - run: npm run prepare-data
+      - uses: actions/upload-artifact@v7
+        with: { name: state, path: state, retention-days: 3 }
+
+  scan:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        ats: [greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas]
+    steps:
+      - uses: actions/checkout@v7
+      - *node
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with: { name: state, path: state }
+      - run: npm run scan -- --ats ${{ matrix.ats }} --minutes 170
+      - uses: actions/upload-artifact@v7
+        with: { name: "shard-${{ matrix.ats }}", path: shards, retention-days: 3 }
+
+  publish:
+    needs: [prepare, scan]
+    # One source failing must not stop the others from being published.
+    if: ${{ !cancelled() && (needs.prepare.result == 'success' || github.event_name == 'push') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: write, pages: write, id-token: write, actions: write }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - *node
+      - run: npm ci
+      - if: github.event_name == 'push'
+        name: Load stored data
+        run: |
+          mkdir -p state
+          if git ls-remote --exit-code origin data >/dev/null; then
+            git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
+          else echo "No stored data yet; the site stays empty until the first scan finishes."; fi
+      - if: github.event_name != 'push'
+        uses: actions/download-artifact@v8
+        with: { name: state, path: state }
+      - if: github.event_name != 'push'
+        uses: actions/download-artifact@v8
+        with: { pattern: "shard-*", path: shards, merge-multiple: true }
+      - run: npm run merge
+        env: { ALLOW_DROP: "${{ inputs.allow_drop && '1' || '' }}" }
+      - run: npm run build
+      - if: github.event_name != 'push'
+        name: Store data (single commit, so the repo stays small)
+        run: |
+          cd state && git init -q -b data && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Data $(date -u +%F)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data
+          rm -rf .git
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - if: github.event_name != 'push'
+        name: Weekly backup, last 8 kept
+        run: |
+          if [ "$(date -u +%u)" = 7 ] || [ "$(gh release list --limit 100 --json tagName -q '[.[]|select(.tagName|startswith("backup-"))]|length')" = 0 ]; then
+            tag="backup-$(date -u +%F)"; zip -qr backup.zip state
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" backup.zip --title "Backup $(date -u +%F)" --notes "Automatic copy of all job and company data."
+            gh release list --limit 100 --json tagName -q '.[].tagName|select(startswith("backup-"))' | sort -r | tail -n +9 | xargs -r -n1 gh release delete --yes --cleanup-tag
+          fi
+          # GitHub pauses schedules after 60 quiet days; re-enabling keeps this one running.
+          gh workflow enable daily.yml || true
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+      - id: pages
+        uses: actions/deploy-pages@v5

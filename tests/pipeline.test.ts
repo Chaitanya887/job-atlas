@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { buildCompanies, checkDrop, mergeJobs, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
+import type { ShardResult, Sponsors } from "../scraper/store.ts";
+import type { Job } from "../shared/types.ts";
+
+const job = (id: string, over: Partial<Job> = {}): Job => ({ id, title: "Engineer " + id, board: "lever:acme", company: "Acme", places: [{ cc: "GB", name: "London" }], role: "software", seniority: "mid", remote: false, firstSeen: "2026-12-01", lastSeen: "2026-12-23", url: "https://x.co/" + id, visa: { s: "unknown" }, ad: { s: "unknown" }, tech: [], read: true, ...over });
+const res = (key: string, ok: boolean, jobs: Job[] = []): ShardResult => ({ key, ok, total: jobs.length, jobs });
+const T = "2026-12-24";
+
+describe("merge", () => {
+  it("removes a job only when its board loaded without it", () => {
+    expect(mergeJobs([job("a"), job("b")], [res("lever:acme", true, [job("b")])], T).map((j) => j.id)).toEqual(["b"]);
+  });
+  it("keeps and flags jobs when the board failed, then drops them after a week", () => {
+    const kept = mergeJobs([job("a")], [res("lever:acme", false)], T);
+    expect(kept).toHaveLength(1); expect(kept[0]!.stale).toBe(true);
+    expect(mergeJobs([job("a", { lastSeen: "2026-12-10" })], [res("lever:acme", false)], T)).toHaveLength(0);
+  });
+  it("keeps jobs from boards that were not due, without flagging them", () => {
+    expect(mergeJobs([job("a")], [], T)[0]!.stale).toBeUndefined();
+  });
+  it("merges the same job from a feed and a company board, keeping the company's", () => {
+    const direct = job("a", { title: "Dev (m/f/d)", board: "lever:acme" }), feed = job("b", { title: "Dev", board: "arbeitnow:feed", places: [{ cc: "GB", name: "" }], company: "Acme Ltd" });
+    expect(mergeJobs([], [res("arbeitnow:feed", true, [feed]), res("lever:acme", true, [direct])], T).map((j) => j.id)).toEqual(["a"]);
+  });
+  it("keeps the same title in two cities", () => {
+    expect(mergeJobs([], [res("lever:acme", true, [job("a", { title: "Dev" }), job("b", { title: "Dev", places: [{ cc: "GB", name: "Leeds" }] })])], T)).toHaveLength(2);
+  });
+  it("refuses to publish after a sudden drop", () => {
+    expect(() => checkDrop(1000, 500)).toThrow(/refusing/);
+    expect(() => checkDrop(1000, 700)).not.toThrow();
+    expect(() => checkDrop(1000, 10, true)).not.toThrow();
+  });
+  it("counts failures and resets them on success", () => {
+    const b = { ats: "lever", slug: "acme", name: "", url: "", fails: 2 };
+    expect(updateBoards([b], [res("lever:acme", false)], [], T)[0]!.fails).toBe(3);
+    expect(updateBoards([b], [res("lever:acme", true, [job("a")])], [job("a")], T)[0]).toMatchObject({ relevant: true, lastOk: T });
+  });
+});
+
+const sponsors: Sponsors = { GB: { source: "UK", url: "", fetched: T, names: ["acme", "monzo bank", "spotify uk", ...Array.from({ length: 9 }, (_, i) => `spring ${i}`), "spring"] } };
+describe("sponsors", () => {
+  const ix = new SponsorIndex(sponsors, [{ name: "Mercari, Inc.", country: "JP", source: "Japan Dev company profile", url: "", certain: true }]);
+  const label = (over: Partial<Job>) => ix.label(job("x", over)).s;
+  it("needs the register of the job's own country", () => {
+    expect(label({})).toBe("sponsor");
+    expect(label({ places: [{ cc: "DE", name: "" }] })).toBe("unknown");
+    expect(label({ company: "Mercari", places: [{ cc: "JP", name: "" }] })).toBe("sponsor");
+  });
+  it("marks loose and vague names as only possible", () => {
+    expect(label({ company: "Spotify" })).toBe("possible");
+    expect(label({ company: "Spring" })).toBe("possible");
+    expect(label({ company: "Nobody" })).toBe("unknown");
+  });
+  it("lets the ad win", () => {
+    expect(label({ ad: { s: "none", e: "no" } })).toBe("none");
+    expect(label({ ad: { s: "stated", e: "yes" }, company: "Nobody" })).toBe("stated");
+  });
+  it("does not call famous or refusing companies hidden gems", () => {
+    const mk = (company: string, s: "stated" | "none") => ["1", "2", "3"].map((i) => job(company + i, { company, visa: { s }, ad: { s } }));
+    const js = [...mk("Acme", "stated"), ...mk("Google", "stated"), ...mk("Nope", "none")];
+    const by = Object.fromEntries(buildCompanies(js, [], ix, [], [], ["Google"], T).map((c) => [c.name, c.gem]));
+    expect(by.Acme).toBeGreaterThan(0); expect(by.Google).toBe(0); expect(by.Nope).toBe(0);
+  });
+});
