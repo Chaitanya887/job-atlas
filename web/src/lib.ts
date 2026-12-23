@@ -2,6 +2,7 @@ import { clsx, type ClassValue } from "clsx";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { twMerge } from "tailwind-merge";
 import { countryName, regionOf } from "../../shared/countries.ts";
+import { NO_PREFS, type Prefs } from "./score.ts";
 import type { Company, Job as FullJob, Meta, Region, Role, Seniority, VisaStatus } from "../../shared/types.ts";
 
 export const cn = (...x: ClassValue[]) => twMerge(clsx(x));
@@ -82,6 +83,14 @@ export function useMarks() {
   return useMemo(() => ({ ...sets, toggle }), [sets, toggle]);
 }
 export type MarkApi = ReturnType<typeof useMarks>;
+
+/* ---------- what suits you, on this device only ---------- */
+const PREFS = "ja.prefs";
+export function usePrefs() {
+  const [p, set] = useState<Prefs>(() => { try { return { ...NO_PREFS, ...JSON.parse(localStorage.getItem(PREFS) ?? "{}") }; } catch { return NO_PREFS; } });
+  const save = useCallback((next: Prefs) => { set(next); try { localStorage.setItem(PREFS, JSON.stringify(next)); } catch { /* storage blocked: lasts for this visit */ } }, []);
+  return [p, save] as const;
+}
 
 /** The day of the previous visit. Jobs first seen after it are "new since last visit". */
 export const lastVisit = (() => {

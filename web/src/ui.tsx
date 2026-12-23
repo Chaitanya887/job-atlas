@@ -29,7 +29,7 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
 }
 
 export interface Option { value: string; label: string; count: number; group?: string; help?: string }
-export function Facet({ title, options, selected, onChange, searchable, open: initial = true }: { title: string; options: Option[]; selected: string[]; onChange: (v: string[]) => void; searchable?: boolean; open?: boolean }) {
+export function Facet({ title, options, selected, onChange, searchable, open: initial = true, find = "Find a country" }: { title: string; options: Option[]; selected: string[]; onChange: (v: string[]) => void; searchable?: boolean; open?: boolean; find?: string }) {
   const [open, setOpen] = useState(initial);
   const [q, setQ] = useState("");
   const shown = options.filter((o) => (o.count > 0 || selected.includes(o.value)) && (!q || o.label.toLowerCase().includes(q.toLowerCase())));
@@ -43,7 +43,7 @@ export function Facet({ title, options, selected, onChange, searchable, open: in
       </button>
       {open && (
         <div className="mt-2">
-          {searchable && <input aria-label={`Find in ${title}`} placeholder="Find a country" value={q} onChange={(e) => setQ(e.target.value)} className="mb-2 h-8 w-full rounded-md border bg-card px-2.5 text-[13px] placeholder:text-muted" />}
+          {searchable && <input aria-label={`Find in ${title}`} placeholder={find} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2 h-8 w-full rounded-md border bg-card px-2.5 text-[13px] placeholder:text-muted" />}
           <div className={cn(searchable && "max-h-72 overflow-y-auto pr-1")}>
             {groups.map((g) => {
               const items = shown.filter((o) => o.group === g), values = items.map((o) => o.value), all = values.every((v) => selected.includes(v));

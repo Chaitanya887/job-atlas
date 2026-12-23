@@ -1,12 +1,16 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { Bookmark, Building2, Check, EyeOff, ExternalLink, SlidersHorizontal } from "lucide-react";
+import { Bookmark, Building2, Check, EyeOff, ExternalLink, SlidersHorizontal, Sparkles } from "lucide-react";
 import MiniSearch from "minisearch";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Company, Role, Seniority, VisaStatus } from "../../shared/types.ts";
-import { ago, cn, countryName, dateOf, daysAgo, fmt, isOld, languageNote, lastVisit, LEVEL, list, needsLanguage, OLD_DAYS, place, regionOf, REGIONS, ROLE, setParams, useMedia, VISA, VISA_ORDER, type Data, type Job, type MarkApi } from "./lib.ts";
+import { ago, cn, countryName, dateOf, daysAgo, fmt, isOld, languageNote, lastVisit, LEVEL, list, needsLanguage, OLD_DAYS, place, regionOf, REGIONS, ROLE, setParams, useMedia, usePrefs, VISA, VISA_ORDER, type Data, type Job, type MarkApi } from "./lib.ts";
+import { PrefsPanel } from "./prefs.tsx";
+import { hasPrefs, score } from "./score.ts";
 import { DataTable } from "./table.tsx";
 import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, Toggle, VisaBadge, type Option } from "./ui.tsx";
 
+const same = (j: Job) => j.cid;
+const SORT_ONLY = ["best"];
 const isNew = (j: Job) => !!lastVisit && j.firstSeen > lastVisit;
 const DATES = [["1", "Last 24 hours"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
 
@@ -33,6 +37,11 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
   const index = useSearch(jobs);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const wide = useMedia("(min-width: 1280px)"), desk = useMedia("(min-width: 900px)");
+  const [prefs, savePrefs] = usePrefs();
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const mineSet = hasPrefs(prefs);
+  const scores = useMemo(() => new Map(mineSet ? jobs.map((j) => [j.id, score(j, prefs)]) : []), [jobs, prefs, mineSet]);
+  const sort = params.get("sort") ?? (mineSet ? "best" : "-posted"), best = mineSet && sort === "best";
   const byId = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
   const current = useRef(params); current.current = params;
   const put = (k: string, v: string | string[] | null) => { const n = new URLSearchParams(current.current); const s = Array.isArray(v) ? v.join(",") : v; s ? n.set(k, s) : n.delete(k); setParams("jobs", n); };
@@ -43,6 +52,7 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
   // On unless switched off. Your own lists always show everything you put in them.
   const ownList = view === "saved" || view === "applied" || view === "hidden";
   const english = params.get("lang") !== "any", fresh = params.get("fresh") === "1";
+  const grouped = params.get("group") !== "off" && !ownList;
   const filterKey = [query, ...Object.values(sel).map(String), days, remote, view, english, fresh].join("|");
 
   const { rows, counts, other, old } = useMemo(() => {
@@ -85,6 +95,7 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
       <section className="border-b py-2">
         <Toggle label="English is enough" checked={english} onChange={(v) => put("lang", v ? null : "any")} help={english ? `Hiding ${fmt(other)} that need another language` : `Showing ${fmt(other)} that need another language`} />
         <Toggle label="Hide old ads" checked={fresh} onChange={(v) => put("fresh", v ? "1" : null)} help={`${fmt(old)} posted over ${OLD_DAYS} days ago`} />
+        <Toggle label="One row per company" checked={params.get("group") !== "off"} onChange={(v) => put("group", v ? null : "off")} help="Shows the top job, with a button for the rest" />
       </section>
       <Facet title="Visa support" options={options.visa} selected={sel.visa} onChange={(v) => put("visa", v)} />
       <Facet title="Country" options={options.country} selected={sel.country} onChange={(v) => put("country", v)} searchable />
@@ -96,19 +107,21 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
   );
 
   const columns = useMemo<ColumnDef<Job, any>[]>(() => [
-    { id: "title", accessorFn: (j) => j.title.toLowerCase(), header: "Job", cell: ({ row: { original: j } }) => (
+    { id: "title", accessorFn: (j) => j.title.toLowerCase(), header: "Job", cell: ({ row: { original: j }, table }) => (
       <div className="flex items-center gap-3">
         <Logo name={j.company} website={byId.get(j.cid)?.website} />
         <div className="min-w-0">
           <p className="flex items-center gap-1.5"><button type="button" className={cn("truncate text-left font-semibold", marks.applied.has(j.id) && "text-muted")}>{j.title}</button>{isOld(j) && <Badge className="bg-maybe-soft text-maybe" title={`Posted over ${OLD_DAYS} days ago`}>Old ad</Badge>}{isNew(j) && <Badge className="bg-accent text-accent-ink">New</Badge>}{marks.applied.has(j.id) && <Badge className="bg-soft text-muted">Applied</Badge>}</p>
-          <p className="truncate text-muted"><a className="hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a>{languageNote(j) && <> · <span className={cn(needsLanguage(j) && "text-no")}>{languageNote(j)}</span></>} · {ROLE[j.role]}</p>
+          <div className="flex items-center gap-2"><p className="truncate text-muted"><a className="hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a>{languageNote(j) && <> · <span className={cn(needsLanguage(j) && "text-no")}>{languageNote(j)}</span></>} · {ROLE[j.role]}</p>{table.options.meta?.more(j)}</div>
+          {best && <Why list={scores.get(j.id)?.why} />}
         </div>
       </div>) },
+    { id: "best", accessorFn: (j) => -(scores.get(j.id)?.points ?? 0) * 1e4 + daysAgo(dateOf(j)), header: "Match" },
     { id: "country", accessorFn: (j) => countryName(j.places[0]!.cc) + (j.places[0]!.name ?? ""), header: "Location", cell: ({ row: { original: j } }) => { const p = place(j); return <div className="min-w-0" title={p.join("\n")}><p className="truncate">{p[0]}</p><p className="truncate text-xs text-muted">{[p.length > 1 && `+${p.length - 1} more`, j.remote && "Remote"].filter(Boolean).join(" · ")}</p></div>; } },
     { id: "visa", accessorFn: (j) => VISA_ORDER.indexOf(j.visa.s), header: "Visa", cell: ({ row: { original: j } }) => <VisaBadge visa={j.visa} /> },
     { id: "posted", accessorFn: dateOf, header: "Posted", cell: ({ row: { original: j } }) => <span className="text-muted" title={dateOf(j)}>{ago(dateOf(j))}</span> },
     { id: "act", header: "", enableSorting: false, cell: ({ row: { original: j } }) => <button type="button" data-stop aria-label={marks.saved.has(j.id) ? `Unsave ${j.title}` : `Save ${j.title}`} aria-pressed={marks.saved.has(j.id)} onClick={() => marks.toggle("saved", j.id)} className={cn("rounded p-1.5 text-muted hover:text-accent", marks.saved.has(j.id) && "text-accent")}><Bookmark className="size-4" fill={marks.saved.has(j.id) ? "currentColor" : "none"} /></button> },
-  ], [byId, marks]);
+  ], [byId, marks, scores, best]);
 
   const jobId = params.get("job");
   const job = useMemo(() => (jobId ? jobs.find((j) => j.id === jobId) : undefined), [jobs, jobId]);
@@ -126,23 +139,31 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <div className="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label="Lists">{views.map(([v, l]) => <Button key={v} size="sm" variant={view === v ? "on" : "ghost"} aria-pressed={view === v} onClick={() => put("view", v)}>{l}</Button>)}</div>
+            <div className="flex gap-1" role="group" aria-label="Order">
+              <Button size="sm" variant={best ? "on" : "outline"} aria-pressed={best} onClick={() => (mineSet ? put("sort", "best") : setPrefsOpen(true))}><Sparkles />Best for you</Button>
+              {mineSet && <Button size="sm" variant="ghost" onClick={() => setPrefsOpen(true)}>Edit what suits you</Button>}
+              {mineSet && <Button size="sm" variant={sort === "-posted" ? "on" : "ghost"} aria-pressed={sort === "-posted"} onClick={() => put("sort", "-posted")}>Newest</Button>}
+            </div>
             <p aria-live="polite" className="ml-auto text-muted tabular-nums">{fmt(rows.length)} jobs</p>
             {(active > 0 || q) && <button type="button" onClick={clear} className="font-medium text-accent hover:underline">Clear filters</button>}
           </div>
         </div>
         <div className="min-h-0 flex-1">
           {rows.length
-            ? <DataTable rows={rows} columns={columns} label="Jobs" grid="minmax(0,1fr) minmax(0,190px) 124px 96px 32px" rowHeight={desk ? 60 : 98} compact={!desk} sort={params.get("sort") ?? "-posted"} onSort={(s) => put("sort", s)} getId={(j) => j.id} selected={jobId ?? undefined} onOpen={(j) => put("job", j.id)} resetKey={filterKey}
-                mobile={(j) => <div className="py-2.5"><button type="button" className="block w-full truncate text-left font-semibold">{j.title}</button><p className="truncate text-muted">{j.company} · {place(j)[0]}{j.places.length > 1 && ` +${j.places.length - 1}`}</p><p className="mt-1.5 flex items-center gap-2"><VisaBadge visa={j.visa} /><span className="truncate text-xs text-muted">{ago(dateOf(j))}{isOld(j) && " · old ad"}{languageNote(j) && <span className={cn(needsLanguage(j) && "text-no")}> · {languageNote(j)}</span>}</span></p></div>} />
+            ? <DataTable rows={rows} columns={columns} label="Jobs" grid="minmax(0,1fr) minmax(0,190px) 124px 96px 32px" rowHeight={(desk ? 60 : 98) + (best ? 20 : 0)} hidden={SORT_ONLY} groupBy={grouped ? same : undefined} compact={!desk} sort={sort === "best" && !mineSet ? "-posted" : sort} onSort={(s) => put("sort", s)} getId={(j) => j.id} selected={jobId ?? undefined} onOpen={(j) => put("job", j.id)} resetKey={filterKey}
+                mobile={(j, more) => <div className="py-2.5"><button type="button" className="block w-full truncate text-left font-semibold">{j.title}</button><div className="flex items-center gap-2"><p className="truncate text-muted">{j.company} · {place(j)[0]}{j.places.length > 1 && ` +${j.places.length - 1}`}</p>{more}</div>{best && <Why list={scores.get(j.id)?.why} />}<p className="mt-1.5 flex items-center gap-2"><VisaBadge visa={j.visa} /><span className="truncate text-xs text-muted">{ago(dateOf(j))}{isOld(j) && " · old ad"}{languageNote(j) && <span className={cn(needsLanguage(j) && "text-no")}> · {languageNote(j)}</span>}</span></p></div>} />
             : <Empty title={view === "saved" ? "No saved jobs yet" : view === "applied" ? "No applications marked yet" : "No jobs match"}>{view && !active && !q ? "Open a job and use the buttons there to add it to this list." : <Button className="mt-1" onClick={clear}>Clear filters</Button>}</Empty>}
         </div>
       </main>
+      <PrefsPanel open={prefsOpen} onClose={() => setPrefsOpen(false)} prefs={prefs} jobs={jobs} onSave={(p) => { savePrefs(p); if (hasPrefs(p)) put("sort", null); }} />
       {job && wide && <aside aria-label="Job details" className="w-[380px] shrink-0 overflow-y-auto border-l bg-card"><Detail job={job} company={byId.get(job.cid)} marks={marks} onClose={() => put("job", null)} /></aside>}
       {!wide && <Sheet open={!!job} onClose={() => put("job", null)} title="Job details">{job && <Detail job={job} company={byId.get(job.cid)} marks={marks} />}</Sheet>}
       {!desk && <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" side="left">{filters}<div className="sticky bottom-0 border-t bg-card p-3"><Button variant="solid" className="w-full" onClick={() => setFiltersOpen(false)}>Show {fmt(rows.length)} jobs</Button></div></Sheet>}
     </div>
   );
 }
+
+const Why = ({ list }: { list?: string[] }) => <p className="truncate text-xs text-accent">{list?.slice(0, 5).join(" · ") || "No match on what you chose"}</p>;
 
 function Detail({ job: j, company, marks, onClose }: { job: Job; company?: Company; marks: MarkApi; onClose?: () => void }) {
   const mark = (k: "saved" | "applied" | "hidden") => marks[k].has(j.id);

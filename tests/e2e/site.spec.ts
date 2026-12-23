@@ -121,3 +121,41 @@ test("the page itself never scrolls, also after using a filter far down", async 
     expect(await extra()).toEqual({ room: 0, at: 0 });
   }
 });
+
+test("shows one row per company and opens the rest on request", async ({ page }) => {
+  await page.goto("./#/jobs");
+  const rows = async () => Number(await page.getByRole("table").getAttribute("aria-rowcount"));
+  await count(page, "jobs");
+  const before = await rows();
+  expect(before).toBeLessThan(await count(page, "jobs"));
+  const more = page.getByRole("button", { name: /^\+ [\d,]+ more$/ }).first();
+  const extra = Number((await more.innerText()).replace(/\D/g, ""));
+  await more.click();
+  await expect.poll(rows).toBe(before + extra);
+  await expect(page).not.toHaveURL(/job=/);
+  await page.getByRole("button", { name: "Show one" }).first().click();
+  await expect.poll(rows).toBe(before);
+});
+
+test("ranks by what suits you, explains why, and can be reset", async ({ page }) => {
+  await page.goto("./#/jobs");
+  const all = await count(page, "jobs");
+  const best = page.getByRole("button", { name: "Best for you", exact: true });
+  await best.click();
+  const panel = page.getByRole("dialog");
+  await panel.locator("label").filter({ hasText: /^Backend/ }).click();
+  await panel.getByRole("slider", { name: /Your experience/ }).fill("3");
+  await panel.getByLabel("Find in Skills you have").fill("python");
+  await panel.locator("label").filter({ hasText: /^Python/ }).first().click();
+  await panel.getByRole("button", { name: "Show jobs" }).click();
+  await expect(best).toHaveAttribute("aria-pressed", "true");
+  const top = page.getByRole("row").nth(phone(page) ? 0 : 1);
+  await expect(top).toContainText(/Backend/); await expect(top).toContainText(/Python/);
+  expect(await count(page, "jobs")).toBe(all); // ranking never hides anything
+  await page.reload();
+  await expect(best).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Edit what suits you" }).click();
+  await panel.getByRole("button", { name: "Reset" }).click();
+  await panel.getByRole("button", { name: "Show jobs" }).click();
+  await expect(best).toHaveAttribute("aria-pressed", "false");
+});

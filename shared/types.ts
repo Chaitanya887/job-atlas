@@ -17,6 +17,8 @@ export interface Visa { s: VisaStatus; /** evidence: the ad's sentence, or the s
 export type LanguageStatus = "english" | "plus" | "needed" | "unknown";
 export interface Language { s: LanguageStatus; l?: string[]; /** evidence */ e?: string }
 
+export interface Experience { min: number; max?: number; /** evidence */ e: string }
+
 /** What an adapter returns before classification. */
 export interface RawJob {
   id: string;
@@ -50,6 +52,8 @@ export interface Job {
   visa: Visa;
   /** missing on jobs stored before this was added */
   lang?: Language;
+  /** years of experience asked for; missing when the ad does not say */
+  exp?: Experience;
   /** what the ad itself said, kept so sponsor matching can be redone; not sent to the site */
   ad?: Visa;
   /** version of the ad-reading rules that read the ad; not sent to the site */
