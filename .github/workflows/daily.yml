@@ -5,16 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       allow_drop: { description: "Publish even if the job count falls sharply", type: boolean, default: false }
-  push:
-    branches: [main]
-    paths: ["web/**", "shared/**", "data/**", "scraper/**"]
 concurrency: { group: daily, cancel-in-progress: false }
 permissions: { contents: read }
 
 jobs:
   prepare:
-    # A push to main republishes the site from stored data, without scanning again.
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,7 +31,7 @@ jobs:
   scan:
     needs: prepare
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -47,48 +42,39 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v8
         with: { name: state, path: state }
-      - run: npm run scan -- --ats ${{ matrix.ats }} --minutes 170
+      - run: npm run scan -- --ats ${{ matrix.ats }} --minutes 60
       - uses: actions/upload-artifact@v7
         with: { name: "shard-${{ matrix.ats }}", path: shards, retention-days: 3 }
 
   publish:
     needs: [prepare, scan]
     # One source failing must not stop the others from being published.
-    if: ${{ !cancelled() && (needs.prepare.result == 'success' || github.event_name == 'push') }}
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    concurrency: { group: pages, cancel-in-progress: false }
     permissions: { contents: write, pages: write, id-token: write, actions: write }
     environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v7
+        with: { ref: main } # newest website, even if it changed during the scan
       - *node
       - run: npm ci
-      - if: github.event_name == 'push'
-        name: Load stored data
-        run: |
-          mkdir -p state
-          if git ls-remote --exit-code origin data >/dev/null; then
-            git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
-          else echo "No stored data yet; the site stays empty until the first scan finishes."; fi
-      - if: github.event_name != 'push'
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with: { name: state, path: state }
-      - if: github.event_name != 'push'
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with: { pattern: "shard-*", path: shards, merge-multiple: true }
       - run: npm run merge
         env: { ALLOW_DROP: "${{ inputs.allow_drop && '1' || '' }}" }
       - run: npm run build
-      - if: github.event_name != 'push'
-        name: Store data (single commit, so the repo stays small)
+      - name: Store data (single commit, so the repo stays small)
         run: |
           cd state && git init -q -b data && git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Data $(date -u +%F)"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data
           rm -rf .git
         env: { GH_TOKEN: "${{ github.token }}" }
-      - if: github.event_name != 'push'
-        name: Weekly backup, last 8 kept
+      - name: Weekly backup, last 8 kept
         run: |
           if [ "$(date -u +%u)" = 7 ] || [ "$(gh release list --limit 100 --json tagName -q '[.[]|select(.tagName|startswith("backup-"))]|length')" = 0 ]; then
             tag="backup-$(date -u +%F)"; zip -qr backup.zip state

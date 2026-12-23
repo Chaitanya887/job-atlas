@@ -1,0 +1,28 @@
+name: Publish site
+# Website changes go live from the stored data within minutes, without waiting for a scan.
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "shared/**", "data/**", "scraper/**", ".github/workflows/site.yml"]
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Load stored data
+        run: mkdir -p state && git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
+      - run: npm run merge
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
+      - id: pages
+        uses: actions/deploy-pages@v5
