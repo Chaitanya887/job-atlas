@@ -26,7 +26,7 @@ export function score(j: Job, p: Prefs): { points: number; why: string[] } {
   if (skills.length) parts.push([Math.min(4, skills.length) * 6, skills.slice(0, 3).join(", ")]);
   const cc = j.places.find((x) => p.countries.includes(x.cc))?.cc;
   if (cc) parts.push([20, cc === "RM" ? "Remote" : countryName(cc)]);
-  const visa = { stated: [20, "visa in ad"], sponsor: [12, "known sponsor"], relocation: [8, "relocation help"], possible: [4, "possible sponsor"], none: [-25, "no sponsorship"], unknown: undefined }[j.visa.s] as [number, string] | undefined;
+  const visa = { stated: [20, "visa in ad"], sponsor: [12, "known sponsor"], past: [9, "sponsored before"], relocation: [8, "relocation help"], possible: [4, "possible sponsor"], none: [-25, "no sponsorship"], unknown: undefined }[j.visa.s] as [number, string] | undefined;
   if (visa) parts.push(visa);
   const age = daysAgo(dateOf(j));
   if (age <= 14) parts.push([age <= 3 ? 10 : 6, "recent"]);

@@ -82,9 +82,27 @@ export const COUNTRIES: Country[] = [
   c("LB", "Lebanon", "Middle East", "", "beirut"),
   c("EG", "Egypt", "Middle East", "misr,مصر", "cairo,giza,alexandria egypt,new cairo,القاهرة"),
   c("TR", "Turkey", "Middle East", "turkiye,tuerkei,turkei", "istanbul,ankara,izmir,bursa,antalya,kocaeli,gebze"),
+
+  // Hamilton, Newcastle and Victoria are left out: alone, they are more often somewhere else.
+  c("AU", "Australia", "Oceania", "new south wales,queensland,tasmania,nsw,qld", "sydney,melbourne,brisbane,perth,adelaide,canberra,gold coast,hobart,parramatta,geelong,wollongong,north sydney"),
+  c("NZ", "New Zealand", "Oceania", "aotearoa", "auckland,wellington,christchurch,dunedin,tauranga,queenstown,palmerston north"),
+
+  // Downloaded by the site only when asked for. US_ONLY in the site and "US last" in location.ts rely on this code.
+  c("US", "United States", "United States", "usa,us,u.s.,u.s.a.,united states of america,the united states", "new york,new york city,nyc,manhattan,brooklyn,san francisco,south san francisco,sf bay area,bay area,seattle,boston,chicago,los angeles,austin,denver,dallas,houston,atlanta,miami,san diego,san jose,palo alto,mountain view,menlo park,sunnyvale,santa clara,redwood city,cupertino,san mateo,foster city,oakland,berkeley,santa monica,culver city,irvine,philadelphia,pittsburgh,washington dc,washington d.c.,phoenix,scottsdale,salt lake city,lehi,minneapolis,detroit,nashville,raleigh,charlotte,tampa,orlando,boulder,bellevue,kirkland,redmond,las vegas,portland"),
 ];
 
 export const REMOTE_CODE = "RM";
+export const US = "US";
 export const BY_CODE: Record<string, Country> = Object.fromEntries(COUNTRIES.map((x) => [x.code, x]));
-export const countryName = (code: string) => (code === REMOTE_CODE ? "Remote (region-wide)" : BY_CODE[code]?.name ?? code);
+export const countryName = (code: string) => (code === REMOTE_CODE ? "Remote, no country" : BY_CODE[code]?.name ?? code);
 export const regionOf = (code: string): Region => BY_CODE[code]?.region ?? "Remote";
+
+/** How the site groups countries. Regions above only decide which data file a job is stored in. */
+export const CONTINENTS = ["Europe", "Asia", "Australia & New Zealand", "North America", "Africa"] as const;
+export type Continent = (typeof CONTINENTS)[number];
+const CONTINENT: Record<Region, Continent | undefined> = {
+  "Western Europe": "Europe", Nordics: "Europe", "Southern Europe": "Europe", "Central Europe & Baltics": "Europe", "Rest of Europe": "Europe",
+  "East Asia": "Asia", "Southeast Asia": "Asia", "Middle East": "Asia", Oceania: "Australia & New Zealand", "United States": "North America", Remote: undefined,
+};
+/** Undefined for remote jobs that name no country. */
+export const continentOf = (code: string): Continent | undefined => (code === "EG" ? "Africa" : CONTINENT[regionOf(code)]);

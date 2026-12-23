@@ -1,0 +1,84 @@
+# How it works
+
+Each daily run has three steps. All of them run on GitHub Actions, defined in [daily.yml](../.github/workflows/daily.yml).
+
+```mermaid
+flowchart TD
+  D[("data branch")] --> P[prepare.ts]
+  L["Board lists, sponsor registers,<br/>company websites"] --> P
+  P --> R["run.ts, once per source, in parallel"]
+  R --> S["Results per source"]
+  S --> M[merge.ts]
+  M --> D
+  M --> F["Website data files"]
+  F --> G[GitHub Pages]
+```
+
+## 1. Prepare
+
+[prepare.ts](../scraper/prepare.ts) refreshes the sponsor lists and grows the list of company boards. A "board" is one company's page on a hiring system, for example `jobs.lever.co/acme`. The [company finder](sources.md#company-finder) also runs here.
+
+If a sponsor list fails to download, the previous copy is kept.
+
+## 2. Scan
+
+[run.ts](../scraper/run.ts) reads one hiring system or feed. GitHub starts one job per source, so a slow or broken source doesn't hold up the others. Each source stops after 60 minutes.
+
+Not every board is read every day:
+
+| Board | How often |
+|---|---|
+| Has matching jobs, or is a feed | Daily |
+| Never read successfully | Daily, until it loads or has failed three times in a row |
+| No matching jobs | Weekly |
+| Failed three times in a row, or ten if it had matching jobs | About monthly |
+
+Boards with matching jobs go first. A board not reached in time is left for a later run.
+
+For each ad, the scan keeps those with a tech title in a covered place, then works out visa support, languages, years of experience, skills and who may take a remote job. See [How ads are read](reading-ads.md).
+
+Requests identify themselves as `job-atlas/1.0`. When a service says "too many requests", everything sent to that service waits. Services known to refuse bursts have a fixed minimum gap in [http.ts](../scraper/http.ts).
+
+## 3. Merge and publish
+
+[merge.ts](../scraper/merge.ts) combines the new results with the stored jobs:
+
+- **Duplicates are removed.** The same company, title and place count as one job. A company's own ad beats a copy from a feed.
+- **Company names are joined.** "BearingPoint Austria" and "BearingPoint Romania" become one company, using names and websites. The rules are in [identity.ts](../scraper/identity.ts).
+- **Sponsor evidence is attached,** by matching each company against the lists for the job's own country.
+- **New boards are added** when a feed's ad links to a company's hiring page. They are read from the next run on.
+
+It then writes the day's [scan log](maintaining.md#start-with-the-days-log), which also appears on the run's page on GitHub: a verdict, jobs per source, and jobs per country with the change since the last run.
+
+## When something goes wrong
+
+- **A board doesn't load:** its jobs stay for up to 7 days after they were last seen, marked internally as stale.
+- **A board loads without a job:** the job is removed straight away.
+- **A feed that had 20 or more jobs suddenly has none:** that counts as a failure, so its jobs are kept for up to 7 days.
+- **A source crashes or runs out of time:** the boards it had read by then are used, and the log names the source.
+- **A site changes its format:** the reader reports a failure. It does not report "no jobs", which would delete good data.
+- **The total falls by more than 40%:** nothing is published. See [Maintaining it](maintaining.md#nothing-was-published).
+
+## Storage
+
+There is no database. [store.ts](../scraper/store.ts) is the only file that knows where data lives.
+
+| File on the `data` branch | Contents |
+|---|---|
+| `jobs/*.json` | Jobs, one file per region |
+| `companies.json` | Companies and their visa evidence |
+| `boards.json` | Every known board and when it last loaded |
+| `sponsors.json`, `curated.json` | Names from registers, and evidence from smaller lists |
+| `finder.json` | Company websites already visited |
+| `meta.json` | Totals, last update and results per source |
+| `logs/` | One log per day for the last 14 days |
+
+The `data` branch always holds a single commit, which keeps the repository small but means it has no history. Backups cover that: about once a week the run saves a zip under [Releases](https://github.com/Chaitanya887/job-atlas/releases) and keeps the last eight. Full ad texts are not stored, only the sentences used as evidence.
+
+## The website
+
+The site is static. It loads the job files when opened and does all searching, filtering and ranking in the browser.
+
+US jobs and US-only companies are in separate files. They are loaded only when someone turns on "Include US jobs" or picks the US or North America, so other visitors don't wait for them.
+
+Saved, hidden and applied jobs, preferences and the theme are kept in the browser's local storage. Clearing site data removes them.

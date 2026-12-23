@@ -1,6 +1,7 @@
 import { decode, htmlToText, normName } from "../classify/text.ts";
-import { parseCsv } from "../csv.ts";
-import { getText, pool } from "../http.ts";
+import { strFromU8, unzipSync } from "fflate";
+import { csvObjects, parseCsv } from "../csv.ts";
+import { getBytes, getText, pool } from "../http.ts";
 import type { Curated, Sponsors } from "../store.ts";
 import { discover } from "./seeds.ts";
 
@@ -44,7 +45,7 @@ export async function japanDev(prev: Curated[], limit: number) {
       const policy = htmlToText(/>\s*Visa Sponsorship\s*<\/div>\s*<div[^>]*>([\s\S]*?)<\/div>/.exec(page)?.[1] ?? "");
       if (!name) return;
       boards.push(...discover(page, name));
-const refuses = /\b(not|no|don't|doesn't|cannot|can't|unable)\b/i.test(policy.split(/[.\n]/)[0] ?? "");
+      const refuses = /\b(not|no|don't|doesn't|cannot|can't|unable)\b/i.test(policy.split(/[.\n]/)[0] ?? "");
       const yes = (/>\s*Visa Sponsorship\s*<\/a>/.test(page) || /sponsor|support|provide|yes|help/i.test(policy)) && !refuses; // checklist badge, or the written policy
       out.set(url, { name, country: "JP", source: JD, url, certain: yes, fetched: today() });
     } catch (e) { console.warn("japan-dev", url, String(e)); }
@@ -76,4 +77,40 @@ export async function community() {
     for (const p of classifyLocations([{ text: m[3]!.replace(/.*\bto (the )?/i, "") }])) curated.push({ name: m[1]!, country: p.cc, source: "Community relocation list (2024)", url, certain: false });
   enough(curated.length, 20, "community list");
   return { curated, boards: discover(md) };
+}
+
+/** US employers with approved H-1B petitions. 2023 is the newest year USCIS publishes as a file. */
+export async function us(): Promise<Sponsors[string]> {
+  const url = "https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub/h-1b-employer-data-hub-files";
+  const files = [...(await getText(url)).matchAll(/href="([^"]+h1b_datahubexport-(\d{4})\.csv)"/g)].sort((a, b) => Number(b[2]) - Number(a[2]));
+  if (!files[0]) throw new Error("USCIS: no file link");
+  const names = new Set<string>();
+  for (const r of csvObjects(await getText(new URL(files[0][1]!, url).href, { timeout: 90_000 }))) {
+    const approved = ["Initial Approval", "Initial Approvals", "Continuing Approval", "Continuing Approvals"].reduce((n, k) => n + (Number((r[k] ?? "0").replace(/\D/g, "")) || 0), 0);
+    if (approved && r.Employer) for (const n of r.Employer.split(/\bd\/?b\/?a\b/i)) if (n.trim()) names.add(normName(n));
+  }
+  enough(names.size, 10_000, "USCIS");
+  return { source: `US government data: had H-1B approvals in ${files[0][2]}`, url, names: [...names].sort(), fetched: today() };
+}
+
+/** Irish employers that received work permits this year and last. */
+export async function ie(): Promise<Sponsors[string]> {
+  const names = new Set<string>(), base = "https://enterprise.gov.ie/en/publications/employment-permit-statistics-", year = new Date().getFullYear(), years: number[] = [];
+  let url = "";
+  for (const y of [year, year - 1]) {
+    const page = await getText(`${base}${y}.html`).catch(() => "");
+    const file = /href="([^"]*compan[^"]*\.xlsx)"/i.exec(page)?.[1];
+    if (!file) continue;
+    url ||= `${base}${y}.html`; years.push(y);
+    for (const row of sheet(await getBytes(new URL(file, base).href, { timeout: 60_000 }, 2))) { const n = row.find((c) => /[a-z]{2}/i.test(c)); if (n && !/^(employer|company|grand total|total|name)\b/i.test(n)) names.add(normName(n)); }
+  }
+  enough(names.size, 1_000, "Irish permits");
+  return { source: `Irish government list: got work permits in ${years.sort().join(" or ")}`, url, names: [...names].sort(), fetched: today() };
+}
+/** Rows of the first sheet of an Excel file, as text. */
+export function sheet(file: Uint8Array): string[][] {
+  const z = unzipSync(file, { filter: (f) => /sharedStrings\.xml$|worksheets\/sheet1\.xml$/.test(f.name) }), text = (re: RegExp) => { const k = Object.keys(z).find((n) => re.test(n)); return k ? strFromU8(z[k]!) : ""; };
+  const plain = (s: string) => decode([...s.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => m[1]).join(""));
+  const shared = [...text(/sharedStrings/).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => plain(m[1]!));
+  return [...text(/sheet1/).matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map((r) => [...r[1]!.matchAll(/<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map((c) => { const v = /<v>([\s\S]*?)<\/v>/.exec(c[2] ?? "")?.[1] ?? ""; return /t="s"/.test(c[1]!) ? shared[Number(v)] ?? "" : /t="inlineStr"/.test(c[1]!) ? plain(c[2] ?? "") : decode(v); }));
 }

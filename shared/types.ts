@@ -1,6 +1,6 @@
 export type Region =
   | "Western Europe" | "Nordics" | "Southern Europe" | "Central Europe & Baltics" | "Rest of Europe"
-  | "East Asia" | "Southeast Asia" | "Middle East" | "Remote";
+  | "East Asia" | "Southeast Asia" | "Middle East" | "Oceania" | "United States" | "Remote";
 
 export type Role =
   | "software" | "fullstack" | "frontend" | "backend" | "mobile" | "devops" | "systems" | "embedded"
@@ -9,13 +9,17 @@ export type Role =
 export type Seniority = "intern" | "junior" | "mid" | "senior" | "lead";
 
 /** stated: the ad offers it. sponsor/possible: matched a register or curated source. */
-export type VisaStatus = "stated" | "relocation" | "sponsor" | "possible" | "none" | "unknown";
+export type VisaStatus = "stated" | "relocation" | "sponsor" | "past" | "possible" | "none" | "unknown";
 
 export interface Visa { s: VisaStatus; /** evidence: the ad's sentence, or the source's name */ e?: string }
 
 /** english: ad is in English and asks for nothing else. plus: another language helps. needed: another language is required, or the ad is not in English. */
 export type LanguageStatus = "english" | "plus" | "needed" | "unknown";
 export interface Language { s: LanguageStatus; l?: string[]; /** evidence */ e?: string }
+
+/** Who may take a remote job. limited: only people in the places in `w`. unstated: the ad does not say. */
+export type RemoteScope = "worldwide" | "asia" | "india" | "limited" | "unstated";
+export interface Remote { s: RemoteScope; /** where, for limited */ w?: string; /** hours or time zones asked for */ tz?: string; /** evidence */ e?: string }
 
 export interface Experience { min: number; max?: number; /** evidence */ e: string }
 
@@ -30,6 +34,11 @@ export interface RawJob {
   /** HTML or plain text. Undefined when it needs a separate request. */
   description?: string;
   companyName?: string;
+  /** Feeds only: the company's own site, and the address where people apply. */
+  website?: string;
+  apply?: string;
+  /** Visa facts given as data rather than in the ad's words. */
+  visa?: Visa;
 }
 export interface RawLocation { text: string; countryCode?: string }
 
@@ -58,6 +67,8 @@ export interface Job {
   ad?: Visa;
   /** version of the ad-reading rules that read the ad; not sent to the site */
   v?: number;
+  /** only on remote jobs: who may apply */
+  rem?: Remote;
   tech: string[];
   /** false when the ad text has not been read yet */
   read: boolean;
@@ -85,11 +96,14 @@ export interface Company {
   about?: string;
   careers: string;
   /** source name -> evidence */
-  evidence: { country: string; source: string; url?: string; certain: boolean }[];
+  evidence: { country: string; source: string; url?: string; certain: boolean; /** approvals in earlier years, not a current licence */ past?: boolean }[];
   countries: string[];
   roles: Role[];
   tech: string[];
+  /** open jobs outside the US */
   open: number;
+  /** open jobs in the US only */
+  us?: number;
   newWeek: number;
   /** jobs whose ad offers visa sponsorship */
   statedJobs: number;

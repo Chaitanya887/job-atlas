@@ -1,4 +1,5 @@
 import type { Board, Company, Job, Role, Visa } from "../shared/types.ts";
+import { US } from "../shared/countries.ts";
 import { boardKey } from "../shared/types.ts";
 import { fold, looseName, normName } from "./classify/text.ts";
 import { FEEDS } from "./adapters/index.ts";
@@ -20,6 +21,17 @@ export function mergeJobs(prev: Job[], results: ShardResult[], today: string, wh
   }
   for (const r of results) for (const j of r.jobs) jobs.set(j.id, j);
   return dedupe([...jobs.values()], who);
+}
+
+/** A feed with this many jobs does not run dry overnight; an empty answer means something broke on its side. */
+export const FEED_HAD_JOBS = 20;
+/** Turns such an empty answer into a failure, so the feed's jobs are kept like those of any board that didn't load. */
+export function distrustEmptyFeeds(prev: Job[], results: ShardResult[]): ShardResult[] {
+  const had = Map.groupBy(prev, (j) => j.board);
+  return results.map((r) => {
+    const n = had.get(r.key)?.length ?? 0;
+    return r.ok && !r.jobs.length && n >= FEED_HAD_JOBS && FEEDS.has(r.key.split(":")[0]!) ? { ...r, ok: false, error: `It answered, but without any matching jobs. It had ${n} before, and those were kept` } : r;
+  });
 }
 
 /** Same company, title and places is one job. Direct boards beat feeds, then the newest wins. */
@@ -55,6 +67,8 @@ export function updateBoards(boards: Board[], results: ShardResult[], jobs: Job[
 }
 
 type Evidence = Company["evidence"][number];
+/** These lists show who got approvals in earlier years, not who holds a licence today. */
+const PAST = new Set(["US", "IE"]);
 export class SponsorIndex {
   #exact = new Map<string, Set<string>>();
   #loose = new Map<string, Set<string>>();
@@ -81,7 +95,7 @@ export class SponsorIndex {
       const loose = looseName(company);
       // "Spring" could be any of dozens of unrelated firms starting with that word.
       const vague = n.length < 4 || (!n.includes(" ") && (this.#firstWord.get(cc)!.get(n) ?? 0) > 6);
-      if (exact || (loose.length >= 5 && this.#loose.get(cc)!.has(loose))) out.push({ country: cc, source: s.source, url: s.url, certain: exact && !vague });
+      if (exact || (loose.length >= 5 && this.#loose.get(cc)!.has(loose))) out.push({ country: cc, source: s.source, url: s.url, certain: exact && !vague, ...(PAST.has(cc) && { past: true }) });
     }
     for (const c of this.#curated.get(n) ?? []) if (c.certain || !/Japan Dev/.test(c.source)) out.push({ country: c.country, source: c.source, url: c.url, certain: c.certain });
     this.#cache.set(n, out);
@@ -98,8 +112,8 @@ export class SponsorIndex {
     const ad = j.ad ?? { s: "unknown" as const };
     if (ad.s === "none" || ad.s === "stated") return ad;
     const local = this.evidenceFor(aliases).filter((e) => j.places.some((p) => p.cc === e.country));
-    const sure = local.find((e) => e.certain);
-    if (sure) return { s: "sponsor", e: sure.source };
+    const sure = local.find((e) => e.certain && !e.past) ?? local.find((e) => e.certain);
+    if (sure) return { s: sure.past ? "past" : "sponsor", e: sure.source };
     if (ad.s === "relocation") return ad;
     return local[0] ? { s: "possible", e: local[0].source } : { s: "unknown" };
   }
@@ -119,7 +133,9 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
   // Remember what was learned on earlier days, when descriptions were read.
   const known = new Set(famous.map(normName));
   const out: Company[] = [];
-  for (const [id, js] of Map.groupBy(jobs, (j) => who(j.company).id)) {
+  for (const [id, every] of Map.groupBy(jobs, (j) => who(j.company).id)) {
+    // US jobs are counted apart, because the site leaves them out until asked.
+    const abroad = every.filter((j) => j.places[0]!.cc !== US), js = abroad.length ? abroad : every;
     const board = js.map((j) => boardBy.get(j.board)).find((b) => b && !FEEDS.has(b.ats));
     const i = info.get(id);
     if (board) { board.about ??= i?.about; board.website ??= i?.website; }
@@ -127,7 +143,7 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
     const evidence = index.evidenceFor(aliases);
     const stated = js.filter((j) => j.visa.s === "stated").length;
     const newWeek = js.filter((j) => age(j.posted ?? j.firstSeen, today) <= 7).length;
-    const visaJobs = js.filter((j) => j.visa.s === "stated" || j.visa.s === "sponsor").length;
+    const visaJobs = js.filter((j) => j.visa.s === "stated" || j.visa.s === "sponsor" || j.visa.s === "past").length;
     const refused = js.filter((j) => j.visa.s === "none").length;
     const isFamous = known.has(normName(name)) || [...known].some((k) => k.length > 4 && normName(name).startsWith(k + " "));
     // Small to mid-size, actively hiring, with real visa evidence, and not mostly refusing.
@@ -136,7 +152,7 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
     out.push({
       id, name, website: board?.website ?? i?.website, about: board?.about ?? i?.about, careers: board?.url ?? js[0]!.url, evidence,
       countries: top(js.flatMap((j) => [...new Set(j.places.map((p) => p.cc))]), 30), roles: top(js.map((j) => j.role), 14) as Role[], tech: top(js.flatMap((j) => j.tech), 8),
-      open: js.length, newWeek, statedJobs: stated, gem,
+      open: abroad.length, ...(every.length > abroad.length && { us: every.length - abroad.length }), newWeek, statedJobs: stated, gem,
     });
   }
   // Known visa sponsors with no matching opening today are still worth knowing about.
@@ -146,5 +162,5 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
     out.push({ id, name: cs[0]!.name, website: cs[0]!.website, careers: cs[0]!.website || cs[0]!.url, evidence: index.evidence(cs[0]!.name), countries: [...new Set(cs.map((c) => c.country))], roles: [], tech: [], open: 0, newWeek: 0, statedJobs: 0, gem: 0 });
   }
   if (new Set(out.map((c) => c.id)).size !== out.length) throw new Error("duplicate company ids");
-  return out.sort((a, b) => b.open - a.open);
+  return out.sort((a, b) => b.open - a.open || (b.us ?? 0) - (a.us ?? 0));
 }

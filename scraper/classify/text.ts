@@ -26,7 +26,7 @@ export const sentences = (text: string) =>
   text.split(/\n|(?<=[.!?。！？])\s+|(?<=[。！？])/).map((s) => s.trim()).filter((s) => s.length > 3);
 
 /** Company name reduced to a comparable form: no accents, punctuation or legal suffixes. */
-const LEGAL = /\b(ltd|limited|llp|llc|lp|plc|inc|incorporated|corp|corporation|gmbh|mbh|ag|se|kg|kgaa|co|company|bv|b v|nv|n v|sa|s a|sas|sarl|srl|s r l|spa|s p a|ab|as|a s|aps|oy|oyj|pte|pty|sdn|bhd|kk|k k|sp z o o|spzoo|ug|cv|c v|vof|holding|holdings|cooperatief|u a)\b/g;
+const LEGAL = /\b(ltd|limited|llp|llc|lp|plc|inc|incorporated|corp|corporation|gmbh|mbh|ag|se|kg|kgaa|co|company|bv|b v|nv|n v|sa|s a|sas|sarl|srl|s r l|spa|s p a|ab|as|a s|aps|aktiebolag|s r o|sro|spol|oy|oyj|pte|pty|sdn|bhd|kk|k k|sp z o o|spzoo|ug|cv|c v|vof|holding|holdings|cooperatief|u a)\b/g;
 export function normName(s: string): string {
   const base = fold(decode(s)).replace(/\(.*?\)/g, " ").replace(/株式会社|合同会社|有限公司|주식회사/g, " ").replace(/&/g, " and ").replace(/(?<=\w)\.(?=\w\b)/g, "").replace(/'/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const cut = base.replace(LEGAL, " ").replace(/\b(and)\s*$/, "").replace(/^the /, "").replace(/\s+/g, " ").trim();

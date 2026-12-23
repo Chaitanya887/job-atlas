@@ -1,0 +1,122 @@
+# Maintaining Job Atlas
+
+The site needs no routine work. This page is for changing it, or for when something breaks.
+
+## What runs by itself
+
+| Workflow | When | What it does |
+|---|---|---|
+| [Daily scan](../.github/workflows/daily.yml) | 01:17 UTC daily, or by hand | Scans, stores the data and publishes |
+| [Publish site](../.github/workflows/site.yml) | A push to `main` that changes `web/`, `shared/`, `data/` or `scraper/`, or by hand | Rebuilds the site from stored data, without scanning |
+| [Tests](../.github/workflows/ci.yml) | Every push to `main` and every pull request | Type check, unit tests and build |
+
+GitHub may start the daily run late. It also pauses schedules in repositories with no activity for 60 days, so each run switches its own schedule back on.
+
+## Does my change need a scan?
+
+| Change | Scan needed? |
+|---|---|
+| Website, wording, filters, links | No. Live a few minutes after pushing |
+| Sponsor matching or company names | No. Worked out again from stored data |
+| How ads are read, new countries or new sources | Yes. The next daily run starts it |
+
+After changing a rule in `visa.ts`, `language.ts`, `remote.ts` or `experience.ts`, raise `CLASSIFIER` in [visa.ts](../scraper/classify/visa.ts), so stored ads are read again.
+
+## Run a scan by hand
+
+On GitHub, open **Actions → Daily scan → Run workflow**. Two options are offered:
+
+- **Read every board, not only those due today:** use it after adding a country or changing how ads are read. Each source still stops after an hour, so large ones may need several days to catch up.
+- **Publish even if the job count falls sharply:** see [below](#nothing-was-published).
+
+Only one scan runs at a time. The site keeps working while it runs.
+
+With the GitHub command line tool:
+
+```bash
+gh workflow run daily.yml -f full=true
+```
+
+## Common changes
+
+### Add a company
+
+Add a line to [companies.extra.csv](../data/companies.extra.csv):
+
+| Column | Value |
+|---|---|
+| `ats` | Hiring system, such as `lever`. Leave blank if it isn't supported |
+| `slug` | The company's name in its careers address: `spotify` in `jobs.lever.co/spotify`. For Workday it has three parts, such as `nvidia\|wd5\|NVIDIAExternalCareerSite`. In the file, write plain `\|` characters |
+| `company_name` | Name to show |
+| `website` | Its home page |
+| `visa_countries` | Two-letter codes separated by spaces, only if you know it sponsors there |
+| `note_url` | Your proof |
+
+The company is added at the next daily scan.
+
+### Add a country
+
+1. Add a line to [countries.ts](../shared/countries.ts) with its code, region, other names and main cities.
+2. If it is listed under `OTHER_COUNTRIES` in [location.ts](../scraper/classify/location.ts), remove it there. If its cities are under `OTHER_CITIES`, remove those too.
+3. Optionally, add its job sites to [elsewhere.ts](../shared/elsewhere.ts).
+4. Add tests for any city names shared with other places, then run a scan that reads every board.
+
+### Add a source
+
+1. Read its terms and `robots.txt` first. If they forbid this use, add it as a link instead.
+2. Write a reader in [adapters/index.ts](../scraper/adapters/index.ts) and add it to `ADAPTERS`. Make it throw an error when the response looks wrong. If it lists many companies, add it to `FEEDS` as well.
+3. Add a feed's credit to [sources.ts](../shared/sources.ts). A test fails if it is missing.
+4. Add its name to the `ats` list in [daily.yml](../.github/workflows/daily.yml) and to [scan-all.sh](../scan-all.sh).
+5. Add a trimmed real response to the tests, then try it: `npm run scan -- --ats NAME --limit 20`.
+
+### Change "Hidden gems"
+
+Add a company to [well-known.txt](../data/well-known.txt) to keep it out.
+
+## When something breaks
+
+### Start with the day's log
+
+Open the [logs folder](https://github.com/Chaitanya887/job-atlas/tree/data/logs) on the `data` branch, or use "Scan logs" on the Coverage page. It lists the last 14 days, each marked **OK** or **Needs a look**. Open a day to see:
+
+- what stood out, in plain words, and since which day
+- jobs before and after, in total and per country
+- each source: boards read, boards that didn't load and why, and boards not reached in time
+- whether the sponsor lists were refreshed
+
+If a day has several runs, the newest comes first. Each links to GitHub's full technical log, kept for about 90 days. A failed run is logged too, even if nothing was published. A day with no log means the scan never started or GitHub itself failed, so check the **Actions** page.
+
+The limits for "Needs a look" are at the top of [log.ts](../scraper/log.ts).
+
+### A source fails
+
+The day's log shows how many boards didn't load, and why. A few failures are normal, because companies close or move their boards.
+
+If a whole source fails, run it locally with `npm run scan -- --ats NAME --limit 20`. The last lines show the most common errors. "The answer had a new format" usually means the site changed and the reader needs an update. Jobs stay for up to 7 days, so there is time to fix it.
+
+### Nothing was published
+
+If the total falls by more than 40%, the merge step stops with "refusing to publish". The old site stays up. Look for a source that failed. If the fall is real, run the scan again with **Publish even if the job count falls sharply**.
+
+### The scan worked but the site didn't update
+
+Only one publish runs at a time, and GitHub keeps only one more waiting. If changes are pushed to `main` just as a scan finishes, one of the waiting publishes can be cancelled. Open the run under **Actions** and choose **Re-run failed jobs**, which also covers cancelled ones. Do it within three days, because the scan's results are deleted after that.
+
+### The stored data is damaged
+
+Download a recent `backup.zip` from [Releases](https://github.com/Chaitanya887/job-atlas/releases). It holds a `state` folder with the same files as the `data` branch. Check it locally first: put the folder in the project, then run `npm run merge` and `npm run dev`. If it looks right, replace the contents of the `data` branch with the files in that folder and run **Publish site**.
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `npm run prepare-data` | Refreshes sponsor lists and boards |
+| `npm run scan -- --ats lever --limit 50` | Scans up to 50 boards of one system |
+| `npm run scan -- --ats lever --all --minutes 60` | Scans every board of one system, for up to an hour |
+| `npm run merge` | Combines results and writes the site's data |
+| `npm run dev` | Opens the site locally |
+| `npm run build`, `npm run preview` | Builds the site and serves the result |
+| `npm run e2e` | Browser tests against the local build |
+| `SITE_URL=https://chaitanya887.github.io/job-atlas/ npm run e2e` | Browser tests against the live site |
+
+Scan results collect in `shards/`. Clear that folder before a new local scan if you don't want old results merged again.

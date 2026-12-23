@@ -2,13 +2,14 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, ExternalLink, Gem, SlidersHorizontal } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Company, Role } from "../../shared/types.ts";
-import { ago, countryName, dateOf, fmt, isOld, languageNote, list, place, regionOf, REGIONS, ROLE, setParams, useMedia, type Data } from "./lib.ts";
+import { ago, countPicks, countryName, countryOptions, dateOf, fmt, isOld, languageNote, list, place, ROLE, setParams, useMedia, withContinents, type Data } from "./lib.ts";
+import { NZ_CHECK } from "./elsewhere.tsx";
 import { DataTable } from "./table.tsx";
 import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, VisaBadge, type Option } from "./ui.tsx";
 
-type Ev = "ads" | "certain" | "possible" | "none";
-const EV: Record<Ev, { label: string; tone: string }> = { ads: { label: "Offers visas in ads", tone: "bg-yes-soft text-yes" }, certain: { label: "Known sponsor", tone: "bg-accent-soft text-accent" }, possible: { label: "Possible sponsor", tone: "bg-maybe-soft text-maybe" }, none: { label: "No evidence yet", tone: "bg-soft text-muted" } };
-const evidence = (c: Company): Ev => (c.statedJobs ? "ads" : c.evidence.some((e) => e.certain) ? "certain" : c.evidence.length ? "possible" : "none");
+type Ev = "ads" | "certain" | "past" | "possible" | "none";
+const EV: Record<Ev, { label: string; tone: string }> = { ads: { label: "Offers visas in ads", tone: "bg-yes-soft text-yes" }, certain: { label: "Known sponsor", tone: "bg-accent-soft text-accent" }, past: { label: "Sponsored before", tone: "bg-accent-soft text-accent" }, possible: { label: "Possible sponsor", tone: "bg-maybe-soft text-maybe" }, none: { label: "No evidence yet", tone: "bg-soft text-muted" } };
+const evidence = (c: Company): Ev => (c.statedJobs ? "ads" : c.evidence.some((e) => e.certain && !e.past) ? "certain" : c.evidence.some((e) => e.certain) ? "past" : c.evidence.length ? "possible" : "none");
 const SIZE: Record<string, [string, number, number]> = { s: ["1–5 open tech jobs", 1, 5], m: ["6–25", 6, 25], l: ["26 or more", 26, Infinity], z: ["None open now", 0, 0] };
 const sizeOf = (c: Company) => Object.keys(SIZE).find((k) => c.open >= SIZE[k]![1] && c.open <= SIZE[k]![2])!;
 
@@ -34,12 +35,13 @@ export function CompaniesPage({ data, params }: { data: Data; params: URLSearchP
       const vals = keys.map((k) => get[k](c));
       const miss = keys.filter((k, i) => sel[k].length && !vals[i]!.some((v) => sel[k].includes(v)));
       if (!miss.length) rows.push(c);
-      keys.forEach((k, i) => { if (!miss.length || (miss.length === 1 && miss[0] === k)) for (const v of vals[i]!) counts[k][v] = (counts[k][v] ?? 0) + 1; });
+      keys.forEach((k, i) => { if (!miss.length || (miss.length === 1 && miss[0] === k)) for (const v of k === "country" ? withContinents(vals[i]!) : vals[i]!) counts[k][v] = (counts[k][v] ?? 0) + 1; });
     }
     return { rows, counts };
   }, [data.companies, key]);
 
-  const countries = useMemo(() => [...new Set(data.companies.flatMap((c) => c.countries))], [data.companies]);
+  const usPending = data.us === "on" ? 0 : data.meta?.byCountry.US?.companies ?? 0;
+  const hiring = useMemo(() => countryOptions([...data.companies.flatMap((c) => c.countries), ...(data.meta?.files["united-states"] ? ["US"] : [])], usPending ? { ...counts.country, US: usPending, "North America": usPending } : counts.country), [data.companies, data.meta, counts, usPending]);
   const columns = useMemo<ColumnDef<Company, any>[]>(() => [
     { id: "name", accessorFn: (c) => c.name.toLowerCase(), header: "Company", cell: ({ row: { original: c } }) => <div className="flex items-center gap-3"><Logo name={c.name} website={c.website} /><div className="min-w-0"><p className="flex items-center gap-1.5"><button type="button" className="truncate text-left font-semibold">{c.name}</button>{c.gem > 0 && <span title="Hidden gem"><Gem className="size-3.5 text-accent" aria-label="Hidden gem" /></span>}</p><p className="truncate text-muted">{c.about ?? (c.tech.slice(0, 5).join(", ") || "\u00a0")}</p></div></div> },
     { id: "countries", accessorFn: (c) => c.countries.length, header: "Hiring in", cell: ({ row: { original: c } }) => <p className="truncate" title={c.countries.map(countryName).join(", ")}>{c.countries.slice(0, 2).map(countryName).join(", ")}{c.countries.length > 2 && <span className="text-muted"> +{c.countries.length - 2}</span>}</p> },
@@ -48,12 +50,12 @@ export function CompaniesPage({ data, params }: { data: Data; params: URLSearchP
     { id: "open", accessorKey: "open", header: "Open jobs", sortDescFirst: true, meta: { className: "text-right tabular-nums font-semibold" }, cell: ({ getValue }) => fmt(getValue()) },
     { id: "gem", accessorKey: "gem", header: "Gem score", sortDescFirst: true, meta: { className: "text-right tabular-nums" }, cell: ({ getValue }) => getValue() || "–" },
   ], []);
-  const active = Object.values(sel).flat().length;
+  const active = Object.values({ ...sel, country: [] }).flat().length + countPicks(sel.country, hiring.options);
   const clear = () => { setQ(""); setParams("companies", new URLSearchParams(gems ? { gems: "1", sort: "-gem" } : {})); };
   const filters = (
     <div className="px-4">
       <Facet title="Visa evidence" options={(Object.keys(EV) as Ev[]).map((v): Option => ({ value: v, label: EV[v].label, count: counts.visa[v] ?? 0 }))} selected={sel.visa} onChange={(v) => put("visa", v)} />
-      <Facet title="Hiring in" searchable options={countries.map((cc): Option => ({ value: cc, label: countryName(cc), count: counts.country[cc] ?? 0, group: regionOf(cc) })).sort((a, b) => REGIONS.indexOf(a.group as never) - REGIONS.indexOf(b.group as never) || b.count - a.count)} selected={sel.country} onChange={(v) => put("country", v)} />
+      <Facet title="Hiring in" searchable options={hiring.options} groups={hiring.groups} selected={sel.country} onChange={(v) => put("country", v)} />
       <Facet title="Roles" options={(Object.keys(ROLE) as Role[]).map((r): Option => ({ value: r, label: ROLE[r], count: counts.role[r] ?? 0 }))} selected={sel.role} onChange={(v) => put("role", v)} />
       <Facet title="Tech openings" options={Object.keys(SIZE).map((s): Option => ({ value: s, label: SIZE[s]![0], count: counts.size[s] ?? 0 }))} selected={sel.size} onChange={(v) => put("size", v)} />
     </div>
@@ -95,8 +97,8 @@ export function CompanyPage({ data, id }: { data: Data; id: string }) {
       <div className="mt-7 grid gap-7 sm:grid-cols-2">
         <section><h2 className="mb-2 font-semibold">Visa evidence</h2>
           <ul className="space-y-1.5">{c.statedJobs > 0 && <li><Badge className={EV.ads.tone}>In ads</Badge> {c.statedJobs} open {c.statedJobs === 1 ? "job offers" : "jobs offer"} visa support</li>}
-            {c.evidence.map((e, i) => <li key={i}><Badge className={EV[e.certain ? "certain" : "possible"].tone}>{e.certain ? "Confirmed" : "Possible"}</Badge> {countryName(e.country)}: {e.url ? <a className="underline hover:text-accent" href={e.url} target="_blank" rel="noreferrer">{e.source}</a> : e.source}</li>)}
-            {!c.statedJobs && !c.evidence.length && <li className="text-muted">None found yet. Public registers only cover the UK and the Netherlands, so ask the company directly.</li>}</ul></section>
+            {c.evidence.map((e, i) => <li key={i}><Badge className={EV[!e.certain ? "possible" : e.past ? "past" : "certain"].tone}>{!e.certain ? "Possible" : e.past ? "Before" : "Confirmed"}</Badge> {countryName(e.country)}: {e.url ? <a className="underline hover:text-accent" href={e.url} target="_blank" rel="noreferrer">{e.source}</a> : e.source}</li>)}
+            {!c.statedJobs && !c.evidence.length && <li className="text-muted">None found yet. Public lists only cover the UK, the Netherlands, Ireland and the US, so ask the company directly.</li>}{c.countries.includes("NZ") && <li><a className="underline hover:text-accent" href={NZ_CHECK} target="_blank" rel="noreferrer">Check whether it is accredited in New Zealand</a></li>}</ul></section>
         <section><h2 className="mb-2 font-semibold">Hiring in</h2><p>{c.countries.map(countryName).join(", ")}</p>{c.tech.length > 0 && <><h2 className="mt-4 mb-2 font-semibold">Skills they ask for</h2><div className="flex flex-wrap gap-1.5">{c.tech.map((t) => <Badge key={t} className="bg-soft">{t}</Badge>)}</div></>}</section>
       </div>
       <h2 className="mt-8 mb-2 text-lg font-semibold">{jobs.length ? `${fmt(jobs.length)} open tech ${jobs.length === 1 ? "job" : "jobs"}` : "No matching tech jobs open today"}</h2>

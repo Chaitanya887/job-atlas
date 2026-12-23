@@ -4,15 +4,18 @@ import { createRoot } from "react-dom/client";
 import { CompaniesPage, CompanyPage } from "./companies.tsx";
 import "./index.css";
 import { JobsPage } from "./jobs.tsx";
-import { ago, cn, useData, useMarks, useRoute } from "./lib.ts";
+import { ago, cn, keep, NOT_SAVED, useData, useMarks, useRoute, useWantUS } from "./lib.ts";
 import { OverviewPage } from "./overview.tsx";
+import { Boundary, Notices } from "./problems.tsx";
 import { Button, Empty } from "./ui.tsx";
 
 const NAV = [["jobs", "Jobs"], ["companies", "Companies"], ["overview", "Coverage"]] as const;
 function App() {
-  const data = useData(), marks = useMarks(), { path, params } = useRoute();
+  const { path, params } = useRoute(), [wantUS, keepUS] = useWantUS(params), data = useData(wantUS), marks = useMarks();
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
-  const flip = () => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); try { localStorage.setItem("ja.theme", d ? "dark" : "light"); } catch { /* not saved */ } };
+  const flip = () => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); keep("ja.theme", d ? "dark" : "light"); };
+  const [unsaved, setUnsaved] = useState(false);
+  useEffect(() => { const f = () => setUnsaved(true); addEventListener(NOT_SAVED, f); return () => removeEventListener(NOT_SAVED, f); }, []);
   const page = path.startsWith("company/") ? "companies" : path;
   useEffect(() => { document.title = `${NAV.find(([p]) => p === page)?.[1] ?? "Jobs"} · Job Atlas`; }, [page]);
   return (
@@ -23,11 +26,12 @@ function App() {
         {data.meta && <p className="ml-auto hidden text-xs text-muted sm:block">Updated {ago(data.meta.updatedAt).toLowerCase()}</p>}
         <Button variant="ghost" size="icon" className="ml-auto sm:ml-1" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
       </header>
-      <div className="min-h-0 flex-1">
-        {data.loading ? <Empty title="Loading jobs…" /> : data.error ? <Empty title="Couldn't load the job data"><p>Check your connection, then try again.</p><Button className="mt-3" onClick={() => location.reload()}>Try again</Button></Empty>
-          : path.startsWith("company/") ? <CompanyPage key={path} data={data} id={path.slice(8)} /> : page === "companies" ? <CompaniesPage data={data} params={params} /> : page === "overview" ? <OverviewPage data={data} /> : <JobsPage data={data} params={params} marks={marks} />}
-      </div>
+      <Notices data={data} unsaved={unsaved} />
+      <div className="min-h-0 flex-1"><Boundary at={`${path}?${params}`}>
+        {data.loading ? <Empty title="Loading jobs…" /> : data.error ? <Empty title="Couldn't load the job data"><p>Check your connection, then try again.</p><Button className="mt-3" disabled={data.retrying} onClick={data.retry}>{data.retrying ? "Trying again…" : "Try again"}</Button></Empty>
+          : path.startsWith("company/") ? <CompanyPage key={path} data={data} id={path.slice(8)} /> : page === "companies" ? <CompaniesPage data={data} params={params} /> : page === "overview" ? <OverviewPage data={data} /> : <JobsPage data={data} params={params} marks={marks} keepUS={keepUS} />}
+      </Boundary></div>
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById("root")!).render(<StrictMode><Boundary at=""><App /></Boundary></StrictMode>);

@@ -3,14 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Tech jobs in Europe, East and Southeast Asia and the Middle East, with visa sponsorship evidence. Updated daily." />
+    <meta name="description" content="Tech jobs in Europe, Asia, Australia, New Zealand and the US, with visa sponsorship evidence. Updated daily." />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23146c5b'/><path d='M9 16.5l5 5L23.5 11' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
     <title>Job Atlas</title>
     <script>
-      const t = localStorage.getItem("ja.theme");
+      let t = null;
+      try { t = localStorage.getItem("ja.theme"); } catch { /* storage blocked: follow the device */ }
       if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
     </script>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+  <body><div id="root"><p style="padding:2rem;text-align:center;font-family:sans-serif">Loading Job Atlas… If this stays, reload the page.<noscript> Job Atlas also needs JavaScript turned on.</noscript></p></div><script type="module" src="/src/main.tsx"></script></body>
 </html>

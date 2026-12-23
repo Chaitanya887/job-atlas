@@ -28,7 +28,7 @@ describe("adapters", () => {
     const jobs = valid(await ADAPTERS[ats]!.list(board(ats)));
     expect(jobs).toHaveLength(1);
     expect(jobs[0]).toMatchObject({ id: "7", title: "Engineer" });
-    expect(classifyLocations(jobs[0]!.locations)).toEqual([{ cc: "DE", name: "Berlin" }]);
+    expect(classifyLocations(jobs[0]!.locations)).toContainEqual({ cc: "DE", name: "Berlin" });
     if (jobs[0]!.posted) expect(jobs[0]!.posted).toMatch(/^2026-\d\d-\d\d$/);
   });
   it.each(Object.keys(cases))("%s reports a changed response instead of returning no jobs", async (ats) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCompanies, checkDrop, mergeJobs, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
+import { buildCompanies, checkDrop, distrustEmptyFeeds, FEED_HAD_JOBS, mergeJobs, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
 import type { ShardResult, Sponsors } from "../scraper/store.ts";
 import type { Job } from "../shared/types.ts";
 
@@ -62,4 +62,26 @@ describe("sponsors", () => {
     const by = Object.fromEntries(buildCompanies(js, [], ix, [], [], ["Google"], T).map((c) => [c.name, c.gem]));
     expect(by.Acme).toBeGreaterThan(0); expect(by.Google).toBe(0); expect(by.Nope).toBe(0);
   });
+});
+
+describe("US jobs", () => {
+  const us = { cc: "US", name: "Austin" };
+  const jobs = [job("a"), job("b", { places: [us] }), job("c", { company: "Yank", board: "lever:yank", places: [us] })];
+  const register: Sponsors = { US: { source: "H-1B 2023", url: "https://x.co", names: ["yank"], fetched: T } };
+  it("are counted apart from the rest", () => {
+    const cs = buildCompanies(jobs, [], new SponsorIndex({}, []), [], [], [], T);
+    expect(cs.find((c) => c.id === "acme")).toMatchObject({ open: 1, us: 1, countries: ["GB"] });
+    expect(cs.find((c) => c.id === "yank")).toMatchObject({ open: 0, us: 1, countries: ["US"] });
+  });
+  it("show earlier approvals as past, never as a known sponsor", () => {
+    const v = new SponsorIndex(register, []).label(jobs[2]!);
+    expect(v).toEqual({ s: "past", e: "H-1B 2023" });
+  });
+});
+
+describe("a feed that suddenly has no jobs", () => {
+  const many = (n: number, board: string) => Array.from({ length: n }, (_, i) => job(`${board}${i}`, { board }));
+  const after = (n: number, board: string) => { const prev = many(n, board); return mergeJobs(prev, distrustEmptyFeeds(prev, [res(board, true)]), T).length; };
+  it("keeps its jobs when it had many", () => { expect(after(FEED_HAD_JOBS, "jobicy:feed")).toBe(FEED_HAD_JOBS); });
+  it("is believed when it had few, and company boards always are", () => { expect(after(FEED_HAD_JOBS - 1, "jobicy:feed")).toBe(0); expect(after(50, "lever:acme")).toBe(0); });
 });

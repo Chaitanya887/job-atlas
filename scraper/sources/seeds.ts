@@ -25,8 +25,9 @@ export async function aggregator(): Promise<Seed[]> {
 const LINKS: [string, RegExp][] = [
   ["greenhouse", /(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io\/(?!embed)([\w-]+)/g], ["lever", /jobs(?:\.eu)?\.lever\.co\/([\w.-]+)/g], ["ashby", /jobs\.ashbyhq\.com\/([\w.%-]+)/g],
   ["workable", /apply\.workable\.com\/(?!api|j\/)([\w-]+)/g], ["smartrecruiters", /(?:careers|jobs)\.smartrecruiters\.com\/([\w-]+)/g], ["recruitee", /\/\/([\w-]+)\.recruitee\.com/g],
+  ["greenhouse", /greenhouse\.io\/embed\/job_board(?:\/js)?\?for=([\w-]+)/g], ["bamboohr", /\/\/([\w-]+)\.bamboohr\.com/g], ["pinpoint", /\/\/([\w-]+)\.pinpointhq\.com/g], ["rippling", /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([\w-]+)/g],
   ["personio", /\/\/([\w-]+)\.jobs\.personio\.(?:de|com)/g], ["teamtailor", /\/\/([\w-]+)\.teamtailor\.com/g], ["breezy", /\/\/([\w-]+)\.breezy\.hr/g],
 ];
 /** Finds hiring-system links inside any page. */
 export const discover = (html: string, name = ""): Seed[] =>
-  LINKS.flatMap(([ats, re]) => [...html.matchAll(re)].map((m) => ({ ats, slug: m[1]!, name }))).filter((s) => !["www", "app", "cdn", "assets", "career", "images"].includes(s.slug));
+  LINKS.flatMap(([ats, re]) => [...html.matchAll(re)].map((m) => ({ ats, slug: m[1]!, name }))).filter((s) => !["www", "app", "cdn", "assets", "career", "images", "embed", "api", "help", "support", "resources", "status", "docs", "app2", "static"].includes(s.slug));

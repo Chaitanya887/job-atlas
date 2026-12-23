@@ -7,6 +7,14 @@ async function filter(page: Page, label: RegExp) {
   await page.locator("label").filter({ hasText: label }).first().click();
   if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
 }
+/** Opens the filters and a continent, does something there, and closes the filters again. */
+async function inContinent(page: Page, name: string, act: () => Promise<void>) {
+  if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+  const arrow = page.getByRole("button", { name: `Countries in ${name}` });
+  if ((await arrow.getAttribute("aria-expanded")) === "false") await arrow.click();
+  await act();
+  if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
+}
 test.beforeEach(async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -23,7 +31,7 @@ test("filters jobs by visa label and country, and keeps them in the address", as
   await expect(page).toHaveURL(/visa=stated/);
   const visa = await count(page, "jobs");
   expect(visa).toBeGreaterThan(0); expect(visa).toBeLessThan(all);
-  await filter(page, /^Germany/);
+  await inContinent(page, "Europe", () => page.getByRole("group", { name: "Europe" }).locator("label").filter({ hasText: /^Germany/ }).click());
   await expect(page).toHaveURL(/country=DE/);
   const both = await count(page, "jobs");
   expect(both).toBeLessThan(visa);
@@ -50,6 +58,101 @@ test("hides jobs that need another language until asked, and can hide old ads", 
   await expect.poll(() => count(page, "jobs")).toBeLessThan(all);
 });
 
+const flip = async (page: Page, name: RegExp) => {
+  if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.locator("label").filter({ has: page.getByRole("switch", { name }) }).click();
+  if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
+};
+
+for (const list of ["jobs", "companies"]) test(`picks a whole continent in ${list}, or some of its countries`, async ({ page }) => {
+  const us: string[] = [];
+  page.on("request", (r) => { if (/united-states|companies-us/.test(r.url())) us.push(r.url()); });
+  await page.goto(`./#/${list}`);
+  const all = await count(page, list);
+  const box = page.getByRole("checkbox", { name: /^Europe/ }), tick = page.locator("label").filter({ hasText: /^Europe/ });
+  const countries = page.getByRole("group", { name: "Europe", exact: true });
+  if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+  await expect(countries).toBeHidden();
+  const shown = Number((await tick.innerText()).replace(/\D/g, ""));
+  await tick.click();
+  await expect(box).toBeChecked();
+  await expect(page).toHaveURL(/country=[^&]*DE/);
+  expect(new URL(page.url().replace("#/", "")).searchParams.get("country")).not.toMatch(/US|JP|RM/);
+  if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
+  await expect.poll(() => count(page, list)).toBe(shown); // a job in five countries counts once
+  await inContinent(page, "Europe", async () => {
+    await countries.locator("label").filter({ hasText: /^Germany/ }).click();
+    expect(await box.evaluate((e: HTMLInputElement) => e.indeterminate)).toBe(true);
+    await expect(page).not.toHaveURL(/country=[^&]*DE/);
+    await box.focus(); await page.keyboard.press("Space"); // the rest again
+    await expect(box).toBeChecked();
+    await page.keyboard.press("Space");
+    await expect(box).not.toBeChecked();
+    await page.getByRole("textbox", { name: /^Find in/ }).fill("viet");
+    await expect(page.getByRole("checkbox", { name: /^Vietnam/ })).toBeAttached();
+    await expect(tick).toHaveCount(0);
+    await page.getByRole("textbox", { name: /^Find in/ }).fill("");
+  });
+  await expect(page).not.toHaveURL(/country=/);
+  await expect.poll(() => count(page, list)).toBe(all);
+  expect(us).toEqual([]);
+});
+
+test("picking North America downloads the US jobs", async ({ page }) => {
+  await page.goto("./#/jobs");
+  await count(page, "jobs");
+  const file = page.waitForRequest(/united-states/);
+  await filter(page, /^North America/);
+  await file;
+  await expect(page).toHaveURL(/country=US/);
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(0);
+});
+
+test("downloads US jobs only when asked, and remembers the choice", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => { if (/united-states|companies-us/.test(r.url())) asked.push(r.url()); });
+  await page.goto("./#/jobs");
+  const before = await count(page, "jobs");
+  expect(asked).toEqual([]);
+  await flip(page, /Include US jobs/);
+  await expect(page).toHaveURL(/us=1/);
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(before);
+  expect(asked.length).toBeGreaterThan(0);
+  await page.goto("./#/jobs"); await page.reload();
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(before);
+  await flip(page, /Include US jobs/);
+  await expect.poll(() => count(page, "jobs")).toBe(before);
+});
+
+test("shows remote jobs open to India, and the unclear ones only when asked", async ({ page }) => {
+  await page.goto("./#/jobs");
+  await page.getByRole("button", { name: /^Remote from India/ }).click();
+  await expect(page).toHaveURL(/view=india/);
+  const sure = await count(page, "jobs");
+  expect(sure).toBeGreaterThan(0);
+  await flip(page, /Show jobs that don't say/);
+  await expect(page).toHaveURL(/unstated=1/);
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(sure);
+});
+
+test("hides jobs that ask for more years than you have", async ({ page }) => {
+  await page.goto("./#/jobs");
+  const all = await count(page, "jobs");
+  if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+  await page.getByRole("slider", { name: /Your experience/ }).fill("2");
+  await expect(page.getByText(/^Hiding [\d,]+ that ask for more/)).toBeVisible();
+  if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
+  await expect(page).toHaveURL(/exp=2/);
+  await expect.poll(() => count(page, "jobs")).toBeLessThan(all);
+});
+
+test("links to other job sites for the chosen country, with the search filled in", async ({ page }) => {
+  await page.goto("./#/jobs?country=AU&q=data%20engineer");
+  await expect(page.getByRole("link", { name: "Seek", exact: true })).toHaveAttribute("href", "https://www.seek.com.au/data-engineer-jobs");
+  await page.goto("./#/jobs?country=NZ"); await page.reload();
+  await expect(page.getByRole("link", { name: "Check a company" })).toBeVisible();
+});
+
 test("searches", async ({ page }) => {
   await page.goto("./#/jobs");
   const all = await count(page, "jobs");
@@ -64,7 +167,7 @@ test("opens a job, saves it, and remembers it", async ({ page }) => {
   await page.goto("./#/jobs");
   await page.getByRole("row").filter({ has: page.getByRole("button") }).nth(phone(page) ? 0 : 1).getByRole("button").first().click();
   const box = phone(page) ? page.getByRole("dialog") : page.getByLabel("Job details");
-  await expect(box.getByRole("link", { name: "View and apply" })).toHaveAttribute("href", /^https?:/);
+  await expect(box.getByRole("link", { name: /^View (and apply|on )/ })).toHaveAttribute("href", /^https?:/);
   await box.getByRole("button", { name: "Save", exact: true }).click();
   await box.getByRole("button", { name: "Mark applied" }).click();
   await page.goto("./#/jobs?view=saved"); await page.reload();
@@ -98,7 +201,7 @@ test("shows hidden gems and a company page", async ({ page }) => {
 
 test("coverage lists all regions and no excluded country", async ({ page }) => {
   await page.goto("./#/overview");
-  for (const r of ["Nordics", "East Asia", "Southeast Asia", "Middle East"]) await expect(page.getByRole("heading", { name: r, exact: true })).toBeVisible();
+  for (const r of ["Europe", "Asia", "Australia & New Zealand", "North America", "Africa"]) await expect(page.getByRole("heading", { name: r, exact: true })).toBeVisible();
   for (const c of ["India", "Bangladesh", "Sri Lanka", "Pakistan"]) await expect(page.getByRole("cell", { name: c, exact: true })).toHaveCount(0);
 });
 

@@ -33,8 +33,8 @@ const NEG_NEAR = new RegExp(`\\b${NEG}\\b`, "i");
 const QUESTION = /personal information|\?\s*$|^(?:do|will|would|are|have) you\b|\bwill you (?:now|require)|\brequire(?:s|d)? (?:visa )?sponsorship\b/i;
 const CARD = /\b(?:visa (?:card|inc|direct|debit|credit|europe)|mastercard|amex)\b/i;
 
-/** Raise this after changing any rule here or in language.ts: stored ads are then read again on the next scan. */
-export const CLASSIFIER = 3;
+/** Raise this after changing any rule here or in language.ts, remote.ts or experience.ts: stored ads are then read again on the next scan. */
+export const CLASSIFIER = 4;
 
 export function classifyVisa(text: string): Visa {
   if (!/visa|visum|sponsor|relocat|permit|blue ?card|ビザ|비자|签证|簽證|工作證|umzug|authori[sz]ation/i.test(text)) return { s: "unknown" };

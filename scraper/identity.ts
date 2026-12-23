@@ -16,7 +16,7 @@ function keys({ name, website }: NameInfo): string[] {
   const out = [squash(normName(plain)), squash(plain)].flatMap((k) => [k, k.replace(CAREER, "")]).filter(Boolean).map((k) => "n:" + k);
   // A website only counts together with the brand word, so a parent's site does not swallow its subsidiaries.
   const norm = normName(name), first = norm.split(" ")[0]!;
-  if (website) {
+  if (website && URL.canParse(website)) {
     const label = squash(new URL(website).hostname.split(".")[0]!);
     // "Optiverus" is Optiver's US board; "Krakentech" is not Kraken.
     if (label.length > 4 && (first === label || (squash(name).startsWith(label) && squash(name).length <= label.length + 2))) out.push(`w:${website}|${label}`);

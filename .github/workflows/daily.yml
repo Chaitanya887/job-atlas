@@ -5,8 +5,10 @@ on:
   workflow_dispatch:
     inputs:
       allow_drop: { description: "Publish even if the job count falls sharply", type: boolean, default: false }
+      full: { description: "Read every board, not only those due today", type: boolean, default: false }
 concurrency: { group: daily, cancel-in-progress: false }
 permissions: { contents: read }
+defaults: { run: { shell: bash } } # with pipefail, so a broken pipe stops the step
 
 jobs:
   prepare:
@@ -21,12 +23,17 @@ jobs:
       - name: Load stored data
         run: |
           mkdir -p state
-          if git ls-remote --exit-code origin data >/dev/null; then
-            git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
-          else echo "First run: no stored data yet"; fi
+          # Only "no such branch" (2) means a first run. Any other error stops here, or good data could be overwritten.
+          found=0; git ls-remote --exit-code origin refs/heads/data >/dev/null || found=$?
+          if [ $found = 0 ]; then git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
+          elif [ $found = 2 ]; then echo "First run: no stored data yet"
+          else echo "::error::Couldn't check for stored data (git error $found)"; exit 1; fi
       - run: npm run prepare-data
       - uses: actions/upload-artifact@v7
         with: { name: state, path: state, retention-days: 3 }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: failed-prepare, path: state/prepare-report.json, retention-days: 3 }
 
   scan:
     needs: prepare
@@ -35,15 +42,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ats: [greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas]
+        ats: [greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, remoteok, jobicy, weworkremotely, workingnomads, pythonorg, hackernews]
     steps:
       - uses: actions/checkout@v7
       - *node
       - run: npm ci
       - uses: actions/download-artifact@v8
         with: { name: state, path: state }
-      - run: npm run scan -- --ats ${{ matrix.ats }} --minutes 60
+      # The scan stops itself after 60 minutes. A step limit below the job's own leaves time to save what was read.
+      - run: npm run scan -- --ats ${{ matrix.ats }} --minutes 60 ${{ inputs.full && '--all' || '' }}
+        timeout-minutes: 68
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with: { name: "shard-${{ matrix.ats }}", path: shards, retention-days: 3 }
 
   publish:
@@ -65,7 +75,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { pattern: "shard-*", path: shards, merge-multiple: true }
       - run: npm run merge
-        env: { ALLOW_DROP: "${{ inputs.allow_drop && '1' || '' }}" }
+        env: { ALLOW_DROP: "${{ inputs.allow_drop && '1' || '' }}", EXPECT_ALL: "1" }
       - run: npm run build
       - name: Store data (single commit, so the repo stays small)
         run: |
@@ -74,18 +84,63 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data
           rm -rf .git
         env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Keep the daily schedule on (GitHub pauses it after 60 quiet days)
+        run: gh workflow enable daily.yml || true
+        env: { GH_TOKEN: "${{ github.token }}" }
       - name: Weekly backup, last 8 kept
+        id: backup
+        continue-on-error: true # the website matters more than one backup
         run: |
           if [ "$(date -u +%u)" = 7 ] || [ "$(gh release list --limit 100 --json tagName -q '[.[]|select(.tagName|startswith("backup-"))]|length')" = 0 ]; then
             tag="backup-$(date -u +%F)"; zip -qr backup.zip state
             gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" backup.zip --title "Backup $(date -u +%F)" --notes "Automatic copy of all job and company data."
             gh release list --limit 100 --json tagName -q '.[].tagName|select(startswith("backup-"))' | sort -r | tail -n +9 | xargs -r -n1 gh release delete --yes --cleanup-tag
           fi
-          # GitHub pauses schedules after 60 quiet days; re-enabling keeps this one running.
-          gh workflow enable daily.yml || true
         env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Report a failed backup
+        if: steps.backup.outcome == 'failure'
+        run: |
+          echo "::warning::The weekly backup failed. The data and website are fine; the next run tries again if no backup exists, otherwise next Sunday."
+          printf '\n## ⚠️ The weekly backup failed\n\nThe data and website are fine. Open the "Weekly backup" step for the reason.\n' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
       - id: pages
         uses: actions/deploy-pages@v5
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: failed-publish, path: state/logs, retention-days: 3 }
+
+  # A day that went wrong needs its log most, so it is stored even when nothing was published. Only the logs change.
+  log-failure:
+    needs: [prepare, scan, publish]
+    if: ${{ always() && needs.publish.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - name: Load stored data
+        run: |
+          mkdir -p state
+          # Only "no such branch" (2) means a first run. Any other error stops here, or good data could be overwritten.
+          found=0; git ls-remote --exit-code origin refs/heads/data >/dev/null || found=$?
+          if [ $found = 0 ]; then git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
+          elif [ $found = 2 ]; then echo "First run: no stored data yet"
+          else echo "::error::Couldn't check for stored data (git error $found)"; exit 1; fi
+      - uses: actions/download-artifact@v8
+        with: { pattern: "failed-*", path: failed, merge-multiple: true }
+      - name: Write the reason into the day's log
+        run: |
+          FAILED_STEPS="$(gh run view "$GITHUB_RUN_ID" --json jobs -q '.jobs[] | select(.conclusion == "failure") | .name as $j | .steps[] | select(.conclusion == "failure") | "\($j), \(.name)"' || true)"
+          export FAILED_STEPS
+          node --experimental-strip-types scraper/log-failure.ts state/logs failed
+      - name: Store the log
+        run: |
+          [ -f state/boards.json ] || { echo "No stored data yet, so the log is only on this run's page"; exit 0; }
+          cd state && git init -q -b data && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Log $(date -u +%F)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data

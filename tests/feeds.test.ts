@@ -1,0 +1,73 @@
+/** Trimmed copies of real answers from the version 2 feeds. */
+import { strToU8, zipSync } from "fflate";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ADAPTERS, FEEDS, parseHiring, valid } from "../scraper/adapters/index.ts";
+import { allowed } from "../scraper/sources/finder.ts";
+import { sheet } from "../scraper/sources/sponsors.ts";
+import { discover } from "../scraper/sources/seeds.ts";
+import { elsewhere } from "../shared/elsewhere.ts";
+import { COUNTRIES } from "../shared/countries.ts";
+import { SOURCE } from "../shared/sources.ts";
+
+afterEach(() => vi.unstubAllGlobals());
+const reply = (body: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(typeof body === "string" ? body : JSON.stringify(body))));
+const rss = (item: string) => `<?xml version="1.0"?><rss><channel><title>x</title><item>${item}</item></channel></rss>`;
+
+const cases: Record<string, unknown> = {
+  fourdayweek: { data: [{ id: "7", title: "Backend Engineer", url: "https://4dayweek.io/job/7", posted_at: "2026-12-20T00:00:00Z", company: { name: "Acme", website: "https://acme.com" }, work_arrangement: "remote", locations: [{ city: "Dubai", country: "United Arab Emirates" }], description: "x" }], has_more: false },
+  platsbanken: { hits: [{ id: "7", headline: "Backend Engineer", webpage_url: "https://arbetsformedlingen.se/7", publication_date: "2026-12-20T10:00:00", employer: { workplace: "Acme" }, workplace_address: { municipality: "Stockholm" }, description: { text: "x" } }] },
+  czechlabour: { polozky: [{ portalId: 7, pozadovanaProfese: { cs: "Backend Engineer" }, profeseCzIsco: { id: "CzIsco/25120" }, datumVlozeni: "2026-12-20", zamestnavatel: { nazev: "Acme" }, modraKarta: true, mistoVykonuPrace: { obec: { id: "Obec/554782" } } }] },
+  remoteok: [{ legal: "x" }, { id: "7", position: "Backend Engineer", url: "https://remoteok.com/7", date: "2026-12-20T00:00:00+00:00", company: "Acme", location: "Worldwide", description: "x" }],
+  jobicy: { jobs: [{ id: 7, jobTitle: "Backend Engineer", url: "https://jobicy.com/7", pubDate: "2026-12-20 10:00:00", companyName: "Acme", jobGeo: "Europe, APAC", jobDescription: "x" }], hasMore: false },
+  weworkremotely: rss("<title>Acme: Backend Engineer</title><region>Anywhere in the World</region><link>https://weworkremotely.com/remote-jobs/7</link><pubDate>Sun, 20 Dec 2026 10:00:00 +0000</pubDate><description>x</description>"),
+  workingnomads: [{ url: "https://www.workingnomads.com/job/go/7/", title: "Backend Engineer", pub_date: "2026-12-20T10:00:00", company_name: "Acme", location: "Anywhere", description: "x" }],
+  pythonorg: rss("<title>Backend Engineer, Acme</title><link>https://www.python.org/jobs/7/</link><description>Berlin, Germany\nx</description>"),
+};
+describe("version 2 feeds", () => {
+  it.each(Object.keys(cases))("%s reads a job and its company", async (ats) => {
+    reply(cases[ats]);
+    const jobs = valid(await ADAPTERS[ats]!.list({ ats, slug: "feed", name: "", url: "" }));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ id: "7", title: "Backend Engineer", companyName: "Acme" });
+    if (ats !== "pythonorg") expect(jobs[0]!.posted).toBe("2026-12-20");
+  });
+  it.each(Object.keys(cases))("%s reports a changed answer", async (ats) => {
+    reply(typeof cases[ats] === "string" ? "<html></html>" : { surprise: true });
+    await expect(ADAPTERS[ats]!.list({ ats, slug: "feed", name: "", url: "" })).rejects.toThrow();
+  });
+  it("takes the visa mark from the Czech labour office", async () => {
+    reply(cases.czechlabour);
+    expect((await ADAPTERS.czechlabour!.list({ ats: "czechlabour", slug: "feed", name: "", url: "" }))[0]!.visa).toMatchObject({ s: "stated" });
+  });
+  it("credits every feed", () => { for (const f of FEEDS) expect(SOURCE[f], f).toBeDefined(); });
+});
+
+describe("Hacker News posts", () => {
+  it("reads the first line", () => {
+    const j = parseHiring(7, "2026-12-02T10:00:00Z", 'Acme (YC W24) | Senior Backend Engineer | Berlin or REMOTE (EU) | Full-time | <a href="https:&#x2F;&#x2F;acme.com">https:&#x2F;&#x2F;acme.com</a><p>We sponsor visas.')!;
+    expect(j).toMatchObject({ title: "Senior Backend Engineer", companyName: "Acme", remote: true, website: "https://acme.com", url: "https://news.ycombinator.com/item?id=7" });
+  });
+  it("skips replies", () => { expect(parseHiring(7, "2026-12-02T10:00:00Z", "Is this still open?")).toBeUndefined(); });
+});
+
+describe("company finder", () => {
+  it("respects robots files", () => {
+    expect(allowed("User-agent: *\nDisallow: /", "/")).toBe(false);
+    expect(allowed("User-agent: Googlebot\nDisallow: /", "/careers")).toBe(true);
+    expect(allowed("User-agent: *\nDisallow: /careers\nAllow: /careers/jobs", "/careers/jobs")).toBe(true);
+    expect(allowed("User-agent: *\nDisallow:", "/")).toBe(true);
+    expect(allowed("", "/")).toBe(true);
+  });
+  it("finds the hiring board a page links to", () => {
+    expect(discover('<a href="https://boards.greenhouse.io/acme/jobs/1">Jobs</a>', "Acme")).toContainEqual(expect.objectContaining({ ats: "greenhouse", slug: "acme" }));
+  });
+});
+
+it("reads rows from an Excel file", () => {
+  const file = zipSync({ "xl/sharedStrings.xml": strToU8("<sst><si><t>Employer</t></si><si><t>Smith &amp; Co</t></si></sst>"), "xl/worksheets/sheet1.xml": strToU8('<sheetData><row r="1"><c r="A1" t="s"><v>0</v></c></row><row r="2"><c r="A2" t="s"><v>1</v></c><c r="B2"><v>12</v></c></row></sheetData>') });
+  expect(sheet(file)).toEqual([["Employer"], ["Smith & Co", "12"]]);
+});
+
+it("builds a valid link for every country and any search", () => {
+  for (const c of COUNTRIES) for (const q of ["", "C++ / Go", "エンジニア"]) for (const [name, url] of elsewhere(c.code, c.name, q)) { expect(() => new URL(url), `${c.code} ${name}`).not.toThrow(); expect(url).not.toMatch(/\{[qd]\}|\/\/-|undefined/); }
+});

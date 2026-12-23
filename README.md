@@ -1,44 +1,142 @@
 # Job Atlas
 
-Tech jobs in 65 countries across Europe, East and Southeast Asia and the Middle East, with evidence of visa sponsorship for each job and company. A GitHub Actions workflow rescans everything daily and republishes the site.
+Job Atlas lists tech jobs in 68 countries and shows what is known about visa sponsorship for each job and company. It is for software, data, infrastructure, security, testing and engineering management people who want to work in another country.
 
-## Use it locally
+**Open the site: https://chaitanya887.github.io/job-atlas/**
 
-```bash
-npm ci
-./scan-all.sh        # full scan (Git Bash on Windows); the first run takes the longest
-npm run dev          # open the site
-```
+It is free, needs no account, and updates daily. Every job links back to the original ad, where you apply.
 
-Scan one source: `npm run scan -- --ats lever --limit 50`, then `npm run merge`.
+## What you can do
 
-## Change what it covers
+- **Filter** by continent and country, role, seniority, visa evidence, date and remote work. Filters are kept in the address, so a search can be bookmarked or shared.
+- **Hide jobs that need another language.** This is on by default. The number hidden is always shown.
+- **Set your years of experience** to hide jobs that ask for more. It is off until you move the slider, and ads that give no number stay visible.
+- **Sort by "Best for you"** after choosing roles, countries, skills or years. Each job shows why it ranks where it does.
+- **Find remote jobs open to people in India,** meaning ads open worldwide, to Asia-Pacific, or to India by name.
+- **See one row per company,** with a button to show its other jobs.
+- **Browse companies,** including "Hidden gems": smaller companies with visa evidence that are hiring now.
+- **Save, hide or mark jobs as applied.** These choices stay in your browser.
+- **Search further.** Pick one country to get links to local job sites that Job Atlas can't include.
 
-| To change | Edit |
+## Countries
+
+| Continent | Covered |
 |---|---|
-| Countries and cities | `shared/countries.ts` |
-| Which job titles count | `scraper/classify/role.ts` |
-| How visa wording is read | `scraper/classify/visa.ts` |
-| How language needs are read | `scraper/classify/language.ts` |
-| Add or correct a company | `data/companies.extra.csv` |
-| Who is too famous for "Hidden gems" | `data/well-known.txt` |
+| Europe | 43 countries: the EU, the UK, Switzerland, Norway, Iceland, Ukraine, the Balkans, Georgia, Armenia and others |
+| Asia | Japan, China, Hong Kong, Taiwan, South Korea, Singapore, Vietnam, Thailand, Malaysia, Indonesia, Philippines, United Arab Emirates, Saudi Arabia, Qatar, Bahrain, Kuwait, Oman, Israel, Jordan, Lebanon, Turkey |
+| Africa | Egypt |
+| Australia & New Zealand | Both |
+| North America | United States, loaded only when you ask for it |
+| Remote, no country | Remote jobs that name no single country |
 
-`companies.extra.csv` columns: `ats` (hiring system, may be blank), `slug` (the company's name in its careers URL, for example `spotify` in `jobs.lever.co/spotify`), `company_name`, `website`, `visa_countries` (two-letter codes separated by spaces, only when you know the company sponsors there), `note_url` (your proof).
+The full list is in [shared/countries.ts](shared/countries.ts).
+
+## What the visa labels mean
+
+| Label | Meaning |
+|---|---|
+| Visa in ad | The ad itself offers visa support. |
+| Known sponsor | The company is a confirmed sponsor in the job's country. This job may still not be sponsored. |
+| Sponsored before | Government records show approvals in an earlier year (Ireland, US). It may not sponsor now. |
+| Relocation help | The ad offers relocation help but doesn't mention a visa. |
+| Possible sponsor | A similar name is on a register, or the source is less certain. Check it. |
+| Unknown | No evidence either way. |
+| No sponsorship | The ad says the company won't sponsor. |
+
+Labels are read by fixed rules, not by a person, and they can be wrong. Open a job to see the sentence or source behind its label, and confirm with the employer. [How ads are read](docs/reading-ads.md)
+
+## Where jobs come from
+
+- **Companies' own hiring pages,** on 13 hiring systems such as Greenhouse, Lever, Ashby, Workable and Workday, plus Amazon's job site. This is the main source.
+- **Eleven public job feeds,** including 4dayweek.io, Arbeitnow, Himalayas, the Swedish and Czech public employment services, and Hacker News hiring threads.
+- **A company finder** that visits company websites to discover more hiring pages.
+
+Sites that forbid or block automated reading, such as LinkedIn and Indeed, are linked to and never read. [All sources, and why some are left out](docs/sources.md)
 
 ## How it works
 
-1. `scraper/prepare.ts` refreshes the UK and Dutch sponsor registers, Japan Dev, and the list of company boards.
-2. `scraper/run.ts` scans one hiring system. Boards with matching jobs are checked daily, quiet ones weekly, dead ones monthly.
-3. `scraper/merge.ts` combines results with stored data and writes the site's files.
+```mermaid
+flowchart LR
+  P["Prepare<br/>refresh sponsor lists,<br/>find new boards"] --> S["Scan<br/>one job per source,<br/>side by side"]
+  S --> M["Merge<br/>remove duplicates,<br/>add visa evidence"]
+  M --> W["Publish<br/>GitHub Pages"]
+  M --> D[("data branch")]
+  D --> P
+```
 
-A job disappears only when its board loads without it. If a board fails, its jobs stay for up to 7 days. If the total falls by more than 40%, nothing is published; rerun the workflow with "Publish even if the job count falls sharply" if the fall is real.
+GitHub Actions runs this once a day. There is no server and no database: the results are JSON files, and the website searches them in your browser. [More detail](docs/how-it-works.md)
 
-Data lives on the `data` branch as a single commit, with weekly copies under Releases.
+## Run it locally
+
+You need Node 22 or newer. On Windows, use Git Bash.
+
+```bash
+git clone https://github.com/Chaitanya887/job-atlas.git
+cd job-atlas
+npm ci
+```
+
+**With the live data (quickest).** This copies the latest stored results, so nothing is scanned:
+
+```bash
+mkdir -p state
+git fetch --depth 1 origin data
+git archive FETCH_HEAD | tar -x -C state
+npm run merge
+npm run dev
+```
+
+**With your own scan.** Try one source first:
+
+```bash
+npm run prepare-data
+npm run scan -- --ats lever --limit 50
+npm run merge
+npm run dev
+```
+
+`./scan-all.sh` scans every source and can take hours. Add `--minutes 60` to cap each source at an hour.
+
+## Project layout
+
+| Path | What is in it |
+|---|---|
+| `scraper/` | The scan: `prepare.ts`, `run.ts`, `merge.ts` and what they use |
+| `scraper/adapters/` | One reader per hiring system or feed |
+| `scraper/classify/` | Rules that read role, place, visa, language, experience and remote terms |
+| `scraper/sources/` | Sponsor lists, board lists and the company finder |
+| `shared/` | Countries, types, credits and links to other job sites |
+| `web/` | The website (React, Vite, Tailwind) |
+| `data/` | Lists edited by hand: extra companies, well-known names |
+| `tests/` | Unit tests, and browser tests in `tests/e2e/` |
+| `.github/workflows/` | Daily scan, website publishing and tests |
 
 ## Tests
 
-`npm test`, `npm run typecheck`, and `npm run e2e` (needs `npm run build` and scanned data first).
+```bash
+npm run typecheck
+npm test
+npm run build && npm run e2e
+```
+
+The browser tests need job data first (see above) and a browser: run `npx playwright install chromium`, or set `PW_CHANNEL=msedge` to use an installed Edge.
+
+## Limits
+
+- Jobs posted only on sites that can't be read are missing. Mainland China, Taiwan, Vietnam and Thailand are thinner for this reason.
+- Official sponsor lists are matched for the UK, the Netherlands, Ireland and the US only. Elsewhere, evidence comes mostly from the ads.
+- H-1B and Irish permit data show past approvals, not a promise.
+- "English is enough" means the ad asks for no other language. The team may still use one.
+- Company logos load from DuckDuckGo's icon service, so your browser contacts it. Your saved jobs and preferences are not sent anywhere.
+
+## Documentation
+
+- [How it works](docs/how-it-works.md): the pipeline, storage and safeguards
+- [Sources](docs/sources.md): what is read, what is only linked, and why
+- [How ads are read](docs/reading-ads.md): the rules and where they fail
+- [Maintaining it](docs/maintaining.md): scans, changes and fixing problems
+- [Decisions](docs/decisions.md): what was chosen, and why
 
 ## Credits
 
-Board directory from [storesignalhq/ats-job-boards](https://github.com/storesignalhq/ats-job-boards) (CC BY 4.0) and [job-board-aggregator](https://github.com/Riley-Dorrington/job-board-aggregator) (MIT). The site's Coverage page lists every source.
+Board lists come from [storesignalhq/ats-job-boards](https://github.com/storesignalhq/ats-job-boards) (CC BY 4.0, filtered and extended) and [job-board-aggregator](https://github.com/Riley-Dorrington/job-board-aggregator) (MIT). Feeds, sponsor registers and company lists are credited in [Sources](docs/sources.md) and on the site's Coverage page.

@@ -7,7 +7,7 @@ const pausedUntil = new Map<string, number>();
 const service = (url: string) => new URL(url).hostname.split(".").slice(-2).join(".");
 
 /** Services that refuse quick bursts: least time between two requests, in ms. */
-const GAP: Record<string, number> = { "workable.com": 1500, "myworkdayjobs.com": 1500, "himalayas.app": 400, "amazon.jobs": 400 };
+const GAP: Record<string, number> = { "workable.com": 1500, "myworkdayjobs.com": 1500, "himalayas.app": 400, "amazon.jobs": 400, "4dayweek.io": 1100, "jobicy.com": 1000, "ycombinator.com": 200, "wikidata.org": 1000 };
 const nextSlot = new Map<string, number>();
 async function takeTurn(host: string) {
   const gap = GAP[host];
@@ -17,15 +17,16 @@ async function takeTurn(host: string) {
   await sleep(at - Date.now());
 }
 
-export async function getText(url: string, init: RequestInit = {}, tries = 3): Promise<string> {
+type Init = RequestInit & { timeout?: number };
+async function request<T>(url: string, init: Init, tries: number, read: (r: Response) => Promise<T>): Promise<T> {
   const host = service(url);
   for (let attempt = 1; ; attempt++) {
     const wait = (pausedUntil.get(host) ?? 0) - Date.now();
     if (wait > 0) await sleep(wait + Math.random() * 500);
     await takeTurn(host);
     try {
-      const res = await fetch(url, { ...init, headers: { "User-Agent": UA, ...init.headers }, signal: AbortSignal.timeout(30_000) });
-      if (res.ok) return await res.text();
+      const res = await fetch(url, { ...init, headers: { "User-Agent": UA, ...init.headers }, signal: AbortSignal.timeout(init.timeout ?? 30_000) });
+      if (res.ok) return await read(res);
       await res.body?.cancel();
       if (res.status === 429) pausedUntil.set(host, Date.now() + Math.min(120, Number(res.headers.get("retry-after")) || 15 * attempt) * 1000);
       if (res.status !== 429 && res.status < 500) throw new HttpError(res.status, url);
@@ -37,7 +38,9 @@ export async function getText(url: string, init: RequestInit = {}, tries = 3): P
     await sleep(800 * attempt + Math.random() * 400);
   }
 }
-export const getJson = async (url: string, init?: RequestInit): Promise<any> => JSON.parse(await getText(url, init));
+export const getText = (url: string, init: Init = {}, tries = 3) => request(url, init, tries, (r) => r.text());
+export const getBytes = (url: string, init: Init = {}, tries = 3) => request(url, init, tries, async (r) => new Uint8Array(await r.arrayBuffer()));
+export const getJson = async (url: string, init?: Init, tries?: number): Promise<any> => JSON.parse(await getText(url, init, tries));
 
 /** Runs at most n at a time. */
 export async function pool<T>(items: T[], n: number, fn: (x: T, i: number) => Promise<void>): Promise<void> {
