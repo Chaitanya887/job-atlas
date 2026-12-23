@@ -16,7 +16,7 @@ function App() {
   const page = path.startsWith("company/") ? "companies" : path;
   useEffect(() => { document.title = `${NAV.find(([p]) => p === page)?.[1] ?? "Jobs"} · Job Atlas`; }, [page]);
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <header className="flex shrink-0 items-center gap-1 border-b bg-card px-4 sm:gap-2">
         <a href="#/jobs" className="mr-2 py-3 text-base font-bold tracking-tight whitespace-nowrap sm:mr-4">Job Atlas</a>
         <nav aria-label="Main" className="flex">{NAV.map(([p, l]) => <a key={p} href={`#/${p}`} aria-current={page === p ? "page" : undefined} className={cn("border-b-2 border-transparent px-2 py-3 font-medium text-muted hover:text-ink sm:px-3", page === p && "border-accent text-ink")}>{l}</a>)}</nav>

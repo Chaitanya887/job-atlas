@@ -109,3 +109,15 @@ test("nothing scrolls sideways", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test("the page itself never scrolls, also after using a filter far down", async ({ page }) => {
+  const extra = () => page.evaluate(() => ({ room: document.documentElement.scrollHeight - innerHeight, at: scrollY }));
+  for (const [p, label] of [["jobs", /^Lead & above/], ["companies", /^26 or more/]] as const) {
+    await page.goto(`./#/${p}`); await page.reload();
+    await count(page, p);
+    expect(await extra()).toEqual({ room: 0, at: 0 });
+    if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+    await page.locator("label").filter({ hasText: label }).first().click();
+    expect(await extra()).toEqual({ room: 0, at: 0 });
+  }
+});
