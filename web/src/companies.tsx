@@ -2,7 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, ExternalLink, Gem, SlidersHorizontal } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Company, Role } from "../../shared/types.ts";
-import { ago, countryName, dateOf, fmt, list, place, regionOf, REGIONS, ROLE, setParams, useMedia, type Data } from "./lib.ts";
+import { ago, countryName, dateOf, fmt, isOld, languageNote, list, place, regionOf, REGIONS, ROLE, setParams, useMedia, type Data } from "./lib.ts";
 import { DataTable } from "./table.tsx";
 import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, VisaBadge, type Option } from "./ui.tsx";
 
@@ -100,7 +100,7 @@ export function CompanyPage({ data, id }: { data: Data; id: string }) {
         <section><h2 className="mb-2 font-semibold">Hiring in</h2><p>{c.countries.map(countryName).join(", ")}</p>{c.tech.length > 0 && <><h2 className="mt-4 mb-2 font-semibold">Skills they ask for</h2><div className="flex flex-wrap gap-1.5">{c.tech.map((t) => <Badge key={t} className="bg-soft">{t}</Badge>)}</div></>}</section>
       </div>
       <h2 className="mt-8 mb-2 text-lg font-semibold">{jobs.length ? `${fmt(jobs.length)} open tech ${jobs.length === 1 ? "job" : "jobs"}` : "No matching tech jobs open today"}</h2>
-      <ul className="divide-y rounded-lg border bg-card">{jobs.slice(0, 300).map((j) => <li key={j.id}><a href={`#/jobs?q=${encodeURIComponent(c.name)}&job=${encodeURIComponent(j.id)}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-soft"><span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{j.title}</span><span className="text-muted">{place(j).slice(0, 3).join(" · ")}</span></span><VisaBadge visa={j.visa} /><span className="w-24 text-right text-muted">{ago(dateOf(j))}</span></a></li>)}</ul>
+      <ul className="divide-y rounded-lg border bg-card">{jobs.slice(0, 300).map((j) => <li key={j.id}><a href={`#/jobs?q=${encodeURIComponent(c.name)}&job=${encodeURIComponent(j.id)}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-soft"><span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{j.title}</span><span className="text-muted">{[...place(j).slice(0, 3), languageNote(j), isOld(j) && "Old ad"].filter(Boolean).join(" · ")}</span></span><VisaBadge visa={j.visa} /><span className="w-24 text-right text-muted">{ago(dateOf(j))}</span></a></li>)}</ul>
       {jobs.length > 300 && <p className="mt-2 text-muted">Showing the newest 300. <a className="text-accent underline" href={`#/jobs?q=${encodeURIComponent(c.name)}`}>See all in Jobs</a></p>}
     </div></main>
   );

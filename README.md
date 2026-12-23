@@ -19,6 +19,7 @@ Scan one source: `npm run scan -- --ats lever --limit 50`, then `npm run merge`.
 | Countries and cities | `shared/countries.ts` |
 | Which job titles count | `scraper/classify/role.ts` |
 | How visa wording is read | `scraper/classify/visa.ts` |
+| How language needs are read | `scraper/classify/language.ts` |
 | Add or correct a company | `data/companies.extra.csv` |
 | Who is too famous for "Hidden gems" | `data/well-known.txt` |
 

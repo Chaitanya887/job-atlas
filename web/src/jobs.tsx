@@ -3,9 +3,9 @@ import { Bookmark, Building2, Check, EyeOff, ExternalLink, SlidersHorizontal } f
 import MiniSearch from "minisearch";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Company, Role, Seniority, VisaStatus } from "../../shared/types.ts";
-import { ago, cn, countryName, dateOf, daysAgo, fmt, lastVisit, LEVEL, list, place, regionOf, REGIONS, ROLE, setParams, useMedia, VISA, VISA_ORDER, type Data, type Job, type MarkApi } from "./lib.ts";
+import { ago, cn, countryName, dateOf, daysAgo, fmt, isOld, languageNote, lastVisit, LEVEL, list, needsLanguage, OLD_DAYS, place, regionOf, REGIONS, ROLE, setParams, useMedia, VISA, VISA_ORDER, type Data, type Job, type MarkApi } from "./lib.ts";
 import { DataTable } from "./table.tsx";
-import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, VisaBadge, type Option } from "./ui.tsx";
+import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, Toggle, VisaBadge, type Option } from "./ui.tsx";
 
 const isNew = (j: Job) => !!lastVisit && j.firstSeen > lastVisit;
 const DATES = [["1", "Last 24 hours"], ["7", "Last 7 days"], ["30", "Last 30 days"]] as const;
@@ -40,9 +40,12 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
 
   const sel = { country: list(params, "country"), role: list(params, "role"), level: list(params, "level"), visa: list(params, "visa") };
   const days = params.get("days"), remote = params.get("remote") === "1", view = params.get("view") ?? "";
-  const filterKey = [query, ...Object.values(sel).map(String), days, remote, view].join("|");
+  // On unless switched off. Your own lists always show everything you put in them.
+  const ownList = view === "saved" || view === "applied" || view === "hidden";
+  const english = params.get("lang") !== "any", fresh = params.get("fresh") === "1";
+  const filterKey = [query, ...Object.values(sel).map(String), days, remote, view, english, fresh].join("|");
 
-  const { rows, counts } = useMemo(() => {
+  const { rows, counts, other, old } = useMemo(() => {
     let base = jobs;
     if (query) {
       if (index) { const hit = new Set(index.search(query).map((r) => r.id)); base = jobs.filter((j) => hit.has(j.id)); }
@@ -51,6 +54,7 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
     base = base.filter((j) =>
       (view === "hidden" ? marks.hidden.has(j.id) : !marks.hidden.has(j.id)) && (view !== "saved" || marks.saved.has(j.id)) && (view !== "applied" || marks.applied.has(j.id)) && (view !== "new" || isNew(j)) &&
       (!remote || j.remote) && (!days || daysAgo(dateOf(j)) <= Number(days)));
+    let other = 0, old = 0;
     const keys = Object.keys(values) as Key[];
     const sets = Object.fromEntries(keys.map((k) => [k, new Set(sel[k])])) as Record<Key, Set<string>>;
     const counts = Object.fromEntries(keys.map((k) => [k, {} as Record<string, number>])) as Record<Key, Record<string, number>>;
@@ -58,11 +62,13 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
     for (const j of base) {
       const vals = keys.map((k) => values[k](j));
       const miss = keys.filter((k, i) => sets[k].size && !vals[i]!.some((v) => sets[k].has(v)));
+      if (!miss.length) { if (needsLanguage(j)) other++; if (isOld(j)) old++; }
+      if (!ownList && ((english && needsLanguage(j)) || (fresh && isOld(j)))) continue;
       if (!miss.length) rows.push(j);
       // Each filter's counts ignore that filter itself, so you can see what adding an option would give.
       keys.forEach((k, i) => { if (!miss.length || (miss.length === 1 && miss[0] === k)) for (const v of vals[i]!) counts[k][v] = (counts[k][v] ?? 0) + 1; });
     }
-    return { rows, counts };
+    return { rows, counts, other, old };
   }, [jobs, index, filterKey, marks]);
 
   const options = useMemo(() => ({
@@ -72,10 +78,14 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
     visa: VISA_ORDER.map((r): Option => ({ value: r, label: VISA[r].label, help: VISA[r].help, count: counts.visa[r] ?? 0 })),
   }), [jobs, counts]);
 
-  const active = Object.values(sel).flat().length + (days ? 1 : 0) + (remote ? 1 : 0);
+  const active = Object.values(sel).flat().length + (days ? 1 : 0) + (remote ? 1 : 0) + (fresh ? 1 : 0);
   const clear = () => { setQ(""); setParams("jobs", new URLSearchParams(params.get("sort") ? { sort: params.get("sort")! } : {})); };
   const filters = (
     <div className="px-4">
+      <section className="border-b py-2">
+        <Toggle label="English is enough" checked={english} onChange={(v) => put("lang", v ? null : "any")} help={english ? `Hiding ${fmt(other)} that need another language` : `Showing ${fmt(other)} that need another language`} />
+        <Toggle label="Hide old ads" checked={fresh} onChange={(v) => put("fresh", v ? "1" : null)} help={`${fmt(old)} posted over ${OLD_DAYS} days ago`} />
+      </section>
       <Facet title="Visa support" options={options.visa} selected={sel.visa} onChange={(v) => put("visa", v)} />
       <Facet title="Country" options={options.country} selected={sel.country} onChange={(v) => put("country", v)} searchable />
       <Facet title="Role" options={options.role} selected={sel.role} onChange={(v) => put("role", v)} />
@@ -90,8 +100,8 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
       <div className="flex items-center gap-3">
         <Logo name={j.company} website={byId.get(j.cid)?.website} />
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5"><button type="button" className={cn("truncate text-left font-semibold", marks.applied.has(j.id) && "text-muted")}>{j.title}</button>{isNew(j) && <Badge className="bg-accent text-accent-ink">New</Badge>}{marks.applied.has(j.id) && <Badge className="bg-soft text-muted">Applied</Badge>}</p>
-          <p className="truncate text-muted"><a className="hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a> · {ROLE[j.role]}</p>
+          <p className="flex items-center gap-1.5"><button type="button" className={cn("truncate text-left font-semibold", marks.applied.has(j.id) && "text-muted")}>{j.title}</button>{isOld(j) && <Badge className="bg-maybe-soft text-maybe" title={`Posted over ${OLD_DAYS} days ago`}>Old ad</Badge>}{isNew(j) && <Badge className="bg-accent text-accent-ink">New</Badge>}{marks.applied.has(j.id) && <Badge className="bg-soft text-muted">Applied</Badge>}</p>
+          <p className="truncate text-muted"><a className="hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a>{languageNote(j) && <> · <span className={cn(needsLanguage(j) && "text-no")}>{languageNote(j)}</span></>} · {ROLE[j.role]}</p>
         </div>
       </div>) },
     { id: "country", accessorFn: (j) => countryName(j.places[0]!.cc) + (j.places[0]!.name ?? ""), header: "Location", cell: ({ row: { original: j } }) => { const p = place(j); return <div className="min-w-0" title={p.join("\n")}><p className="truncate">{p[0]}</p><p className="truncate text-xs text-muted">{[p.length > 1 && `+${p.length - 1} more`, j.remote && "Remote"].filter(Boolean).join(" · ")}</p></div>; } },
@@ -123,7 +133,7 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
         <div className="min-h-0 flex-1">
           {rows.length
             ? <DataTable rows={rows} columns={columns} label="Jobs" grid="minmax(0,1fr) minmax(0,190px) 124px 96px 32px" rowHeight={desk ? 60 : 98} compact={!desk} sort={params.get("sort") ?? "-posted"} onSort={(s) => put("sort", s)} getId={(j) => j.id} selected={jobId ?? undefined} onOpen={(j) => put("job", j.id)} resetKey={filterKey}
-                mobile={(j) => <div className="py-2.5"><button type="button" className="block w-full truncate text-left font-semibold">{j.title}</button><p className="truncate text-muted">{j.company} · {place(j)[0]}{j.places.length > 1 && ` +${j.places.length - 1}`}</p><p className="mt-1.5 flex items-center gap-2"><VisaBadge visa={j.visa} /><span className="text-xs text-muted">{ago(dateOf(j))}</span></p></div>} />
+                mobile={(j) => <div className="py-2.5"><button type="button" className="block w-full truncate text-left font-semibold">{j.title}</button><p className="truncate text-muted">{j.company} · {place(j)[0]}{j.places.length > 1 && ` +${j.places.length - 1}`}</p><p className="mt-1.5 flex items-center gap-2"><VisaBadge visa={j.visa} /><span className="truncate text-xs text-muted">{ago(dateOf(j))}{isOld(j) && " · old ad"}{languageNote(j) && <span className={cn(needsLanguage(j) && "text-no")}> · {languageNote(j)}</span>}</span></p></div>} />
             : <Empty title={view === "saved" ? "No saved jobs yet" : view === "applied" ? "No applications marked yet" : "No jobs match"}>{view && !active && !q ? "Open a job and use the buttons there to add it to this list." : <Button className="mt-1" onClick={clear}>Clear filters</Button>}</Empty>}
         </div>
       </main>
@@ -142,6 +152,7 @@ function Detail({ job: j, company, marks, onClose }: { job: Job; company?: Compa
         <div className="mb-3 flex items-center gap-2.5"><Logo name={j.company} website={company?.website} /><a className="font-medium hover:text-accent hover:underline" href={`#/company/${encodeURIComponent(j.cid)}`}>{j.company}</a>{onClose && <Button variant="ghost" size="sm" className="ml-auto" onClick={onClose}>Close</Button>}</div>
         <h2 className="text-xl leading-snug font-semibold text-balance">{j.title}</h2>
         <p className="mt-1.5 text-muted">{ROLE[j.role]} · {LEVEL[j.seniority]} · posted {ago(dateOf(j)).toLowerCase()}{j.remote && " · remote"}</p>
+        {isOld(j) && <p className="mt-2 text-maybe">Posted over {OLD_DAYS} days ago. Some companies leave ads up permanently, so check that it's still open before spending time on it.</p>}
         {j.stale && <p className="mt-2 text-maybe">This company's job board didn't load on the last check, so the job may have closed.</p>}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -156,6 +167,7 @@ function Detail({ job: j, company, marks, onClose }: { job: Job; company?: Compa
         {j.visa.e && (["stated", "relocation", "none"].includes(j.visa.s) ? <blockquote className="mt-2 text-ink">“{j.visa.e}”</blockquote> : <p className="mt-2 text-ink">Source: {j.visa.e}</p>)}
         {!j.read && <p className="mt-2 text-ink">The full ad hasn't been read yet, so check it for visa details.</p>}
       </section>
+      <section><h3 className="mb-1 font-semibold">Language</h3><p className={cn(needsLanguage(j) && "text-no")}>{languageNote(j) || (j.lang?.s === "english" ? "English. The ad doesn't ask for another language." : "Not checked yet. Look for language needs in the ad.")}</p>{j.lang?.e && <p className="mt-1 text-muted">{j.lang.e.startsWith("The ad is") ? j.lang.e : `“${j.lang.e}”`}</p>}</section>
       <section><h3 className="mb-1 font-semibold">{j.places.length > 1 ? "Locations" : "Location"}</h3><ul>{place(j).map((p) => <li key={p}>{p}</li>)}</ul></section>
       {j.tech.length > 0 && <section><h3 className="mb-1.5 font-semibold">Skills mentioned</h3><div className="flex flex-wrap gap-1.5">{j.tech.map((t) => <Badge key={t} className="bg-soft">{t}</Badge>)}</div></section>}
       {company && <section className="border-t pt-4"><h3 className="mb-1 font-semibold">About {j.company}</h3>{company.about && <p className="mb-2">{company.about}</p>}<a className="inline-flex items-center gap-1.5 font-medium text-accent hover:underline" href={`#/company/${encodeURIComponent(company.id)}`}><Building2 className="size-4" />See {company.open === 1 ? "company" : `all ${fmt(company.open)} jobs`}</a></section>}

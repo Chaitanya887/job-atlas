@@ -17,9 +17,10 @@ export function publish(jobs: Job[], companies: Company[], boards: Board[], resu
   const byCountry: Meta["byCountry"] = {};
   const seen = new Map<string, Set<string>>();
   for (const j of jobs) for (const cc of new Set(j.places.map((p) => p.cc))) {
-    const s = (byCountry[cc] ??= { jobs: 0, companies: 0, visa: 0 });
+    const s = (byCountry[cc] ??= { jobs: 0, companies: 0, visa: 0, english: 0 });
     s.jobs++;
     if (j.visa.s === "stated" || j.visa.s === "sponsor") s.visa++;
+    if (j.lang?.s === "english" || j.lang?.s === "plus") s.english++;
     const set = seen.get(cc) ?? new Set(); set.add(who(j.company).id); seen.set(cc, set);
     s.companies = set.size;
   }

@@ -13,6 +13,10 @@ export type VisaStatus = "stated" | "relocation" | "sponsor" | "possible" | "non
 
 export interface Visa { s: VisaStatus; /** evidence: the ad's sentence, or the source's name */ e?: string }
 
+/** english: ad is in English and asks for nothing else. plus: another language helps. needed: another language is required, or the ad is not in English. */
+export type LanguageStatus = "english" | "plus" | "needed" | "unknown";
+export interface Language { s: LanguageStatus; l?: string[]; /** evidence */ e?: string }
+
 /** What an adapter returns before classification. */
 export interface RawJob {
   id: string;
@@ -44,9 +48,11 @@ export interface Job {
   lastSeen: string;
   url: string;
   visa: Visa;
+  /** missing on jobs stored before this was added */
+  lang?: Language;
   /** what the ad itself said, kept so sponsor matching can be redone; not sent to the site */
   ad?: Visa;
-  /** version of the visa rules that read the ad; not sent to the site */
+  /** version of the ad-reading rules that read the ad; not sent to the site */
   v?: number;
   tech: string[];
   /** false when the ad text has not been read yet */
@@ -92,6 +98,6 @@ export interface Meta {
   jobs: number;
   companies: number;
   boardsTracked: number;
-  byCountry: Record<string, { jobs: number; companies: number; visa: number }>;
+  byCountry: Record<string, { jobs: number; companies: number; visa: number; english: number }>;
   sources: SourceStat[];
 }

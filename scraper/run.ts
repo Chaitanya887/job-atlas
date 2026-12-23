@@ -5,6 +5,7 @@ import { boardKey } from "../shared/types.ts";
 import { ADAPTERS, FEEDS, valid } from "./adapters/index.ts";
 import { classifyLocations } from "./classify/location.ts";
 import { classifyRole, classifySeniority, classifyTech } from "./classify/role.ts";
+import { classifyLanguage } from "./classify/language.ts";
 import { describeCompany, findWebsite, nameFromText } from "./classify/company.ts";
 import { htmlToText } from "./classify/text.ts";
 import { CLASSIFIER, classifyVisa } from "./classify/visa.ts";
@@ -64,7 +65,7 @@ async function scan(b: Board) {
       const ad = reuse ? old.ad ?? { s: "unknown" as const } : classifyVisa(text ?? "");
       jobs.push({
         id, title: r.title.replace(/\s+/g, " ").trim(), board: key, company, places, role, seniority: classifySeniority(r.title), remote: !!r.remote,
-        posted: r.posted ?? old?.posted, firstSeen: old?.firstSeen ?? today, lastSeen: today, url: r.url, visa: ad, ad, v: text !== undefined ? CLASSIFIER : old?.v,
+        posted: r.posted ?? old?.posted, firstSeen: old?.firstSeen ?? today, lastSeen: today, url: r.url, visa: ad, ad, lang: text !== undefined ? classifyLanguage(r.title, text) : old?.lang ?? { s: "unknown" }, v: text !== undefined ? CLASSIFIER : old?.v,
         tech: reuse ? old.tech : classifyTech(r.title + "\n" + (text ?? "")), read: reuse || text !== undefined,
       });
     }

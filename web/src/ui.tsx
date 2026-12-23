@@ -72,6 +72,16 @@ export function Facet({ title, options, selected, onChange, searchable, open: in
   );
 }
 
+export function Toggle({ label, help, checked, onChange }: { label: string; help: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 py-2">
+      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span className="min-w-0 flex-1"><span className="block font-semibold">{label}</span><span className="block text-xs text-muted">{help}</span></span>
+      <span aria-hidden className={cn("mt-0.5 h-5 w-9 shrink-0 rounded-full border bg-soft p-0.5 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent", checked && "border-accent bg-accent")}><span className={cn("block size-3.5 rounded-full bg-muted transition-transform", checked && "translate-x-4 bg-accent-ink")} /></span>
+    </label>
+  );
+}
+
 export function Sheet({ open, onClose, title, side = "right", children }: { open: boolean; onClose: () => void; title: string; side?: "left" | "right"; children: ReactNode }) {
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>

@@ -18,6 +18,11 @@ export const VISA: Record<VisaStatus, { label: string; help: string; tone: strin
   unknown: { label: "Unknown", help: "No evidence either way. Ask the company.", tone: "bg-soft text-muted" },
   none: { label: "No sponsorship", help: "The ad says the company will not sponsor.", tone: "bg-no-soft text-no" },
 };
+/** An ad older than this may be left up permanently rather than be a live opening. */
+export const OLD_DAYS = 90;
+export const isOld = (j: Job) => daysAgo(dateOf(j)) > OLD_DAYS;
+export const needsLanguage = (j: Job) => j.lang?.s === "needed";
+export const languageNote = (j: Job) => (j.lang?.s === "needed" ? `${j.lang.l?.join(" and ")} needed` : j.lang?.s === "plus" ? `${j.lang.l?.join(" or ")} a plus` : "");
 export const VISA_ORDER = Object.keys(VISA) as VisaStatus[];
 export const REGIONS: Region[] = ["Western Europe", "Nordics", "Southern Europe", "Central Europe & Baltics", "Rest of Europe", "East Asia", "Southeast Asia", "Middle East", "Remote"];
 export { countryName, regionOf };

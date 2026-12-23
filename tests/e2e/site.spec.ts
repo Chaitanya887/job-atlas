@@ -33,6 +33,23 @@ test("filters jobs by visa label and country, and keeps them in the address", as
   await expect.poll(() => count(page, "jobs")).toBe(all);
 });
 
+test("hides jobs that need another language until asked, and can hide old ads", async ({ page }) => {
+  await page.goto("./#/jobs");
+  const start = await count(page, "jobs");
+  const flip = async (name: RegExp) => {
+    if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+    await page.locator("label").filter({ has: page.getByRole("switch", { name }) }).click();
+    if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
+  };
+  await flip(/English is enough/);
+  await expect(page).toHaveURL(/lang=any/);
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(start);
+  const all = await count(page, "jobs");
+  await flip(/Hide old ads/);
+  await expect(page).toHaveURL(/fresh=1/);
+  await expect.poll(() => count(page, "jobs")).toBeLessThan(all);
+});
+
 test("searches", async ({ page }) => {
   await page.goto("./#/jobs");
   const all = await count(page, "jobs");
