@@ -1,5 +1,7 @@
 # Job Atlas
 
+**Open the site: https://chaitanya887.github.io/job-atlas/**
+
 Tech jobs in 65 countries across Europe, East and Southeast Asia and the Middle East, with evidence of visa sponsorship for each job and company. A GitHub Actions workflow rescans everything daily and republishes the site.
 
 ## Use it locally
