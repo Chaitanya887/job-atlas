@@ -7,7 +7,7 @@ on:
       allow_drop: { description: "Publish even if the job count falls sharply", type: boolean, default: false }
   push:
     branches: [main]
-    paths: ["web/**", "shared/**", "data/**"]
+    paths: ["web/**", "shared/**", "data/**", "scraper/**"]
 concurrency: { group: daily, cancel-in-progress: false }
 permissions: { contents: read }
 
