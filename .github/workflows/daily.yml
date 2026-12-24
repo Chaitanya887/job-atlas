@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ats: [greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews]
+        ats: [greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews]
     steps:
       - uses: actions/checkout@v7
       - *node

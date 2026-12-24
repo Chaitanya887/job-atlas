@@ -1,5 +1,6 @@
 ats,slug,company_name,website,visa_countries,note_url
 amazon,feed,Amazon,https://amazon.com,,
+atlassian,feed,Atlassian,https://atlassian.com,,
 workday,nvidia|wd5|NVIDIAExternalCareerSite,NVIDIA,https://nvidia.com,,
 workday,micron|wd1|External,Micron,https://micron.com,,
 workday,salesforce|wd12|External_Career_Site,Salesforce,https://salesforce.com,,

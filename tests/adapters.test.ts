@@ -47,3 +47,15 @@ describe("adapters", () => {
   }, 10_000);
   it("drops malformed jobs", () => expect(valid([{ id: "1", title: "Dev", url: "javascript:alert(1)", locations: [] }, { id: "2", title: "Dev", url: "https://a.co", locations: [] }]).map((j) => j.id)).toEqual(["2"]));
 });
+
+describe("Atlassian", () => {
+  const entry = (id: string, locations: string[] | null) => `{"sys":{"id":"x"},"fields":${JSON.stringify({ applyUrl: "https://x.icims.com/" + id, id, locations, title: 'Engineer "}" ' + id })}}`;
+  it("reads the jobs in the page once each, and knows which can be done from India", async () => {
+    reply(`<script>x={"a":[${entry("1", ["Bengaluru - India -   Bengaluru,  560071 India", "Remote - Remote"])},${entry("2", ["Sydney - Australia -   Sydney,  2000 Australia"])},${entry("2", ["Sydney - Australia"])},${entry("3", null)}]}</script>`);
+    const jobs = await ADAPTERS.atlassian!.list(board("atlassian", "feed"));
+    expect(jobs.map((j) => j.id)).toEqual(["1", "2", "3"]);
+    expect(classifyLocations(jobs[0]!.locations, jobs[0]!.remote)).toEqual([{ cc: "RM", name: "India" }]);
+    expect(classifyLocations(jobs[1]!.locations, jobs[1]!.remote).map((p) => p.cc)).toEqual(["AU"]);
+  });
+  it("counts as failed when the page has no jobs, so known ones stay", async () => { reply("<html></html>"); await expect(ADAPTERS.atlassian!.list(board("atlassian", "feed"))).rejects.toThrow(/no jobs/); });
+});

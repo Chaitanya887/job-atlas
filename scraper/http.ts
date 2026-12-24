@@ -7,7 +7,7 @@ const pausedUntil = new Map<string, number>();
 const service = (url: string) => new URL(url).hostname.split(".").slice(-2).join(".");
 
 /** Services that refuse quick bursts: least time between two requests, in ms. */
-const GAP: Record<string, number> = { "workable.com": 1500, "myworkdayjobs.com": 1500, "himalayas.app": 400, "amazon.jobs": 400, "4dayweek.io": 1100, "jobicy.com": 1000, "ycombinator.com": 200, "wikidata.org": 1000 };
+const GAP: Record<string, number> = { "workable.com": 1500, "myworkdayjobs.com": 1500, "himalayas.app": 400, "amazon.jobs": 400, "atlassian.com": 1000, "4dayweek.io": 1100, "jobicy.com": 1000, "ycombinator.com": 200, "wikidata.org": 1000 };
 const nextSlot = new Map<string, number>();
 async function takeTurn(host: string) {
   const gap = GAP[host];

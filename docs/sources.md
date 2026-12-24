@@ -7,7 +7,7 @@ A source is read only if it offers its data openly and its terms, as far as we c
 These carry the company's own ads and are the main source.
 
 - **Hiring systems:** Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee, Personio, Teamtailor, BambooHR, Breezy, Pinpoint, Rippling, Workday
-- **One company's own site:** Amazon
+- **One company's own site:** Amazon, Atlassian
 
 Workday companies are added by hand in [companies.extra.csv](../data/companies.extra.csv), because their addresses can't be guessed.
 

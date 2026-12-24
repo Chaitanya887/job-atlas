@@ -237,6 +237,40 @@ const amazon: Adapter = {
   },
 };
 
+/** The JSON object that starts at `from`, found by counting brackets outside strings. */
+function objectAt(s: string, from: number): any {
+  let depth = 0, quoted = false;
+  for (let i = from; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) { if (c === "\\") i++; else if (c === '"') quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return JSON.parse(s.slice(from, i + 1));
+  }
+  throw new Error("cut short");
+}
+/** The careers page carries every job as data. It gives no dates, so a job's date is the day it was first seen. */
+const atlassian: Adapter = {
+  boardUrl: () => "https://www.atlassian.com/company/careers/all-jobs",
+  async list() {
+    const page = await getText("https://www.atlassian.com/company/careers/all-jobs", { timeout: 60_000 }), start = '"fields":{"applyUrl":';
+    const found = each([...page.matchAll(new RegExp(start, "g"))], (m) => objectAt(page, m.index + '"fields":'.length));
+    if (!found.length) throw new Error("unexpected response: no jobs on the page");
+    return each([...new Map(found.map((x) => [String(x.id), x])).values()], (x) => {
+      const all = arr(x.locations).map(String), remote = all.some((l) => /remote/i.test(l)), named = all.filter((l) => !/^remote - remote$/i.test(l.trim()));
+      const locations = (named.length ? named : all).map((text) => ({ text }));
+      // "Bengaluru" with "Remote" beside it can be done from anywhere in India, as the ads explain.
+      if (remote && all.some((l) => /\bindia\b/i.test(l))) locations.push({ text: "Remote - India" });
+      return { id: String(x.id), title: x.title, url: `https://www.atlassian.com/company/careers/details/${x.id}`, remote, locations };
+    });
+  },
+  async detail(_b, job) {
+    const page = (await getText(job.url, { timeout: 60_000 })).replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ");
+    const body = page.slice(page.indexOf("</h1>") + 5), end = body.search(/<h2\b|<\/main>/);
+    return end > 0 ? body.slice(0, end) : "";
+  },
+};
+
 /** Feeds: one "board" that carries many companies. */
 const arbeitnow: Adapter = {
   boardUrl: () => "https://www.arbeitnow.com",
@@ -408,7 +442,7 @@ const hackernews: Adapter = {
   },
 };
 
-export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
+export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
 export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews"]);
 
 const RawJobSchema = z.object({ id: z.string().min(1), title: z.string().trim().min(2).max(300), url: z.url({ protocol: /^https?$/ }) });
