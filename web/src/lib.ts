@@ -1,5 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { twMerge } from "tailwind-merge";
 import { continentOf, CONTINENTS, countryName, type Continent } from "../../shared/countries.ts";
 import type { Prefs } from "./score.ts";
@@ -169,6 +169,14 @@ export function setParams(path: string, params: URLSearchParams, push = false) {
   const url = `#/${path}${q ? "?" + q : ""}`;
   if (push) location.hash = url;
   else { history.replaceState(null, "", url); dispatchEvent(new HashChangeEvent("hashchange")); }
+}
+/** The search box and the address follow each other: typing updates the address, and a menu link or the Back button updates the box. */
+export function useSearchText(params: URLSearchParams, put: (k: string, v: string) => void) {
+  const inAddress = params.get("q") ?? "", [q, setQ] = useState(inAddress), query = useDeferredValue(q.trim());
+  const known = useRef(inAddress), save = useRef(put); save.current = put;
+  useEffect(() => { if (inAddress !== known.current) { known.current = inAddress; setQ(inAddress); } }, [inAddress]);
+  useEffect(() => { const t = setTimeout(() => { if (known.current !== query) { known.current = query; save.current("q", query); } }, 250); return () => clearTimeout(t); }, [query]);
+  return [q, setQ, query] as const;
 }
 export const list = (p: URLSearchParams, k: string) => (p.get(k) ?? "").split(",").filter(Boolean);
 

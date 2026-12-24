@@ -1,8 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ArrowLeft, ExternalLink, Gem, SlidersHorizontal } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Company, Role } from "../../shared/types.ts";
-import { ago, countPicks, countryName, countryOptions, dateOf, fmt, isOld, languageNote, list, place, ROLE, setParams, useMedia, withContinents, type Data } from "./lib.ts";
+import { ago, countPicks, countryName, countryOptions, dateOf, fmt, isOld, languageNote, list, place, ROLE, setParams, useMedia, useSearchText, withContinents, type Data } from "./lib.ts";
 import { NZ_CHECK } from "./elsewhere.tsx";
 import { DataTable } from "./table.tsx";
 import { Badge, Button, buttonClass, Empty, Facet, Logo, SearchBox, Sheet, VisaBadge, type Option } from "./ui.tsx";
@@ -14,13 +14,11 @@ const SIZE: Record<string, [string, number, number]> = { s: ["1–5 open tech jo
 const sizeOf = (c: Company) => Object.keys(SIZE).find((k) => c.open >= SIZE[k]![1] && c.open <= SIZE[k]![2])!;
 
 export function CompaniesPage({ data, params }: { data: Data; params: URLSearchParams }) {
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const query = useDeferredValue(q.trim().toLowerCase());
   const [open, setOpen] = useState(false);
   const desk = useMedia("(min-width: 900px)");
   const current = useRef(params); current.current = params;
   const put = (k: string, v: string | string[] | null) => { const n = new URLSearchParams(current.current); const s = Array.isArray(v) ? v.join(",") : v; s ? n.set(k, s) : n.delete(k); setParams("companies", n); };
-  useEffect(() => { const t = setTimeout(() => { if ((current.current.get("q") ?? "") !== query) put("q", query); }, 250); return () => clearTimeout(t); }, [query]);
+  const [q, setQ, search] = useSearchText(params, put), query = search.toLowerCase();
   const gems = params.get("gems") === "1";
   const sel = { country: list(params, "country"), role: list(params, "role"), visa: list(params, "visa"), size: list(params, "size") };
   const key = [query, gems, ...Object.values(sel).map(String)].join("|");
@@ -44,7 +42,7 @@ export function CompaniesPage({ data, params }: { data: Data; params: URLSearchP
   const hiring = useMemo(() => countryOptions([...data.companies.flatMap((c) => c.countries), ...(data.meta?.files["united-states"] ? ["US"] : [])], usPending ? { ...counts.country, US: usPending, "North America": usPending } : counts.country), [data.companies, data.meta, counts, usPending]);
   const columns = useMemo<ColumnDef<Company, any>[]>(() => [
     { id: "name", accessorFn: (c) => c.name.toLowerCase(), header: "Company", cell: ({ row: { original: c } }) => <div className="flex items-center gap-3"><Logo name={c.name} website={c.website} /><div className="min-w-0"><p className="flex items-center gap-1.5"><button type="button" className="truncate text-left font-semibold">{c.name}</button>{c.gem > 0 && <span title="Hidden gem"><Gem className="size-3.5 text-accent" aria-label="Hidden gem" /></span>}</p><p className="truncate text-muted">{c.about ?? (c.tech.slice(0, 5).join(", ") || "\u00a0")}</p></div></div> },
-    { id: "countries", accessorFn: (c) => c.countries.length, header: "Hiring in", cell: ({ row: { original: c } }) => <p className="truncate" title={c.countries.map(countryName).join(", ")}>{c.countries.slice(0, 2).map(countryName).join(", ")}{c.countries.length > 2 && <span className="text-muted"> +{c.countries.length - 2}</span>}</p> },
+    { id: "countries", accessorFn: (c) => c.countries.length, header: "Hiring in", sortDescFirst: true, cell: ({ row: { original: c } }) => <p className="truncate" title={c.countries.map(countryName).join(", ")}>{c.countries.slice(0, 2).map(countryName).join(", ")}{c.countries.length > 2 && <span className="text-muted"> +{c.countries.length - 2}</span>}</p> },
     { id: "visa", accessorFn: (c) => Object.keys(EV).indexOf(evidence(c)), header: "Visa evidence", cell: ({ row: { original: c } }) => <Badge className={EV[evidence(c)].tone}>{EV[evidence(c)].label}</Badge> },
     { id: "new", accessorKey: "newWeek", header: "New this week", sortDescFirst: true, meta: { className: "text-right tabular-nums" }, cell: ({ getValue }) => fmt(getValue()) },
     { id: "open", accessorKey: "open", header: "Open jobs", sortDescFirst: true, meta: { className: "text-right tabular-nums font-semibold" }, cell: ({ getValue }) => fmt(getValue()) },

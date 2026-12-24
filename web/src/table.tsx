@@ -20,7 +20,7 @@ export function DataTable<T>({ rows, columns, grid, rowHeight, label, sort, onSo
   const columnVisibility = useMemo(() => Object.fromEntries((hidden ?? []).map((h) => [h, false])), [hidden]);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const table = useReactTable({
-    data: rows, columns, getRowId: getId, state: { sorting, columnVisibility }, sortDescFirst: false, autoResetPageIndex: false, defaultColumn: { sortingFn: "basic" },
+    data: rows, columns, getRowId: getId, state: { sorting, columnVisibility }, sortDescFirst: false, enableSortingRemoval: false /* a third click would only bring back the default order, which can be the one just left */, autoResetPageIndex: false, defaultColumn: { sortingFn: "basic" },
     onSortingChange: (u) => { const next = typeof u === "function" ? u(sorting) : u; onSort(next.map((s) => (s.desc ? "-" : "") + s.id).join(",")); },
     getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(),
   });

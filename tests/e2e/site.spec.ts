@@ -275,3 +275,44 @@ test("shows when the jobs were last updated, and says so when a scan is overdue"
   await page.reload();
   await expect(shown).toContainText("(scan overdue)");
 });
+
+test("every heading keeps switching direction, however often it is clicked", async ({ page }) => {
+  test.skip(phone(page), "headers are desktop only");
+  for (const [p, names] of [["jobs", ["Posted", "Job", "Location", "Visa"]], ["companies", ["Open jobs", "Company", "Hiring in", "Visa evidence", "New this week", "Gem score"]]] as const) {
+    await page.goto(`./#/${p}`);
+    await count(page, p);
+    for (const name of names) {
+      const head = page.getByRole("columnheader", { name });
+      await head.getByRole("button").click();
+      let was = await head.getAttribute("aria-sort");
+      for (let i = 0; i < 4; i++) {
+        await head.getByRole("button").click();
+        const now = was === "ascending" ? "descending" : "ascending";
+        await expect(head).toHaveAttribute("aria-sort", now);
+        was = now;
+      }
+    }
+  }
+});
+
+test("the menu and the Back button also change the search", async ({ page }) => {
+  for (const [p, name] of [["jobs", "Jobs"], ["companies", "Companies"]] as const) {
+    await page.goto(`./#/${p}`);
+    const all = await count(page, p), box = page.getByRole("textbox", { name: /^Search/ });
+    await box.fill("engineer berlin".slice(0, p === "jobs" ? 15 : 8));
+    await expect(page).toHaveURL(/q=engineer/);
+    await expect.poll(() => count(page, p)).toBeLessThan(all);
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(box).toHaveValue("");
+    await expect.poll(() => count(page, p)).toBe(all);
+    await page.goBack();
+    await expect(box).toHaveValue(/^engineer/);
+  }
+});
+
+test("your own lists don't offer switches that do nothing there", async ({ page }) => {
+  await page.goto("./#/jobs?view=saved");
+  if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+  await expect(page.getByText(/^Your own lists show every job/)).toBeVisible();
+  await expect(page.getByRole("switch", { name: /^Hide old ads/ })).toHaveCount(0);
+});
