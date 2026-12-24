@@ -50,6 +50,11 @@ describe("the verdict", () => {
   it("does not flag a full scan for reading many dead boards or running out of time", () => {
     expect(keys({ full: true, sources: [src({ failed: 65, missed: 900, withJobsMissed: 10 })] }, days(4))).toEqual([]);
   });
+  it("does not raise a flag every day for TokyoDev, which always refuses", () => {
+    const step = { name: "TokyoDev", ok: false, seconds: 1, error: "Error: HTTP 403 https://www.tokyodev.com/companies", result: "so the previous entries were kept" };
+    const { reasons, notes } = judge(run({ prepare: { at: "", boardsBefore: 1, boardsAfter: 1, steps: [step] } }));
+    expect(reasons).toEqual([]); expect(notes.join()).toMatch(/TokyoDev/);
+  });
   it("flags a sponsor list that failed, and says what was kept", () => {
     const { reasons } = judge(run({ prepare: { at: "", boardsBefore: 1, boardsAfter: 1, steps: [{ name: "UK register", ok: false, seconds: 3, error: "Error: HTTP 503 https://x.co", result: "so the list from 2026-12-20 was kept" }] } }));
     expect(reasons[0]!.text).toBe("UK register couldn't be refreshed, so the list from 2026-12-20 was kept. Cause: The site itself had a fault (HTTP 503)");

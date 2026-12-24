@@ -332,15 +332,6 @@ const czechlabour: Adapter = {
   },
 };
 
-const remoteok: Adapter = {
-  boardUrl: () => "https://remoteok.com",
-  async list() {
-    // Text arrives as UTF-8 read as Latin-1.
-    const fix = (s = "") => (/[ÂâÃ][\u0080-\u00bf]/.test(s) ? Buffer.from(s, "latin1").toString("utf8") : s);
-    return each(need(await getJson("https://remoteok.com/api"), "jobs").filter((x) => x?.id && x.position), (x) => ({ id: String(x.id), title: fix(x.position), url: x.url, posted: date(x.date), companyName: fix(x.company), remote: true, locations: x.location ? places(fix(x.location)) : [{ text: "Remote" }], description: fix(x.description) }));
-  },
-};
-
 const jobicy: Adapter = {
   boardUrl: () => "https://jobicy.com",
   async list() {
@@ -417,8 +408,8 @@ const hackernews: Adapter = {
   },
 };
 
-export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, remoteok, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
-export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "remoteok", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews"]);
+export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
+export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews"]);
 
 const RawJobSchema = z.object({ id: z.string().min(1), title: z.string().trim().min(2).max(300), url: z.url({ protocol: /^https?$/ }) });
 /** Drops malformed entries so one bad job cannot break a board. */

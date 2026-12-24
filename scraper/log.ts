@@ -120,7 +120,11 @@ export function judge(f: Facts, history: RunLog[] = []): { reasons: Reason[]; no
     }
   }
 
-  for (const s of f.prepare?.steps ?? []) if (!s.ok) add(`step:${s.name}`, `${s.name} couldn't be refreshed${s.result ? `, ${s.result}` : ""}. Cause: ${plain(s.error ?? "unknown")}`);
+  for (const s of f.prepare?.steps ?? []) if (!s.ok) {
+    const text = `${s.name} couldn't be refreshed${s.result ? `, ${s.result}` : ""}. Cause: ${plain(s.error ?? "unknown")}`;
+    // TokyoDev refuses GitHub's servers for good. Its list only gives hints, so that is not worth a flag every day.
+    if (s.name === "TokyoDev" && /HTTP 403/.test(s.error ?? "")) notes.push(text); else add(`step:${s.name}`, text);
+  }
   const w = f.prepare?.finder;
   if (w && w.visited >= 50 && !w.found) add("finder", `The company finder visited ${n(w.visited)} websites and found no hiring boards at all`);
   if (f.full) notes.push("This was a full scan: every board was due, including long-dead ones, so more failures than usual are normal.");

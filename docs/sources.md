@@ -24,7 +24,6 @@ Each feed is named on the site, and its jobs link back to it.
 | [4dayweek.io](https://4dayweek.io) | Worldwide | Lists ordinary jobs too. Asks for a link back |
 | [Platsbanken](https://arbetsformedlingen.se/platsbanken) | Sweden | Public employment service, CC0. Many ads are in Swedish |
 | [Czech labour office](https://data.mpsv.cz) | Czechia | Open data. Employers mark jobs open to work-permit or Blue Card holders. Very few ads are in English |
-| [Remote OK](https://remoteok.com) | Remote | Asks for a link and a mention |
 | [Jobicy](https://jobicy.com) | Remote | Asks for credit and a direct link |
 | [We Work Remotely](https://weworkremotely.com) | Remote | Public feeds, credit asked |
 | [Working Nomads](https://www.workingnomads.com) | Remote | Small |

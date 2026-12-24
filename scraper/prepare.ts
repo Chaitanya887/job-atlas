@@ -21,7 +21,7 @@ const attempt = async <T>(name: string, fn: () => Promise<T>, kept = "", said?: 
   catch (e) { note({ ok: false, error: clean(`${e} ${(e as { cause?: { code?: string } })?.cause?.code ?? ""}`), result: kept }); console.warn(`FAIL  ${name}: ${e}`); return undefined; }
 };
 
-const boards = new Map(store.boards().map((b) => [boardKey(b), b]));
+const boards = new Map(store.boards().filter((b) => ADAPTERS[b.ats]).map((b) => [boardKey(b), b]));
 const before = boards.size;
 const prevCurated = store.curated();
 const sponsors = store.sponsors();

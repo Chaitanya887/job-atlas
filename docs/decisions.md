@@ -4,7 +4,7 @@ What was chosen for Job Atlas and why, so later changes don't have to guess. New
 
 ## Version 2 (December 2026)
 
-Version 2 adds the US, Australia and New Zealand, nine more feeds, the company finder, the experience filter, remote eligibility, "Best for you", one row per company, and continents. As of 24 December 2026 the code is written, but its first full scan has not run, so its effect on job numbers isn't known yet.
+Version 2 adds the US, Australia and New Zealand, eight more feeds, the company finder, the experience filter, remote eligibility, "Best for you", one row per company, and continents. Its first full scan, on 24 December 2026, took the site from about 19,700 jobs to 69,000, of which about 34,000 are outside the US.
 
 **US jobs are off by default.** There are many of them, and most need a visa that is hard to get. They sit in a separate file so that they don't slow the site down for everyone else.
 
@@ -21,6 +21,8 @@ Version 2 adds the US, Australia and New Zealand, nine more feeds, the company f
 **Some large sources were left out.** Adzuna's terms conflict with how Job Atlas works, Wellfound uses bot checks, and Y Combinator's terms forbid scraping its job pages. For Y Combinator, a public list gives the company names and the finder looks at the companies' own websites. The full list is in [Sources](sources.md#linked-not-read).
 
 **Three planned feeds became links.** Landing.jobs forbids this use, the terms of MyCareersFuture couldn't be read, and none were found for Tecnoempleo. Berlin Startup Jobs was tried and dropped, because its feed has only short excerpts.
+
+**Remote OK was tried and removed.** In the first full scan it added 15 jobs, only 3 of them outside the US.
 
 **Countries are grouped by continent.** The first version used regions such as "Nordics" and "Southern Europe", which made the list long. The Middle East and Turkey are under Asia, and Egypt is under Africa. The old regions remain inside the code, where they only decide which file a job is stored in.
 

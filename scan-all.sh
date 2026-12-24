@@ -4,7 +4,7 @@ set -u
 mkdir -p shards/log
 rm -f shards/*.json
 npx tsx scraper/prepare.ts || exit 1
-for a in greenhouse lever ashby workable smartrecruiters recruitee personio teamtailor bamboohr breezy pinpoint rippling workday amazon arbeitnow himalayas fourdayweek platsbanken czechlabour remoteok jobicy weworkremotely workingnomads pythonorg hackernews; do
+for a in greenhouse lever ashby workable smartrecruiters recruitee personio teamtailor bamboohr breezy pinpoint rippling workday amazon arbeitnow himalayas fourdayweek platsbanken czechlabour jobicy weworkremotely workingnomads pythonorg hackernews; do
   npx tsx scraper/run.ts --ats "$a" "$@" > "shards/log/$a.txt" 2>&1 &
 done
 wait

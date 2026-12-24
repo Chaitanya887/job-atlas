@@ -10,7 +10,8 @@ import { publish } from "./publish.ts";
 
 const today = new Date().toISOString().slice(0, 10);
 const { shards, damaged } = store.shards();
-const prev = store.jobs(), before = store.meta();
+// Jobs from a source that has been removed go with it.
+const prev = store.jobs().filter((j) => ADAPTERS[j.board.split(":")[0]!]), before = store.meta();
 const results = distrustEmptyFeeds(prev, shards.flatMap((s) => s.results));
 let now: Job[] = [], companyCount = 0, addedBoards = 0;
 
