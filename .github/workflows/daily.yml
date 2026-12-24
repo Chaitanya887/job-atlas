@@ -2,6 +2,7 @@ name: Daily scan
 on:
   schedule:
     - cron: "17 1 * * *" # 01:17 UTC, off the hour because GitHub delays busy slots
+    - cron: "17 6 * * *" # backup, because GitHub sometimes skips a scheduled run. Stops at once if today is already done
   workflow_dispatch:
     inputs:
       allow_drop: { description: "Publish even if the job count falls sharply", type: boolean, default: false }
@@ -11,7 +12,25 @@ permissions: { contents: read }
 defaults: { run: { shell: bash } } # with pipefail, so a broken pipe stops the step
 
 jobs:
+  # GitHub can start a scheduled run hours late, or not at all. Whichever start comes first does the day's scan.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { go: "${{ steps.today.outputs.go }}" }
+    steps:
+      - id: today
+        run: |
+          go=true
+          # If today's log can't be read, scan anyway: a second scan is better than a missed day.
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/contents/logs/$(date -u +%F).json?ref=data" --jq '.content | @base64d | fromjson | any(.runs[]; .published)')" = true ]; then
+            go=false; echo "Today's scan is already published, so there was nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: "${{ github.token }}" }
+
   prepare:
+    needs: check
+    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -119,8 +138,8 @@ jobs:
 
   # A day that went wrong needs its log most, so it is stored even when nothing was published. Only the logs change.
   log-failure:
-    needs: [prepare, scan, publish]
-    if: ${{ always() && needs.publish.result != 'success' }}
+    needs: [check, prepare, scan, publish]
+    if: ${{ always() && needs.check.outputs.go != 'false' && needs.publish.result != 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: write, actions: read }

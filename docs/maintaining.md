@@ -6,7 +6,7 @@ The site needs no routine work. This page is for changing it, or for when someth
 
 | Workflow | When | What it does |
 |---|---|---|
-| [Daily scan](../.github/workflows/daily.yml) | 01:17 UTC daily, or by hand | Scans, stores the data and publishes |
+| [Daily scan](../.github/workflows/daily.yml) | 01:17 UTC daily, with a backup start at 06:17 that stops at once if today's scan is already published, or by hand | Scans, stores the data and publishes |
 | [Publish site](../.github/workflows/site.yml) | A push to `main` that changes `web/`, `shared/`, `data/` or `scraper/`, or by hand | Rebuilds the site from stored data, without scanning |
 | [Tests](../.github/workflows/ci.yml) | Every push to `main` and every pull request | Type check, unit tests and build |
 
