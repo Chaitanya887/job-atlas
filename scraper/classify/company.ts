@@ -1,7 +1,7 @@
 import { fold, looseName, normName, sentences } from "./text.ts";
 
 const squash = (s: string) => fold(s).replace(/[^\p{L}\p{N}]/gu, "");
-const NOT_SITE = /(greenhouse|lever|ashbyhq|workable|smartrecruiters|recruitee|personio|teamtailor|bamboohr|breezy|pinpointhq|rippling|myworkday\w*|linkedin|facebook|instagram|twitter|youtube|youtu|glassdoor|kununu|google|github|medium|tiktok|xing|notion|arbeitnow|himalayas|amazonaws|cloudfront|wikipedia)\./;
+const NOT_SITE = /(greenhouse|lever|ashbyhq|workable|smartrecruiters|recruitee|personio|teamtailor|bamboohr|breezy|pinpointhq|rippling|jobs\.deel|myworkday\w*|linkedin|facebook|instagram|twitter|youtube|youtu|glassdoor|kununu|google|github|medium|tiktok|xing|notion|arbeitnow|himalayas|amazonaws|cloudfront|wikipedia)\./;
 
 /** A link in the ad whose domain is the company's own name. */
 export function findWebsite(company: string, html: string): string | undefined {

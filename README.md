@@ -47,7 +47,7 @@ Labels are read by fixed rules, not by a person, and they can be wrong. Open a j
 
 ## Where jobs come from
 
-- **Companies' own hiring pages,** on 13 hiring systems such as Greenhouse, Lever, Ashby, Workable and Workday, plus the job sites of Amazon and Atlassian. This is the main source.
+- **Companies' own hiring pages,** on 14 hiring systems such as Greenhouse, Lever, Ashby, Workable and Workday, plus the job sites of Amazon and Atlassian. This is the main source.
 - **Ten public job feeds,** including 4dayweek.io, Arbeitnow, Himalayas, the Swedish and Czech public employment services, and Hacker News hiring threads.
 - **A company finder** that visits company websites to discover more hiring pages.
 

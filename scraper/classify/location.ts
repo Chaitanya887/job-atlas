@@ -100,6 +100,10 @@ export function classifyLocations(raw: RawLocation[], remote = false): Place[] {
   if (!out.size && !raw.some((r) => r.countryCode) && (WORLD.test(text) || (/^\W*(?:(?:100% |fully )?remote(?: work| job| position)?|remoto|t[ée]l[ée]travail|home ?office|work from home)?\W*$/i.test(text) && (remote || text)))) add({ cc: REMOTE_CODE, name: WORLD.test(text) ? "Worldwide" : "Remote" });
   const all = [...out.values()];
   // Drop "Germany" when "Berlin, Germany" is already listed. The US goes last: jobs also open elsewhere are stored with the other place.
-  return all.filter((p) => p.name || !all.some((q) => q !== p && q.cc === p.cc)).sort((a, b) => Number(a.cc === US) - Number(b.cc === US)).slice(0, 12);
+  const places = all.filter((p) => p.name || !all.some((q) => q !== p && q.cc === p.cc)).sort((a, b) => Number(a.cc === US) - Number(b.cc === US));
+  // A long list is cut, but never the part that says the job is open to India.
+  const kept = places.slice(0, 12), india = places.find((p) => p.cc === REMOTE_CODE && p.name === "India");
+  if (india && !kept.includes(india)) kept[11] = india;
+  return kept;
 }
 export const WORLD = /\b(?:worldwide|world[- ]wide|anywhere(?! in (?!the world))|global(?:ly)?|all locations|any location)\b/i;

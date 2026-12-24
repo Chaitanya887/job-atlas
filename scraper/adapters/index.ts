@@ -186,6 +186,10 @@ const rippling: Adapter = {
   },
 };
 
+const ISO3: Record<string, string> = { GB: "GBR", IE: "IRL", DE: "DEU", NL: "NLD", FR: "FRA", LU: "LUX", CH: "CHE", ES: "ESP", IT: "ITA", PL: "POL", RO: "ROU", SE: "SWE", JP: "JPN", CN: "CHN", TW: "TWN", KR: "KOR", SG: "SGP", AE: "ARE", SA: "SAU", IL: "ISR", JO: "JOR", EG: "EGY", TR: "TUR", CZ: "CZE", HK: "HKG", VN: "VNM", TH: "THA", MY: "MYS", ID: "IDN", PH: "PHL", BE: "BEL", AT: "AUT", GR: "GRC", FI: "FIN", DK: "DNK", BH: "BHR", AU: "AUS", NZ: "NZL", US: "USA" };
+const BY_ISO3 = new Map([...Object.entries(ISO3), ["IN", "IND"]].map(([cc, iso3]) => [iso3!, new Intl.DisplayNames("en", { type: "region" }).of(cc!)!]));
+/** "IND - Any Location (Remote)" is anywhere in India, not anywhere in the world. */
+export const workdayPlace = (text: string) => text.replace(/^([A-Z]{3})(?=\s)/, (code) => BY_ISO3.get(code) ?? code).replace(/(?<=\S\s*[-,]?\s*)\bany location\b/i, "").trim();
 /** slug is `tenant|wd5|site`. Large employers only, listed by hand in data/companies.extra.csv. */
 const wd = (slug: string) => { const [t, h, s] = slug.split("|"); if (!t || !h || !s) throw new Error("bad workday slug"); return { base: `https://${t}.${h}.myworkdayjobs.com`, t, s }; };
 const WORKDAY_SEARCHES = ["software engineer", "developer", "data scientist", "data engineer", "machine learning", "devops", "security engineer"];
@@ -206,7 +210,7 @@ const workday: Adapter = {
           // "3 Locations" hides the list, but the URL path still names the primary one.
           const text = /^\d+ locations?$/i.test(x.locationsText ?? "") ? decodeURIComponent(x.externalPath.split("/")[2] ?? "").replace(/-+/g, " ") : x.locationsText ?? "";
           const days = Number(/(\d+)/.exec(x.postedOn ?? "")?.[1] ?? (/yesterday/i.test(x.postedOn ?? "") ? 1 : 0));
-          out.set(id, { id, title: x.title, url: `${base}/${s}${x.externalPath}`, locations: [{ text }], posted: date(Date.now() - days * 864e5), remote: x.remoteType === "Remote" });
+          out.set(id, { id, title: x.title, url: `${base}/${s}${x.externalPath}`, locations: [{ text: workdayPlace(text) + (/\bhybrid\b/i.test(x.title) ? " (hybrid)" : "") }], posted: date(Date.now() - days * 864e5), remote: x.remoteType === "Remote" });
         });
         if (page.length < 20) break;
       }
@@ -220,7 +224,6 @@ const workday: Adapter = {
   },
 };
 
-const ISO3: Record<string, string> = { GB: "GBR", IE: "IRL", DE: "DEU", NL: "NLD", FR: "FRA", LU: "LUX", CH: "CHE", ES: "ESP", IT: "ITA", PL: "POL", RO: "ROU", SE: "SWE", JP: "JPN", CN: "CHN", TW: "TWN", KR: "KOR", SG: "SGP", AE: "ARE", SA: "SAU", IL: "ISR", JO: "JOR", EG: "EGY", TR: "TUR", CZ: "CZE", HK: "HKG", VN: "VNM", TH: "THA", MY: "MYS", ID: "IDN", PH: "PHL", BE: "BEL", AT: "AUT", GR: "GRC", FI: "FIN", DK: "DNK", BH: "BHR", AU: "AUS", NZ: "NZL", US: "USA" };
 const amazon: Adapter = {
   boardUrl: () => "https://www.amazon.jobs/en/",
   async list() {
@@ -270,6 +273,35 @@ const atlassian: Adapter = {
     return end > 0 ? body.slice(0, end) : "";
   },
 };
+
+/**
+ * Deel publishes each company's jobs as a list for search engines and AI tools. The list has no dates and doesn't say what is remote,
+ * so the pages of tech jobs are read too.
+ */
+const deel: Adapter = {
+  boardUrl: (s) => `https://jobs.deel.com/${s}`,
+  async list(b) {
+    const page = await getText(`https://jobs.deel.com/${enc(b.slug)}/llms.txt`), companyName = /^# (.+) careers\s*$/m.exec(page)?.[1];
+    const lines = page.split("\n").filter((l) => l.startsWith("- [") && l.includes("/job-details/"));
+    if (!companyName || (!lines.length && page.includes("/job-details/"))) throw new Error("unexpected response: no job list");
+    const jobs: RawJob[] = each(lines, (l) => {
+      const [, title, url, id, rest] = /^- \[(.+?)\]\((https:\/\/jobs\.deel\.com\/[^)\s]+\/job-details\/([\w-]+)\/overview)\)(?:: (.*))?/.exec(l)!;
+      return { id: id!, title: title!.replace(/\\(.)/g, "$1"), url: url!, companyName, locations: places(rest?.includes(" · ") ? rest.split(" · ")[0]! : "") };
+    });
+    const tech = jobs.filter((j) => classifyRole(j.title));
+    let failed = 0;
+    for (const job of tech) try { Object.assign(job, deelPage(await getText(job.url))); } catch { failed++; }
+    if (failed > tech.length / 2) throw new Error(`${failed} of ${tech.length} job pages unreadable`);
+    if (failed) console.warn(`${b.slug}: ${failed} of ${tech.length} job pages unreadable`);
+    return jobs;
+  },
+};
+function deelPage(page: string): Partial<RawJob> {
+  const ad = [...page.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]!)).find((x) => x["@type"] === "JobPosting");
+  if (!ad) throw new Error("no job data");
+  const locations = arr(ad.jobLocation).map((l) => ({ text: join(l.address?.addressLocality, l.address?.addressRegion, l.address?.addressCountry) })).filter((l) => l.text);
+  return { posted: date(ad.datePosted), description: ad.description, remote: /workArrangementEnum\\?":\\?"REMOTE\b/.test(page), ...(locations.length && { locations }) };
+}
 
 /** Feeds: one "board" that carries many companies. */
 const arbeitnow: Adapter = {
@@ -442,7 +474,7 @@ const hackernews: Adapter = {
   },
 };
 
-export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
+export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, deel, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
 export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews"]);
 
 const RawJobSchema = z.object({ id: z.string().min(1), title: z.string().trim().min(2).max(300), url: z.url({ protocol: /^https?$/ }) });

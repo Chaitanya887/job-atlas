@@ -26,7 +26,7 @@ const LINKS: [string, RegExp][] = [
   ["greenhouse", /(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io\/(?!embed)([\w-]+)/g], ["lever", /jobs(?:\.eu)?\.lever\.co\/([\w.-]+)/g], ["ashby", /jobs\.ashbyhq\.com\/([\w.%-]+)/g],
   ["workable", /apply\.workable\.com\/(?!api|j\/)([\w-]+)/g], ["smartrecruiters", /(?:careers|jobs)\.smartrecruiters\.com\/([\w-]+)/g], ["recruitee", /\/\/([\w-]+)\.recruitee\.com/g],
   ["greenhouse", /greenhouse\.io\/embed\/job_board(?:\/js)?\?for=([\w-]+)/g], ["bamboohr", /\/\/([\w-]+)\.bamboohr\.com/g], ["pinpoint", /\/\/([\w-]+)\.pinpointhq\.com/g], ["rippling", /ats\.rippling\.com\/(?:[a-z]{2}-[A-Z]{2}\/)?([\w-]+)/g],
-  ["personio", /\/\/([\w-]+)\.jobs\.personio\.(?:de|com)/g], ["teamtailor", /\/\/([\w-]+)\.teamtailor\.com/g], ["breezy", /\/\/([\w-]+)\.breezy\.hr/g],
+  ["personio", /\/\/([\w-]+)\.jobs\.personio\.(?:de|com)/g], ["teamtailor", /\/\/([\w-]+)\.teamtailor\.com/g], ["breezy", /\/\/([\w-]+)\.breezy\.hr/g], ["deel", /jobs\.deel\.com\/(?!job-details)([\w-]+)/g],
 ];
 /** Finds hiring-system links inside any page. */
 export const discover = (html: string, name = ""): Seed[] =>

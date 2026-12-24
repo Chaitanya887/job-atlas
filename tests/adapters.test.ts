@@ -1,6 +1,6 @@
 /** Responses below are trimmed copies of real ones, so a change in our parsing shows up here. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ADAPTERS, valid } from "../scraper/adapters/index.ts";
+import { ADAPTERS, valid, workdayPlace } from "../scraper/adapters/index.ts";
 import { classifyLocations } from "../scraper/classify/location.ts";
 
 const board = (ats: string, slug = "acme") => ({ ats, slug, name: "", url: "" });
@@ -58,4 +58,44 @@ describe("Atlassian", () => {
     expect(classifyLocations(jobs[1]!.locations, jobs[1]!.remote).map((p) => p.cc)).toEqual(["AU"]);
   });
   it("counts as failed when the page has no jobs, so known ones stay", async () => { reply("<html></html>"); await expect(ADAPTERS.atlassian!.list(board("atlassian", "feed"))).rejects.toThrow(/no jobs/); });
+});
+
+describe("Deel", () => {
+  const url = (id: string) => `https://jobs.deel.com/acme/job-details/${id}/overview`;
+  const line = (id: string, title: string, where: string) => `- [${title}](${url(id)}): ${where} · Full-time · Org / Infra. Markdown: ${url(id)}.md. Apply: x`;
+  const listing = `# Acme careers\n\n## Open jobs\n\n${line("a-1", "Database Administrator", "India, Thailand")}\n${line("a-2", "DevOps Engineer [EMEA]", "India, Milan")}\n${line("a-3", "Account Executive", "Paris")}\n\n- [Sitemap](https://jobs.deel.com/acme/sitemap.xml): every page`;
+  const page = (mode: string, ...where: string[]) => `<script type="application/ld+json">${JSON.stringify({ "@type": "JobPosting", datePosted: "2026-10-17T03:34:59.905Z", description: "<p>hi</p>", jobLocation: where.map((w) => ({ address: { addressLocality: w } })) })}</script><script>push("{\\"workArrangementEnum\\":\\"${mode}\\"}")</script>`;
+  const serve = (jobs: (u: string) => Response) => vi.stubGlobal("fetch", vi.fn(async (u: unknown) => (String(u).endsWith("llms.txt") ? new Response(listing) : jobs(String(u)))));
+  const places = (j: any) => classifyLocations(j.locations, j.remote).map((p) => `${p.cc} ${p.name}`.trim()).sort();
+  it("reads dates and what is remote from the pages of tech jobs only", async () => {
+    serve((u) => new Response(u.includes("a-1") ? page("REMOTE", "India", "Thailand") : page("ON_SITE", "India", "Milan")));
+    const jobs = await ADAPTERS.deel!.list(board("deel"));
+    expect(jobs.map((j) => j.title)).toEqual(["Database Administrator", "DevOps Engineer [EMEA]", "Account Executive"]);
+    expect(jobs[0]).toMatchObject({ id: "a-1", companyName: "Acme", posted: "2026-10-17", description: "<p>hi</p>", remote: true });
+    expect(places(jobs[0])).toEqual(["RM India", "TH"]);
+    expect(places(jobs[1])).toEqual(["IT Milan"]);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+  it("counts as failed when the list or the job pages change", async () => {
+    serve(() => new Response("<html></html>"));
+    await expect(ADAPTERS.deel!.list(board("deel"))).rejects.toThrow(/unreadable/);
+    reply("<html></html>");
+    await expect(ADAPTERS.deel!.list(board("deel"))).rejects.toThrow(/no job list/);
+  });
+});
+
+describe("Workday places", () => {
+  it("believes a title that says hybrid over a place that says remote", async () => {
+    reply({ total: 2, jobPostings: ["Engineer", "Engineer - Hyderabad Hybrid"].map((title, i) => ({ title, externalPath: `/job/x/e_${i}`, locationsText: "IND - Any Location (Remote)" })) });
+    const jobs = await ADAPTERS.workday!.list(board("workday", "a|wd5|b"));
+    expect(jobs.map((j) => classifyLocations(j.locations, j.remote).length)).toEqual([1, 0]);
+  }, 20_000);
+  it("keeps India when an ad names many countries", () => {
+    const many = "Poland, United Kingdom, Italy, Moldova, Albania, Spain, Portugal, Romania, Hungary, Greece, Malta, Turkey, India".split(", ").map((text) => ({ text }));
+    const got = classifyLocations(many, true);
+    expect(got).toHaveLength(12);
+    expect(got).toContainEqual({ cc: "RM", name: "India" });
+  });
+  it.each([["IND - Any Location (Remote)", "RM India"], ["IND - Hyderabad - Remote", "RM India"], ["GBR - London", "GB London"], ["BRA - Any Location (Remote)", ""], ["Any Location", "RM Worldwide"], ["USA Remote", "US"]])("%s", (text, want) =>
+    expect(classifyLocations([{ text: workdayPlace(text) }]).map((p) => `${p.cc} ${p.name}`.trim()).join()).toBe(want));
 });
