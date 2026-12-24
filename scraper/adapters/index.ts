@@ -317,19 +317,22 @@ const arbeitnow: Adapter = {
   },
 };
 
-const THIN = ["JP", "KR", "TW", "HK", "CN", "SG", "VN", "TH", "MY", "ID", "PH", "AE", "SA", "QA", "IL", "TR", "EG", "AU", "NZ", "IN"];
+const THIN = ["JP", "KR", "TW", "HK", "CN", "SG", "VN", "TH", "MY", "ID", "PH", "AE", "SA", "QA", "IL", "TR", "EG", "AU", "NZ"];
+/** India is read to the end, because remote jobs are the only ones shown there. Elsewhere the first pages are enough. */
+const HIMALAYAS: [string, string[], number][] = [["IN", ["engineer", "developer", "software", "data", "devops", "security", "machine learning", "QA"], 300], ...THIN.map((cc): [string, string[], number] => [cc, ["engineer", "developer", "data"], 4])];
 const himalayas: Adapter = {
   boardUrl: () => "https://himalayas.app/jobs",
   async list() {
     const out = new Map<string, RawJob>();
     const byName = new Map(COUNTRIES.flatMap((c) => c.aliases.map((a) => [a.toLowerCase(), c.code] as const)));
-    for (const cc of THIN) for (const q of ["engineer", "developer", "data"]) for (let page = 1; page <= 4; page++) {
-      const jobs = need((await getJson(`https://himalayas.app/jobs/api/search?country=${cc}&q=${q}&page=${page}`)).jobs, "jobs");
+    for (const [cc, searches, pages] of HIMALAYAS) for (const q of searches) for (let page = 1; page <= pages; page++) {
+      const jobs = need((await getJson(`https://himalayas.app/jobs/api/search?country=${cc}&q=${enc(q)}&page=${page}`)).jobs, "jobs");
       each(jobs, (x) => {
-        const names = arr(x.locationRestrictions).map((l) => (typeof l === "string" ? l : l?.name ?? ""));
-        // Ads open to dozens of countries are contractor pools, not local jobs.
-        if (!names.length || names.length > 8 || !x.guid) return;
-        out.set(x.guid, { id: x.guid, title: x.title, url: x.applicationLink || x.guid, posted: date(typeof x.pubDate === "number" ? x.pubDate * 1000 : x.pubDate), companyName: x.companyName, remote: true, locations: names.map((n) => ({ text: n, countryCode: byName.get(n.toLowerCase()) })), description: x.description });
+        let names = arr(x.locationRestrictions).map((l) => (typeof l === "string" ? l : l?.name ?? ""));
+        // Ads open to dozens of countries are contractor pools, not local jobs. From India they can still be done, so they count there only.
+        if (cc === "IN" && names.length > 8) names = ["India"];
+        if (!x.guid || out.has(x.guid) || names.length > 8 || (!names.length && cc !== "IN")) return;
+        out.set(x.guid, { id: x.guid, title: x.title, url: x.applicationLink || x.guid, posted: date(typeof x.pubDate === "number" ? x.pubDate * 1000 : x.pubDate), companyName: x.companyName, remote: true, locations: names.length ? names.map((n) => ({ text: n, countryCode: byName.get(n.toLowerCase()) })) : [{ text: "Remote" }], description: x.description });
       });
       if (jobs.length < 20) break;
     }

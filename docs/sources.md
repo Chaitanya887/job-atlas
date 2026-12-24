@@ -20,7 +20,7 @@ Each feed is named on the site, and its jobs link back to it.
 | Feed | Covers | Notes |
 |---|---|---|
 | [Arbeitnow](https://www.arbeitnow.com) | Mostly Germany and Europe | |
-| [Himalayas](https://himalayas.app) | Remote | Searched for selected countries in Asia, the Middle East, Egypt, Australia and New Zealand. Ads open to more than eight countries are skipped |
+| [Himalayas](https://himalayas.app) | Remote | Every remote tech job open to India, plus the first pages for selected countries in Asia, the Middle East, Egypt, Australia and New Zealand. Ads open to more than eight countries are shown for India only |
 | [4dayweek.io](https://4dayweek.io) | Worldwide | Lists ordinary jobs too. Asks for a link back |
 | [Platsbanken](https://arbetsformedlingen.se/platsbanken) | Sweden | Public employment service, CC0. Many ads are in Swedish |
 | [Czech labour office](https://data.mpsv.cz) | Czechia | Open data. Employers mark jobs open to work-permit or Blue Card holders. Very few ads are in English |

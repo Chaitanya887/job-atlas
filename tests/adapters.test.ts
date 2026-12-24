@@ -5,7 +5,7 @@ import { classifyLocations } from "../scraper/classify/location.ts";
 
 const board = (ats: string, slug = "acme") => ({ ats, slug, name: "", url: "" });
 const reply = (body: unknown, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status })));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const cases: Record<string, unknown> = {
   greenhouse: { jobs: [{ id: 7, title: "Engineer", absolute_url: "https://x.co/7", location: { name: "Berlin, Germany" }, first_published: "2026-10-01T09:35:14-04:00", company_name: "Acme" }] },
@@ -98,4 +98,29 @@ describe("Workday places", () => {
   });
   it.each([["IND - Any Location (Remote)", "RM India"], ["IND - Hyderabad - Remote", "RM India"], ["GBR - London", "GB London"], ["BRA - Any Location (Remote)", ""], ["Any Location", "RM Worldwide"], ["USA Remote", "US"]])("%s", (text, want) =>
     expect(classifyLocations([{ text: workdayPlace(text) }]).map((p) => `${p.cc} ${p.name}`.trim()).join()).toBe(want));
+});
+
+describe("Himalayas", () => {
+  it("reads India to the end, with worldwide jobs, and other countries only a few pages deep", async () => {
+    const asked: string[] = [], job = (id: string, locationRestrictions: string[]) => ({ guid: id, title: "Engineer", companyName: "Acme", applicationLink: "https://himalayas.app/" + id, pubDate: 1797820584, locationRestrictions, description: "hi" });
+    const many = ["India", "Japan", "Spain", "Italy", "France", "Poland", "Turkey", "Egypt", "Israel"];
+    vi.stubGlobal("fetch", vi.fn(async (u: unknown) => {
+      const p = new URL(String(u)).searchParams, cc = p.get("country")!, page = Number(p.get("page"));
+      asked.push(`${cc} ${p.get("q")} ${page}`);
+      const last = cc === "IN" ? 6 : 99;
+      if (p.get("q") !== "engineer") return Response.json({ jobs: [] });
+      return Response.json({ jobs: Array.from({ length: page < last ? 20 : 3 }, (_, i) => job(`${cc}-${page}-${i}`, i === 0 ? [] : i === 1 ? many : [cc === "IN" ? "India" : "Japan"])) });
+    }));
+    vi.useFakeTimers(); // skips the pauses between requests
+    let busy = true;
+    const reading = ADAPTERS.himalayas!.list(board("himalayas", "feed")).finally(() => { busy = false; });
+    while (busy) await vi.advanceTimersByTimeAsync(1000);
+    vi.useRealTimers();
+    const jobs = await reading;
+    expect(asked.filter((a) => a.startsWith("IN engineer"))).toHaveLength(6);
+    expect(asked.filter((a) => a.startsWith("JP engineer"))).toHaveLength(4);
+    const at = (id: string) => { const j = jobs.find((x) => x.id === id); return j && classifyLocations(j.locations, j.remote).map((p) => `${p.cc} ${p.name}`); };
+    expect([at("IN-1-0"), at("IN-1-1"), at("IN-6-2")]).toEqual([["RM Remote"], ["RM India"], ["RM India"]]);
+    expect([at("JP-1-0"), at("JP-1-1")]).toEqual([undefined, undefined]);
+  }, 30_000);
 });
