@@ -262,3 +262,16 @@ test("ranks by what suits you, explains why, and can be reset", async ({ page })
   await panel.getByRole("button", { name: "Show jobs" }).click();
   await expect(best).toHaveAttribute("aria-pressed", "false");
 });
+
+test("shows when the jobs were last updated, and says so when a scan is overdue", async ({ page }) => {
+  let hours = 5;
+  await page.route(/\/meta\.json/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, json: { ...(await res.json()), updatedAt: new Date(Date.now() - hours * 36e5).toISOString() } }); });
+  await page.goto("./#/jobs");
+  const shown = page.locator("a:visible").filter({ hasText: /^Updated \d{1,2} \w+ \d{4}, \d{1,2}:\d\d [ap]m/ });
+  await expect(shown).toHaveCount(1);
+  await expect(shown).toHaveAttribute("href", /actions\/workflows\/daily\.yml$/);
+  await expect(shown).not.toContainText("overdue");
+  hours = 33;
+  await page.reload();
+  await expect(shown).toContainText("(scan overdue)");
+});

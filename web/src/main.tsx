@@ -4,12 +4,16 @@ import { createRoot } from "react-dom/client";
 import { CompaniesPage, CompanyPage } from "./companies.tsx";
 import "./index.css";
 import { JobsPage } from "./jobs.tsx";
-import { ago, cn, keep, NOT_SAVED, useData, useMarks, useRoute, useWantUS } from "./lib.ts";
+import { cn, keep, NOT_SAVED, overdue, useData, useMarks, useRoute, useWantUS, when } from "./lib.ts";
 import { OverviewPage } from "./overview.tsx";
 import { Boundary, Notices } from "./problems.tsx";
 import { Button, Empty } from "./ui.tsx";
 
 const NAV = [["jobs", "Jobs"], ["companies", "Companies"], ["overview", "Coverage"]] as const;
+function Updated({ at, className }: { at: string; className: string }) {
+  const late = overdue(at);
+  return <a href="https://github.com/Chaitanya887/job-atlas/actions/workflows/daily.yml" title="Opens the daily scan on GitHub" className={cn("text-xs hover:text-accent hover:underline", late ? "font-medium text-maybe" : "text-muted", className)}>Updated {when(at)}{late && " (scan overdue)"}</a>;
+}
 function App() {
   const { path, params } = useRoute(), [wantUS, keepUS] = useWantUS(params), data = useData(wantUS), marks = useMarks();
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
@@ -23,9 +27,10 @@ function App() {
       <header className="flex shrink-0 items-center gap-1 border-b bg-card px-4 sm:gap-2">
         <a href="#/jobs" className="mr-2 py-3 text-base font-bold tracking-tight whitespace-nowrap sm:mr-4">Job Atlas</a>
         <nav aria-label="Main" className="flex">{NAV.map(([p, l]) => <a key={p} href={`#/${p}`} aria-current={page === p ? "page" : undefined} className={cn("border-b-2 border-transparent px-2 py-3 font-medium text-muted hover:text-ink sm:px-3", page === p && "border-accent text-ink")}>{l}</a>)}</nav>
-        {data.meta && <p className="ml-auto hidden text-xs text-muted sm:block">Updated {ago(data.meta.updatedAt).toLowerCase()}</p>}
+        {data.meta && <Updated at={data.meta.updatedAt} className="ml-auto hidden sm:block" />}
         <Button variant="ghost" size="icon" className="ml-auto sm:ml-1" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
       </header>
+      {data.meta && <Updated at={data.meta.updatedAt} className="shrink-0 border-b bg-card px-4 py-1 sm:hidden" />}
       <Notices data={data} unsaved={unsaved} />
       <div className="min-h-0 flex-1"><Boundary at={`${path}?${params}`}>
         {data.loading ? <Empty title="Loading jobs…" /> : data.error ? <Empty title="Couldn't load the job data"><p>Check your connection, then try again.</p><Button className="mt-3" disabled={data.retrying} onClick={data.retry}>{data.retrying ? "Trying again…" : "Try again"}</Button></Empty>

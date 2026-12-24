@@ -24,6 +24,8 @@ After changing a rule in `visa.ts`, `language.ts`, `remote.ts` or `experience.ts
 
 ## Run a scan by hand
 
+The site shows when the jobs were last updated, at the top of every page. After 32 hours without an update it adds "(scan overdue)". Click it to open the Daily scan page, then choose **Run workflow** and leave both boxes unticked. You must be signed in to GitHub as someone with write access.
+
 On GitHub, open **Actions → Daily scan → Run workflow**. Two options are offered:
 
 - **Read every board, not only those due today:** use it after adding a country or changing how ads are read. Each source still stops after an hour, so large ones may need several days to catch up.

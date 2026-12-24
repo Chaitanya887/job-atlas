@@ -60,6 +60,10 @@ const DAY = 864e5;
 export const dateOf = (j: Job) => j.posted ?? j.firstSeen;
 export const daysAgo = (d: string) => Math.max(0, Math.floor((Date.now() - +new Date(d)) / DAY));
 export const ago = (d: string) => { const n = daysAgo(d); return n === 0 ? "Today" : n === 1 ? "Yesterday" : n < 30 ? `${n} days ago` : n < 365 ? `${Math.floor(n / 30)} mo ago` : `${Math.floor(n / 365)} yr ago`; };
+/** Date and time where the reader is, like "24 Dec 2026, 5:57 am" */
+export const when = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+/** A normal day never gets this old: the backup start finishes about 31 hours after the previous morning's scan. */
+export const overdue = (d: string) => Date.now() - +new Date(d) > 32 * 36e5;
 export const place = (j: Job) => j.places.map((p) => (p.cc === "RM" ? p.name || "Remote" : p.name && p.name !== countryName(p.cc) ? `${p.name}, ${countryName(p.cc)}` : countryName(p.cc)));
 export const fmt = (n: number) => n.toLocaleString("en");
 

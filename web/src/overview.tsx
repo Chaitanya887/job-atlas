@@ -1,5 +1,5 @@
 import { COUNTRIES } from "../../shared/countries.ts";
-import { continentOf, CONTINENTS, countryName, fmt, VISA, VISA_ORDER, type Data } from "./lib.ts";
+import { continentOf, CONTINENTS, countryName, fmt, VISA, VISA_ORDER, when, type Data } from "./lib.ts";
 import { sourceName, SOURCE } from "../../shared/sources.ts";
 import { Badge } from "./ui.tsx";
 
@@ -11,7 +11,7 @@ export function OverviewPage({ data }: { data: Data }) {
   return (
     <main className="h-full overflow-y-auto"><div className="mx-auto max-w-5xl px-4 py-7">
       <h1 className="text-2xl font-semibold">What's covered</h1>
-      <p className="mt-1.5 max-w-[70ch] text-muted">{fmt(m.jobs)} tech jobs at {fmt(m.companies)} companies{m.byCountry.US && `, including ${fmt(m.byCountry.US.jobs)} jobs in the US`}, from {fmt(m.boardsTracked)} company job boards. Last updated {new Date(m.updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}.</p>
+      <p className="mt-1.5 max-w-[70ch] text-muted">{fmt(m.jobs)} tech jobs at {fmt(m.companies)} companies{m.byCountry.US && `, including ${fmt(m.byCountry.US.jobs)} jobs in the US`}, from {fmt(m.boardsTracked)} company job boards. Last updated {when(m.updatedAt)}.</p>
       <div className="mt-7 grid gap-x-10 md:grid-cols-2">
         {[CONTINENTS.slice(0, 1), [...CONTINENTS.slice(1), undefined]].map((column, i) => <div key={i}>{column.map((r) => {
           const rows = codes.filter((c) => continentOf(c) === r).map((c) => ({ c, ...(m.byCountry[c] ?? { jobs: 0, companies: 0, visa: 0, english: 0 }) })).sort((a, b) => b.jobs - a.jobs);
