@@ -66,7 +66,7 @@ There is no database. [store.ts](../scraper/store.ts) is the only file that know
 | File on the `data` branch | Contents |
 |---|---|
 | `jobs/*.json` | Jobs, one file per region |
-| `companies.json` | Companies and their visa evidence |
+| `companies.json` | Companies and their visa evidence. Companies with no matching job now are worked out from `boards.json` when publishing |
 | `boards.json` | Every known board and when it last loaded |
 | `sponsors.json`, `curated.json` | Names from registers, and evidence from smaller lists |
 | `finder.json` | Company websites already visited |
@@ -79,6 +79,8 @@ The `data` branch always holds a single commit, which keeps the repository small
 
 The site is static. It loads the job files when opened and does all searching, filtering and ranking in the browser.
 
-US jobs and US-only companies are in separate files. They are loaded only when someone turns on "Include US jobs" or picks the US or North America, so other visitors don't wait for them.
+US jobs are in a separate file. It is loaded only when someone turns on "Include US jobs" or picks the US or North America, so other visitors don't wait for it. Companies hiring only in the US, and companies with no matching job now, load with the Companies page.
+
+Ads older than 100 days are hidden at first, not deleted, because the company still lists them. The limit is `OLD_DAYS` in [lib.ts](../web/src/lib.ts).
 
 Saved, hidden and applied jobs, preferences and the theme are kept in the browser's local storage. Clearing site data removes them.

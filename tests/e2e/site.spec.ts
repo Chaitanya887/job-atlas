@@ -41,7 +41,7 @@ test("filters jobs by visa label and country, and keeps them in the address", as
   await expect.poll(() => count(page, "jobs")).toBe(all);
 });
 
-test("hides jobs that need another language until asked, and can hide old ads", async ({ page }) => {
+test("hides jobs that need another language until asked, and old ads too", async ({ page }) => {
   await page.goto("./#/jobs");
   const start = await count(page, "jobs");
   const flip = async (name: RegExp) => {
@@ -54,8 +54,8 @@ test("hides jobs that need another language until asked, and can hide old ads", 
   await expect.poll(() => count(page, "jobs")).toBeGreaterThan(start);
   const all = await count(page, "jobs");
   await flip(/Hide old ads/);
-  await expect(page).toHaveURL(/fresh=1/);
-  await expect.poll(() => count(page, "jobs")).toBeLessThan(all);
+  await expect(page).toHaveURL(/old=1/); // on until switched off
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(all);
 });
 
 const flip = async (page: Page, name: RegExp) => {
@@ -66,7 +66,7 @@ const flip = async (page: Page, name: RegExp) => {
 
 for (const list of ["jobs", "companies"]) test(`picks a whole continent in ${list}, or some of its countries`, async ({ page }) => {
   const us: string[] = [];
-  page.on("request", (r) => { if (/united-states|companies-us/.test(r.url())) us.push(r.url()); });
+  page.on("request", (r) => { if (/united-states/.test(r.url())) us.push(r.url()); });
   await page.goto(`./#/${list}`);
   const all = await count(page, list);
   const box = page.getByRole("checkbox", { name: /^Europe/ }), tick = page.locator("label").filter({ hasText: /^Europe/ });
@@ -315,4 +315,25 @@ test("your own lists don't offer switches that do nothing there", async ({ page 
   if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByText(/^Your own lists show every job/)).toBeVisible();
   await expect(page.getByRole("switch", { name: /^Hide old ads/ })).toHaveCount(0);
+});
+
+test("lists companies with nothing open, below the ones that are hiring", async ({ page }) => {
+  await page.goto("./#/companies");
+  const all = await count(page, "companies");
+  await flip(page, /^Hiring now/);
+  await expect(page).toHaveURL(/hiring=1/);
+  await expect.poll(() => count(page, "companies")).toBeLessThan(all);
+  expect(await count(page, "companies")).toBeGreaterThan(1000);
+  await page.goto("./#/companies?size=z");
+  await expect.poll(() => count(page, "companies")).toBeLessThan(all);
+  await page.getByRole("row").nth(phone(page) ? 0 : 1).getByRole("button").first().click();
+  await expect(page.getByText("No matching tech jobs open today")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Careers page" })).toHaveAttribute("href", /^https?:/);
+});
+
+test("a company hiring only in the US says so, and shows its jobs on request", async ({ page }) => {
+  const res = await page.request.get("./data/companies-us.json"), list = (await res.json()) as { id: string; us: number }[];
+  await page.goto(`./#/company/${encodeURIComponent(list[0]!.id)}`);
+  await page.getByRole("button", { name: "Include US jobs" }).click();
+  await expect(page.getByRole("heading", { name: /^[\d,]+ open tech jobs?$/ })).toBeVisible();
 });

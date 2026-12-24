@@ -10,7 +10,7 @@ import { classifyRemote } from "./classify/remote.ts";
 import { classifyRole, classifySeniority, classifyTech } from "./classify/role.ts";
 import { classifyLanguage } from "./classify/language.ts";
 import { describeCompany, findWebsite, nameFromText } from "./classify/company.ts";
-import { htmlToText } from "./classify/text.ts";
+import { prettySlug, htmlToText } from "./classify/text.ts";
 import { CLASSIFIER, classifyVisa } from "./classify/visa.ts";
 import { pool } from "./http.ts";
 import { clean as safe, groupErrors } from "./log.ts";
@@ -90,7 +90,6 @@ async function scan(b: Board) {
 /** The company's own home page, or nothing when the link goes elsewhere. */
 const site = (u?: string) => { try { const h = new URL(u!); return /linkedin|notion|google|github|ycombinator|twitter|x\.com$/.test(h.hostname) ? undefined : `https://${h.hostname.replace(/^www\./, "")}`; } catch { return undefined; } };
 const clean = (s?: string) => s?.replace(/\s+/g, " ").trim() || undefined;
-const prettySlug = (s: string) => decodeURIComponent(s.split("|")[0]!).replace(/[-_]+/g, " ").replace(/(^|\s)\p{Ll}/gu, (m) => m.toUpperCase());
 const mode = (raw: RawJob[]) => [...Map.groupBy(raw.filter((r) => r.companyName), (r) => r.companyName!)].sort((x, y) => y[1].length - x[1].length)[0]?.[0];
 
 console.log(`${ats} ${a.shard}: ${boards.length} of ${mine.length} boards due`);

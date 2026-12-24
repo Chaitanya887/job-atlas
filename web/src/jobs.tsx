@@ -51,7 +51,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
   const days = DATES.find(([v]) => v === params.get("days"))?.[0] ?? null, remote = params.get("remote") === "1", view = params.get("view") ?? "";
   // On unless switched off. Your own lists always show everything you put in them.
   const ownList = view === "saved" || view === "applied" || view === "hidden";
-  const english = params.get("lang") !== "any", fresh = params.get("fresh") === "1";
+  const english = params.get("lang") !== "any", fresh = params.get("old") !== "1";
   const grouped = params.get("group") !== "off" && !ownList;
   const india = view === "india", unstated = params.get("unstated") === "1";
   const exp = yearsIn(params.get("exp"));
@@ -94,7 +94,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
     visa: VISA_ORDER.map((r): Option => ({ value: r, label: VISA[r].label, help: VISA[r].help, count: counts.visa[r] ?? 0 })),
   }), [jobs, counts, data.meta, usPending]);
 
-  const active = Object.values({ ...sel, country: [] }).flat().length + countPicks(sel.country, options.country.options) + (days ? 1 : 0) + (remote ? 1 : 0) + (fresh ? 1 : 0) + (exp !== null ? 1 : 0);
+  const active = Object.values({ ...sel, country: [] }).flat().length + countPicks(sel.country, options.country.options) + (days ? 1 : 0) + (remote ? 1 : 0) + (exp !== null ? 1 : 0);
   const clear = () => { setQ(""); setParams("jobs", new URLSearchParams(params.get("sort") ? { sort: params.get("sort")! } : {})); };
   const filters = (
     <div className="px-4">
@@ -102,7 +102,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
         {india && <Toggle label="Show jobs that don't say" checked={unstated} onChange={(v) => put("unstated", v ? "1" : null)} help={`${fmt(unsure)} remote jobs don't say who may apply`} />}
         {ownList ? <p className="py-2 text-xs text-muted">Your own lists show every job you put in them, whatever its language, age or experience.</p> : <>
         <Toggle label="English is enough" checked={english} onChange={(v) => put("lang", v ? null : "any")} help={english ? `Hiding ${fmt(other)} that need another language` : `Showing ${fmt(other)} that need another language`} />
-        <Toggle label="Hide old ads" checked={fresh} onChange={(v) => put("fresh", v ? "1" : null)} help={`${fmt(old)} posted over ${OLD_DAYS} days ago`} />
+        <Toggle label="Hide old ads" checked={fresh} onChange={(v) => put("old", v ? null : "1")} help={`${fresh ? "Hiding" : "Showing"} ${fmt(old)} posted over ${OLD_DAYS} days ago`} />
         <Toggle label="One row per company" checked={params.get("group") !== "off"} onChange={(v) => put("group", v ? null : "off")} help="Shows the top job, with a button for the rest" /></>}
         <Toggle label="Include US jobs" checked={data.us !== "off"} onChange={setUS} help={data.us === "loading" ? "Loading US jobs…" : data.us === "failed" ? "Couldn't load US jobs. Use \"Try again\" above." : `${fmt(data.meta?.files["united-states"] ? data.meta.byCountry.US?.jobs ?? 0 : 0)} jobs. US work visas depend on a yearly lottery.`} />
       </section>
@@ -140,8 +140,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
   const whole = !data.missing.length && (data.us === "on" || data.us === "off");
   const lostJob = whole && !!jobId && !job;
   const lost = useMemo(() => { if (!whole || !ownList) return 0; const ids = new Set(jobs.map((j) => j.id)); return [...marks[view as "saved"]].filter((id) => !ids.has(id)).length; }, [whole, ownList, view, jobs, marks]);
-  const newCount = useMemo(() => jobs.filter(isNew).length, [jobs]);
-  const indiaCount = useMemo(() => jobs.filter(fromIndia).length, [jobs]);
+  const [newCount, indiaCount] = useMemo(() => { const js = jobs.filter((j) => !(english && needsLanguage(j)) && !(fresh && isOld(j)) && !marks.hidden.has(j.id)); return [js.filter(isNew).length, js.filter(fromIndia).length]; }, [jobs, english, fresh, marks]);
   const views = [["", "All"], ...(indiaCount ? [["india", `Remote from India (${fmt(indiaCount)})`]] : []), ...(newCount ? [["new", `New since last visit (${fmt(newCount)})`]] : []), ["saved", `Saved (${marks.saved.size})`], ["applied", `Applied (${marks.applied.size})`], ...(marks.hidden.size ? [["hidden", `Hidden (${marks.hidden.size})`]] : [])] as [string, string][];
 
   return (

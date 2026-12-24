@@ -35,3 +35,5 @@ export function normName(s: string): string {
 /** Second, looser form: also drops place and group words. Matches on this are only "possible". */
 const LOOSE = /\b(uk|u k|gb|united kingdom|great britain|europe|european|emea|netherlands|nederland|benelux|international|global|group|worldwide|technologies|technology|services|solutions|london|amsterdam|operations|digital|software|labs)\b/g;
 export const looseName = (s: string) => normName(s).replace(LOOSE, " ").replace(/\s+/g, " ").trim();
+/** "back-market" -> "Back Market" */
+export const prettySlug = (s: string) => decodeURIComponent(s.split("|")[0]!).replace(/[-_]+/g, " ").replace(/(^|\s)\p{Ll}/gu, (m) => m.toUpperCase());

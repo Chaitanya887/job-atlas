@@ -1,7 +1,7 @@
 import type { Board, Company, Job, Role, Visa } from "../shared/types.ts";
 import { US } from "../shared/countries.ts";
 import { boardKey } from "../shared/types.ts";
-import { fold, looseName, normName } from "./classify/text.ts";
+import { fold, looseName, normName, prettySlug } from "./classify/text.ts";
 import { FEEDS } from "./adapters/index.ts";
 import { companyId, type Identity } from "./identity.ts";
 import type { Curated, ShardResult, Sponsors } from "./store.ts";
@@ -120,6 +120,22 @@ export class SponsorIndex {
 }
 
 const top = <T>(xs: T[], n: number): T[] => [...Map.groupBy(xs, (x) => x)].sort((a, b) => b[1].length - a[1].length).slice(0, n).map(([k]) => k);
+/** Companies whose job page works but has no matching job now. Without a stored name, the page's address gives it, and then sponsor evidence is only "possible". */
+export function quietCompanies(jobs: Job[], boards: Board[], companies: Company[], index: SponsorIndex, who: Who = alone): Pick<Company, "id" | "name" | "website" | "about" | "careers" | "evidence">[] {
+  const squash = (s: string) => companyId(s).replaceAll("-", ""), busy = new Set(jobs.map((j) => j.board));
+  const ids = new Set(companies.map((c) => c.id)), names = new Set([...companies.map((c) => c.name), ...new Set(jobs.map((j) => j.company))].map(squash));
+  const out: ReturnType<typeof quietCompanies> = [];
+  // Boards with a proper name go first, so they win over a guess for the same company.
+  for (const b of [...boards].sort((x, y) => Number(!x.name.trim()) - Number(!y.name.trim()))) {
+    if (!b.lastOk || (b.fails ?? 0) >= 3 || FEEDS.has(b.ats) || busy.has(boardKey(b))) continue;
+    const given = b.name.trim(), { id, name } = who(given || prettySlug(b.slug)), key = squash(name);
+    if (id === "unknown" || ids.has(id) || names.has(key)) continue;
+    ids.add(id); names.add(key);
+    out.push({ id, name, website: b.website, about: b.about, careers: b.url, evidence: index.evidenceFor([name]).map((e) => (given ? e : { ...e, certain: false })) });
+  }
+  const proof = (c: { evidence: Evidence[] }) => (c.evidence.some((e) => e.certain) ? 0 : c.evidence.length ? 1 : 2);
+  return out.sort((a, b) => proof(a) - proof(b) || a.name.localeCompare(b.name, "en"));
+}
 type Who = (name: string) => Identity;
 const alone: Who = (name) => ({ id: companyId(name), name, aliases: [name] });
 

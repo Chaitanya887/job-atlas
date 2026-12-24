@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCompanies, checkDrop, distrustEmptyFeeds, FEED_HAD_JOBS, mergeJobs, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
+import { buildCompanies, checkDrop, distrustEmptyFeeds, FEED_HAD_JOBS, mergeJobs, quietCompanies, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
 import type { ShardResult, Sponsors } from "../scraper/store.ts";
 import type { Job } from "../shared/types.ts";
 
@@ -61,6 +61,18 @@ describe("sponsors", () => {
     const js = [...mk("Acme", "stated"), ...mk("Google", "stated"), ...mk("Nope", "none")];
     const by = Object.fromEntries(buildCompanies(js, [], ix, [], [], ["Google"], T).map((c) => [c.name, c.gem]));
     expect(by.Acme).toBeGreaterThan(0); expect(by.Google).toBe(0); expect(by.Nope).toBe(0);
+  });
+});
+
+describe("companies with nothing open", () => {
+  const board = (slug: string, name = "", more = {}) => ({ ats: "lever", slug, name, url: `https://jobs.lever.co/${slug}`, lastOk: T, ...more });
+  const sponsors: Sponsors = { GB: { source: "UK", url: "https://x.co", names: ["quiet robotics", "guessed works"], fetched: T } };
+  it("are listed once, without closed boards or companies that are hiring", () => {
+    const js = [job("a", { company: "Back Market", board: "lever:bm" })], ix = new SponsorIndex(sponsors, []);
+    const cs = quietCompanies(js, [board("guessed-works"), board("bm"), board("backmarket"), board("q", "Quiet Robotics"), board("quiet-robotics"), board("gone", "Gone", { fails: 3 }), board("never", "Never", { lastOk: undefined })], buildCompanies(js, [], ix, [], [], [], T), ix);
+    expect(cs.map((c) => c.name.toLowerCase())).toEqual(["quiet robotics", "guessed works"]);
+    // A name guessed from an address is weaker proof.
+    expect(cs.map((c) => c.evidence[0]!.certain)).toEqual([true, false]);
   });
 });
 

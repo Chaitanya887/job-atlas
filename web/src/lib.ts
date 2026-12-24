@@ -21,7 +21,7 @@ export const VISA: Record<VisaStatus, { label: string; help: string; tone: strin
   none: { label: "No sponsorship", help: "The ad says the company will not sponsor.", tone: "bg-no-soft text-no" },
 };
 /** An ad older than this may be left up permanently rather than be a live opening. */
-export const OLD_DAYS = 90;
+export const OLD_DAYS = 100;
 export const isOld = (j: Job) => daysAgo(dateOf(j)) > OLD_DAYS;
 export const needsLanguage = (j: Job) => j.lang?.s === "needed";
 export const languageNote = (j: Job) => (j.lang?.s === "needed" ? `${j.lang.l?.join(" and ")} needed` : j.lang?.s === "plus" ? `${j.lang.l?.join(" or ")} a plus` : "");
@@ -69,7 +69,7 @@ export const fmt = (n: number) => n.toLocaleString("en");
 
 /* ---------- data ---------- */
 const US_FILE = "united-states";
-export interface Data { meta?: SiteMeta; jobs: Job[]; companies: Company[]; loading: boolean; error?: string; /** parts that didn't load, in words */ missing: string[]; retrying: boolean; retry: () => void; /** off, or how far the US download is */ us: "off" | "loading" | "on" | "failed" }
+export interface Data { meta?: SiteMeta; jobs: Job[]; companies: Company[]; loading: boolean; error?: string; /** parts that didn't load, in words */ missing: string[]; retrying: boolean; retry: () => void; /** off, or how far the US download is */ us: "off" | "loading" | "on" | "failed"; /** companies hiring only in the US, and those with no matching job now */ rest: "off" | "loading" | "on" | "failed" }
 /** Tries twice, because most failures on a phone are a short loss of signal. */
 async function get<T>(p: string, again = true): Promise<T> {
   try {
@@ -108,12 +108,13 @@ async function load(attempt: number): Promise<Loaded> {
   return { meta, companies, jobs: usableJobs(parts.flat()), loading: false, missing };
 }
 /** US jobs are a large separate download, fetched the first time they are asked for. */
-export function useData(wantUS: boolean): Data {
+export function useData(wantUS: boolean, wantRest: boolean): Data {
   const [d, set] = useState<Loaded>({ jobs: [], companies: [], loading: true, missing: [] });
   const [usa, setUsa] = useState<{ jobs: Job[]; companies: Company[] } | "failed">();
+  const [rest, setRest] = useState<{ us: Company[]; quiet: Company[] } | "failed">();
   const [attempt, setAttempt] = useState(0), [retrying, setRetrying] = useState(false);
   const v = d.meta && `?v=${encodeURIComponent(d.meta.updatedAt)}`;
-  const retry = useCallback(() => { setUsa((u) => (u === "failed" ? undefined : u)); setRetrying(true); setAttempt((n) => n + 1); }, []);
+  const retry = useCallback(() => { setUsa((u) => (u === "failed" ? undefined : u)); setRest((x) => (x === "failed" ? undefined : x)); setRetrying(true); setAttempt((n) => n + 1); }, []);
   useEffect(() => {
     let live = true;
     // What already loaded stays on screen while trying again.
@@ -127,14 +128,23 @@ export function useData(wantUS: boolean): Data {
       .then(([jobs, companies]) => live && setUsa({ jobs, companies })).catch((e) => { console.error("Didn't load: US jobs", e); if (live) setUsa("failed"); });
     return () => { live = false; };
   }, [wantUS, v, usa]);
-  const broken = !!d.error || d.missing.length > 0 || (wantUS && usa === "failed");
+  useEffect(() => {
+    if (!wantRest || !v || rest) return;
+    let live = true;
+    Promise.all([get(`companies-us.json${v}`).then(usableCompanies), get<Partial<Company>[]>(`companies-quiet.json${v}`).then((xs) => usableCompanies(xs.map((c) => ({ countries: [], roles: [], tech: [], open: 0, newWeek: 0, statedJobs: 0, gem: 0, ...c }))))])
+      .then(([us, quiet]) => live && setRest({ us, quiet })).catch((e) => { console.error("Didn't load: companies without jobs", e); if (live) setRest("failed"); });
+    return () => { live = false; };
+  }, [wantRest, v, rest]);
+  const broken = !!d.error || d.missing.length > 0 || (wantUS && usa === "failed") || (wantRest && rest === "failed");
   useEffect(() => { if (broken) { addEventListener("online", retry); return () => removeEventListener("online", retry); } }, [broken, retry]);
   const all = useMemo(() => {
-    if (!wantUS) return { ...d, us: "off" as const };
-    if (!usa || usa === "failed") return { ...d, us: usa ? "failed" as const : "loading" as const };
-    const merged = d.companies.map((c) => (c.us ? { ...c, open: c.open + c.us, countries: [...c.countries, "US"] } : c));
-    return { ...d, us: "on" as const, jobs: usableJobs([...d.jobs, ...usa.jobs]), companies: [...merged, ...usa.companies.map((c) => ({ ...c, open: c.us ?? 0 }))].sort((a, b) => b.open - a.open) };
-  }, [d, usa, wantUS]);
+    const us = !wantUS ? "off" as const : !usa ? "loading" as const : usa === "failed" ? "failed" as const : "on" as const;
+    const more = !wantRest ? "off" as const : !rest ? "loading" as const : rest === "failed" ? "failed" as const : "on" as const;
+    const usOnly = more === "on" ? (rest as { us: Company[] }).us : us === "on" ? (usa as { companies: Company[] }).companies : undefined;
+    // Company figures include the US whenever its companies are listed.
+    const companies = usOnly ? [...d.companies.map((c) => (c.us ? { ...c, open: c.open + c.us, countries: [...c.countries, "US"] } : c)), ...usOnly.map((c) => ({ ...c, open: c.us ?? 0 }))].sort((a, b) => b.open - a.open) : d.companies;
+    return { ...d, us, rest: more, jobs: us === "on" ? usableJobs([...d.jobs, ...(usa as { jobs: Job[] }).jobs]) : d.jobs, companies: more === "on" ? [...companies, ...(rest as { quiet: Company[] }).quiet] : companies };
+  }, [d, usa, wantUS, rest, wantRest]);
   return useMemo(() => ({ ...all, retrying, retry }), [all, retrying, retry]);
 }
 

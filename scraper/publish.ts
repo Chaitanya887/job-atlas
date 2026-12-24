@@ -7,7 +7,7 @@ import { slugRegion, write, type ShardResult } from "./store.ts";
 const OUT = process.env.PUBLIC_DIR ?? "web/public/data";
 
 /** Writes the trimmed files the site loads. Internal fields stay behind. */
-export function publish(jobs: Job[], companies: Company[], boards: Board[], results: ShardResult[], who: (name: string) => Identity, previous?: Meta): Meta {
+export function publish(jobs: Job[], companies: Company[], boards: Board[], results: ShardResult[], who: (name: string) => Identity, previous?: Meta, quiet: Partial<Company>[] = []): Meta {
   rmSync(OUT, { recursive: true, force: true });
   const files: Record<string, string> = {};
   for (const [slug, list] of Map.groupBy(jobs, (j) => slugRegion(j.places[0]!.cc))) {
@@ -32,6 +32,7 @@ export function publish(jobs: Job[], companies: Company[], boards: Board[], resu
   const usOnly = (c: Company) => !c.open && !!c.us;
   write(`${OUT}/companies.json`, companies.filter((c) => !usOnly(c)));
   write(`${OUT}/companies-us.json`, companies.filter(usOnly));
+  write(`${OUT}/companies-quiet.json`, quiet);
   write(`${OUT}/meta.json`, { ...meta, files });
   return meta;
 }

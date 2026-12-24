@@ -16,7 +16,7 @@ export class Boundary extends Component<{ at: string; children: ReactNode }, { b
 /** One line under the menu for anything that is missing while the rest works. */
 export function Notices({ data, unsaved }: { data: Data; unsaved: boolean }) {
   const line = "flex flex-wrap items-center gap-x-3 gap-y-1 border-b bg-maybe-soft px-4 py-2 text-maybe";
-  const parts = [...data.missing, ...(data.us === "failed" ? ["US jobs"] : [])];
+  const parts = [...data.missing, ...(data.us === "failed" ? ["US jobs"] : []), ...(data.rest === "failed" ? ["companies without open jobs"] : [])];
   return (
     <div role="status">
       {parts.length > 0 && !data.error && <p className={line}><span>Couldn't load: {parts.join(", ")}. Everything else is shown.</span><Button size="sm" disabled={data.retrying} onClick={data.retry}>{data.retrying ? "Trying again…" : "Try again"}</Button></p>}

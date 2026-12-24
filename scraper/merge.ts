@@ -5,7 +5,7 @@ import { ADAPTERS, FEEDS } from "./adapters/index.ts";
 import { resolveCompanies } from "./identity.ts";
 import { clean, groupErrors, record, runInfo } from "./log.ts";
 import { store, type Shard } from "./store.ts";
-import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, SponsorIndex, updateBoards } from "./pipeline.ts";
+import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, quietCompanies, SponsorIndex, updateBoards } from "./pipeline.ts";
 import { publish } from "./publish.ts";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -65,7 +65,7 @@ store.saveBoards(boards);
 store.saveJobs(jobs);
 store.saveCompanies(companies);
 companyCount = companies.length;
-const meta = publish(jobs, companies, boards, results, who, before);
+const meta = publish(jobs, companies, boards, results, who, before, quietCompanies(jobs, boards, companies, index, who));
 store.saveMeta(meta);
 console.log(`published ${meta.jobs} jobs, ${meta.companies} companies from ${meta.boardsTracked} boards`);
 for (const [cc, v] of Object.entries(meta.byCountry).sort((a, b) => b[1].jobs - a[1].jobs)) console.log(`  ${cc} jobs=${v.jobs} companies=${v.companies} visa=${v.visa}`);

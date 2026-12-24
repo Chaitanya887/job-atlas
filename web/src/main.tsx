@@ -15,7 +15,7 @@ function Updated({ at, className }: { at: string; className: string }) {
   return <a href="https://github.com/Chaitanya887/job-atlas/actions/workflows/daily.yml" title="Opens the daily scan on GitHub" className={cn("text-xs hover:text-accent hover:underline", late ? "font-medium text-maybe" : "text-muted", className)}>Updated {when(at)}{late && " (scan overdue)"}</a>;
 }
 function App() {
-  const { path, params } = useRoute(), [wantUS, keepUS] = useWantUS(params), data = useData(wantUS), marks = useMarks();
+  const { path, params } = useRoute(), [wantUS, keepUS] = useWantUS(params), data = useData(wantUS, path === "companies" || path.startsWith("company/")), marks = useMarks();
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const flip = () => { const d = !dark; setDark(d); document.documentElement.classList.toggle("dark", d); keep("ja.theme", d ? "dark" : "light"); };
   const [unsaved, setUnsaved] = useState(false);
@@ -34,7 +34,7 @@ function App() {
       <Notices data={data} unsaved={unsaved} />
       <div className="min-h-0 flex-1"><Boundary at={`${path}?${params}`}>
         {data.loading ? <Empty title="Loading jobs…" /> : data.error ? <Empty title="Couldn't load the job data"><p>Check your connection, then try again.</p><Button className="mt-3" disabled={data.retrying} onClick={data.retry}>{data.retrying ? "Trying again…" : "Try again"}</Button></Empty>
-          : path.startsWith("company/") ? <CompanyPage key={path} data={data} id={path.slice(8)} /> : page === "companies" ? <CompaniesPage data={data} params={params} /> : page === "overview" ? <OverviewPage data={data} /> : <JobsPage data={data} params={params} marks={marks} keepUS={keepUS} />}
+          : path.startsWith("company/") ? <CompanyPage key={path} data={data} id={path.slice(8)} keepUS={keepUS} /> : page === "companies" ? <CompaniesPage data={data} params={params} /> : page === "overview" ? <OverviewPage data={data} /> : <JobsPage data={data} params={params} marks={marks} keepUS={keepUS} />}
       </Boundary></div>
     </div>
   );

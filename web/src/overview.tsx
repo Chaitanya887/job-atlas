@@ -1,5 +1,5 @@
 import { COUNTRIES } from "../../shared/countries.ts";
-import { continentOf, CONTINENTS, countryName, fmt, VISA, VISA_ORDER, when, type Data } from "./lib.ts";
+import { continentOf, CONTINENTS, countryName, fmt, OLD_DAYS, VISA, VISA_ORDER, when, type Data } from "./lib.ts";
 import { sourceName, SOURCE } from "../../shared/sources.ts";
 import { Badge } from "./ui.tsx";
 
@@ -23,7 +23,7 @@ export function OverviewPage({ data }: { data: Data }) {
         })}</div>)}
       </div>
       <section className="mt-9"><h2 className="mb-2 text-lg font-semibold">What the visa labels mean</h2><dl className="max-w-[75ch] divide-y border-y">{VISA_ORDER.map((v) => <div key={v} className="grid gap-x-4 py-2 sm:grid-cols-[140px_1fr]"><dt><Badge className={VISA[v].tone}>{VISA[v].label}</Badge></dt><dd>{VISA[v].help}</dd></div>)}</dl></section>
-      <section className="mt-9 max-w-[75ch]"><h2 className="mb-2 text-lg font-semibold">Language and old ads</h2><p>A job needs another language when the ad says so or isn't written in English. If the ad is in English and names no other language, it counts as "English OK", though the team may still use the local language day to day. Ads posted over 90 days ago are marked "Old ad".</p></section>
+      <section className="mt-9 max-w-[75ch]"><h2 className="mb-2 text-lg font-semibold">Language and old ads</h2><p>A job needs another language when the ad says so or isn't written in English. If the ad is in English and names no other language, it counts as "English OK", though the team may still use the local language day to day. Ads posted over {OLD_DAYS} days ago are hidden until you turn off "Hide old ads", so the numbers above can be higher than the job list shows. They are still open on the company's own page.</p></section>
       <section className="mt-9 max-w-[75ch]"><h2 className="mb-2 text-lg font-semibold">Remote jobs from India</h2><p>"Remote from India" shows remote jobs whose ads say they take people worldwide, in Asia-Pacific or in India. Many ads don't say, so those stay hidden until you turn on "Show jobs that don't say". Office jobs in India are not included.</p></section>
       <section className="mt-9 max-w-[75ch]"><h2 className="mb-2 text-lg font-semibold">US work visas</h2><p>US jobs are off until you turn on "Include US jobs", because most need an H-1B visa. Places are drawn once a year in a lottery that favours higher pay, and the next sign-up is expected around March 2027. A $100,000 fee on new petitions for people living abroad was extended to September 2027 but is blocked in court for now. This comes from law firm summaries read in December 2026, so check <a className={link} href="https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations">USCIS</a> before you rely on it.</p></section>
       <section className="mt-9"><h2 className="mb-2 text-lg font-semibold">Last scan by source</h2>
