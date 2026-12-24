@@ -57,6 +57,8 @@ New Zealand has an official [accredited employer checker](https://immigration.go
 4. It opens the home page and at most two careers links, looking for a hiring system it can read.
 5. It doesn't visit the same site again for 90 days, or 7 if the site was down.
 
+Up to 100 more visits a day go to companies whose board has stopped loading, because they may have moved to another hiring system.
+
 A page linking to more than two boards is treated as a directory and ignored.
 
 ## Linked, not read

@@ -136,6 +136,19 @@ export function quietCompanies(jobs: Job[], boards: Board[], companies: Company[
   const proof = (c: { evidence: Evidence[] }) => (c.evidence.some((e) => e.certain) ? 0 : c.evidence.length ? 1 : 2);
   return out.sort((a, b) => proof(a) - proof(b) || a.name.localeCompare(b.name, "en"));
 }
+/** Known companies whose own career site we can't read. They are listed with a link, so they are not silently missing. */
+export function unreadCompanies(jobs: Job[], listed: { id: string; name: string; website?: string }[], sites: { name: string; website: string; careers?: string }[], index: SponsorIndex, who: Who = alone) {
+  const squash = (s: string) => companyId(looseName(s) || s).replaceAll("-", ""), host = (u = "") => (URL.canParse(u) ? new URL(u).hostname.replace(/^www\./, "") : "");
+  const ids = new Set(listed.map((c) => c.id)), names = new Set([...listed.map((c) => c.name), ...new Set(jobs.map((j) => j.company))].map(squash)), hosts = new Set(listed.map((c) => host(c.website)));
+  const out: (Pick<Company, "id" | "name" | "website" | "careers" | "evidence"> & { unread: true })[] = [];
+  for (const s of sites) {
+    const { id, name } = who(s.name.trim()), key = squash(name), h = host(s.website);
+    if (!h || id === "unknown" || ids.has(id) || names.has(key) || hosts.has(h)) continue;
+    ids.add(id); names.add(key); hosts.add(h);
+    out.push({ id, name, website: s.website, careers: s.careers || s.website, evidence: index.evidenceFor([name]), unread: true });
+  }
+  return out;
+}
 type Who = (name: string) => Identity;
 const alone: Who = (name) => ({ id: companyId(name), name, aliases: [name] });
 

@@ -95,6 +95,8 @@ export interface Company {
   website?: string;
   about?: string;
   careers: string;
+  /** its jobs are on a site we don't read, so nothing is known about its openings */
+  unread?: boolean;
   /** source name -> evidence */
   evidence: { country: string; source: string; url?: string; certain: boolean; /** approvals in earlier years, not a current licence */ past?: boolean }[];
   countries: string[];

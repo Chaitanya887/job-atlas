@@ -2,10 +2,11 @@
 import { readFileSync } from "node:fs";
 import { boardKey, type Job } from "../shared/types.ts";
 import { ADAPTERS, FEEDS } from "./adapters/index.ts";
+import { csvObjects } from "./csv.ts";
 import { resolveCompanies } from "./identity.ts";
 import { clean, groupErrors, record, runInfo } from "./log.ts";
 import { store, type Shard } from "./store.ts";
-import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, quietCompanies, SponsorIndex, updateBoards } from "./pipeline.ts";
+import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, quietCompanies, SponsorIndex, unreadCompanies, updateBoards } from "./pipeline.ts";
 import { publish } from "./publish.ts";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -65,7 +66,14 @@ store.saveBoards(boards);
 store.saveJobs(jobs);
 store.saveCompanies(companies);
 companyCount = companies.length;
-const meta = publish(jobs, companies, boards, results, who, before, quietCompanies(jobs, boards, companies, index, who));
+const quiet = quietCompanies(jobs, boards, companies, index, who);
+// The hand-made list has the best links, so it goes first. Of the finder's lists only Wikidata's may be republished freely.
+const sites = [
+  ...csvObjects(readFileSync("data/careers.csv", "utf8")).map((c) => ({ name: c.company ?? "", website: c.website ?? "", careers: c.careers_url })),
+  ...boards.filter((b) => b.lastOk && b.website && b.name).map((b) => ({ name: b.name, website: b.website! })),
+  ...store.finder().companies.filter((c) => c.from === "Wikidata"),
+];
+const meta = publish(jobs, companies, boards, results, who, before, [...quiet, ...unreadCompanies(jobs, [...companies, ...quiet], sites, index, who)]);
 store.saveMeta(meta);
 console.log(`published ${meta.jobs} jobs, ${meta.companies} companies from ${meta.boardsTracked} boards`);
 for (const [cc, v] of Object.entries(meta.byCountry).sort((a, b) => b[1].jobs - a[1].jobs)) console.log(`  ${cc} jobs=${v.jobs} companies=${v.companies} visa=${v.visa}`);

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ADAPTERS, each } from "../scraper/adapters/index.ts";
 import { resolveCompanies } from "../scraper/identity.ts";
-import { findBoards, visit, wikidata } from "../scraper/sources/finder.ts";
+import { findBoards, movedBoards, visit, wikidata } from "../scraper/sources/finder.ts";
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const answer = (f: (url: string) => unknown) => vi.stubGlobal("fetch", vi.fn(async (u: string) => { const v = f(String(u)); return v instanceof Response ? v : new Response(typeof v === "string" ? v : JSON.stringify(v), { headers: { "content-type": "text/html" } }); }));
@@ -64,6 +64,17 @@ describe("company finder", () => {
     expect(state.checked["acme.com"]).toBe(today);
     const age = Math.round((+new Date(today) - +new Date(state.checked["down.com"]!)) / 864e5);
     expect(age).toBe(83);
+  });
+  it("asks the company's own site when its board stopped working, even if visited before", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const asked: string[] = [];
+    answer((u) => { asked.push(new URL(u).hostname); return /robots/.test(u) ? new Response("", { status: 404 }) : board; });
+    const today = new Date().toISOString().slice(0, 10), b = (slug: string, more = {}) => ({ ats: "greenhouse", slug, name: "", url: "", fails: 2, ...more });
+    const moved = movedBoards([b("gone-co"), b("fine", { fails: 1 }), b("known", { website: "https://known.org", lastOk: "2026-01-01" }), b("recent")]);
+    expect(moved.map((m) => m.website)).toEqual(["https://known.org", "https://goneco.com", "https://recent.com"]);
+    const { boards } = await findBoards({ listed: today, companies: [], checked: { "known.org": "2026-01-01", "recent.com": today } }, [], {}, 9, 8, moved);
+    expect(new Set(asked)).toEqual(new Set(["known.org", "goneco.com"]));
+    expect(boards).toHaveLength(2);
   });
   it("lists the US last for a company in several countries, and leaves out countries not covered", async () => {
     const row = (n: number, cc: string) => ({ l: { value: "C" + n }, w: { value: `https://c${n}.com` }, cc: { value: cc } });

@@ -41,6 +41,10 @@ gh workflow run daily.yml -f full=true
 
 ## Common changes
 
+### List a company whose jobs can't be read
+
+Add its name, website and careers page to [careers.csv](../data/careers.csv). It then appears under Companies as "Check on their site". Companies from Wikidata are listed this way automatically.
+
 ### Add a company
 
 Add a line to [companies.extra.csv](../data/companies.extra.csv):

@@ -2,6 +2,9 @@
 import { COUNTRIES } from "../../shared/countries.ts";
 import { getJson, pool } from "../http.ts";
 import type { FinderState } from "../store.ts";
+import { FEEDS } from "../adapters/index.ts";
+import { prettySlug } from "../classify/text.ts";
+import type { Board } from "../../shared/types.ts";
 import { discover } from "./seeds.ts";
 
 type Entry = FinderState["companies"][number];
@@ -68,9 +71,16 @@ export async function visit(c: Entry) {
   return uniq.length <= 2 ? uniq : []; // a page linking many boards is a directory, not one company
 }
 
-const DAY = 864e5, AGAIN = 90, SOON = 7;
+/** Boards that stopped loading: the company may have moved to another hiring system, so its own site is asked. Without a known website the board's name is tried as one. */
+export function movedBoards(boards: Board[]): Entry[] {
+  return boards.filter((b) => (b.fails ?? 0) >= 2 && !FEEDS.has(b.ats) && (b.website || /^[a-z0-9-]{3,40}$/i.test(b.slug)))
+    .sort((a, b) => Number(!!b.website) - Number(!!a.website) || Number(!!b.lastOk) - Number(!!a.lastOk) || Number(!!b.name) - Number(!!a.name))
+    .map((b) => ({ name: b.name || prettySlug(b.slug), website: b.website ?? `https://${b.slug.toLowerCase().replaceAll("-", "")}.com`, country: "US", from: "moved" }));
+}
+
+const DAY = 864e5, AGAIN = 90, SOON = 7, MOVED = 30;
 const dayAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
-export async function findBoards(state: FinderState, more: Entry[], jobsIn: Record<string, number>, limit: number, minutes = 8) {
+export async function findBoards(state: FinderState, more: Entry[], jobsIn: Record<string, number>, limit: number, minutes = 8, moved: Entry[] = []) {
   const today = new Date().toISOString().slice(0, 10), end = Date.now() + minutes * 60_000;
   if (!state.listed || Date.now() - +new Date(state.listed) > 14 * DAY) {
     const lists = await Promise.allSettled([wikidata(), yc()]);
@@ -82,11 +92,14 @@ export async function findBoards(state: FinderState, more: Entry[], jobsIn: Reco
   }
   for (const [h, d] of Object.entries(state.checked)) if (Date.now() - +new Date(d) > AGAIN * DAY) delete state.checked[h];
   const seen = new Set<string>();
+  // A third of the visits on top, for companies whose board stopped working. Their site may have been visited while it still worked.
+  const gone = moved.filter((c) => { const h = host(c.website), last = state.checked[h]; if (!h || seen.has(h) || (last && last > dayAgo(MOVED))) return false; seen.add(h); return true; }).slice(0, Math.ceil(limit / 3));
+  seen.clear(); for (const c of gone) seen.add(host(c.website));
   const waiting = [...more, ...state.companies].filter((c) => { const h = host(c.website); if (!h || seen.has(h) || state.checked[h]) return false; seen.add(h); return true; });
   const thin = waiting.filter((c) => c.country !== "US").sort((a, b) => (jobsIn[a.country] ?? 0) - (jobsIn[b.country] ?? 0));
   const us = waiting.filter((c) => c.country === "US");
   const share = Math.min(us.length, Math.max(Math.floor(limit / 4), limit - thin.length));
-  const todo = [...thin.slice(0, limit - share), ...us.slice(0, share)];
+  const todo = [...gone, ...thin.slice(0, limit - share), ...us.slice(0, share)];
   const boards: Awaited<ReturnType<typeof visit>> = [];
   let visited = 0, failed = 0;
   await pool(todo, 10, async (c) => {
@@ -96,6 +109,6 @@ export async function findBoards(state: FinderState, more: Entry[], jobsIn: Reco
     // A site that didn't load is asked again in a week. Asking daily would let dead sites use up every run.
     try { boards.push(...(await visit(c))); } catch { failed++; state.checked[h] = dayAgo(AGAIN - SOON); }
   });
-  console.log(`finder: ${visited} sites visited (${failed} didn't load), ${boards.length} boards seen, ${waiting.length - visited} still to visit`);
+  console.log(`finder: ${visited} sites visited (${failed} didn't load), ${boards.length} boards seen, ${gone.length} of them for boards that stopped working, ${Math.max(0, waiting.length + gone.length - visited)} still to visit`);
   return { state, boards };
 }

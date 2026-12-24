@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCompanies, checkDrop, distrustEmptyFeeds, FEED_HAD_JOBS, mergeJobs, quietCompanies, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
+import { buildCompanies, checkDrop, distrustEmptyFeeds, FEED_HAD_JOBS, mergeJobs, quietCompanies, unreadCompanies, SponsorIndex, updateBoards } from "../scraper/pipeline.ts";
 import type { ShardResult, Sponsors } from "../scraper/store.ts";
 import type { Job } from "../shared/types.ts";
 
@@ -74,6 +74,12 @@ describe("companies with nothing open", () => {
     // A name guessed from an address is weaker proof.
     expect(cs.map((c) => c.evidence[0]!.certain)).toEqual([true, false]);
   });
+});
+
+it("companies we can't read are listed with a link, unless they are here already", () => {
+  const js = [job("a", { company: "Acme" })], ix = new SponsorIndex({}, []), site = (name: string, website: string, careers?: string) => ({ name, website, careers });
+  const cs = unreadCompanies(js, [{ id: "globex", name: "Globex", website: "https://www.globex.com" }], [site("Big Co", "https://big.com", "https://jobs.big.com"), site("Big Co", "https://big.org"), site("Acme Ltd", "https://acme.com"), site("Globex Labs", "https://globex.com"), site("Bad", "no address")], ix);
+  expect(cs).toMatchObject([{ name: "Big Co", careers: "https://jobs.big.com", unread: true }]);
 });
 
 describe("US jobs", () => {

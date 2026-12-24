@@ -337,3 +337,10 @@ test("a company hiring only in the US says so, and shows its jobs on request", a
   await page.getByRole("button", { name: "Include US jobs" }).click();
   await expect(page.getByRole("heading", { name: /^[\d,]+ open tech jobs?$/ })).toBeVisible();
 });
+
+test("a company we can't read is listed with a link to its own site", async ({ page }) => {
+  await page.goto("./#/companies?q=shopify&size=x");
+  await page.getByRole("row").filter({ has: page.getByRole("button", { name: "Shopify", exact: true }) }).getByRole("button").first().click();
+  await expect(page.getByRole("heading", { name: "Its jobs aren't listed here" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Careers page" })).toHaveAttribute("href", "https://www.shopify.com/careers");
+});

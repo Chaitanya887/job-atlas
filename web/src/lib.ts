@@ -182,10 +182,11 @@ export function setParams(path: string, params: URLSearchParams, push = false) {
 }
 /** The search box and the address follow each other: typing updates the address, and a menu link or the Back button updates the box. */
 export function useSearchText(params: URLSearchParams, put: (k: string, v: string) => void) {
-  const inAddress = params.get("q") ?? "", [q, setQ] = useState(inAddress), query = useDeferredValue(q.trim());
-  const known = useRef(inAddress), save = useRef(put); save.current = put;
-  useEffect(() => { if (inAddress !== known.current) { known.current = inAddress; setQ(inAddress); } }, [inAddress]);
-  useEffect(() => { const t = setTimeout(() => { if (known.current !== query) { known.current = query; save.current("q", query); } }, 250); return () => clearTimeout(t); }, [query]);
+  const inAddress = params.get("q") ?? "", [q, show] = useState(inAddress), query = useDeferredValue(q.trim());
+  const known = useRef(inAddress), typed = useRef(false), save = useRef(put); save.current = put;
+  const setQ = useCallback((v: string) => { typed.current = true; show(v); }, []);
+  useEffect(() => { if (inAddress !== known.current) { known.current = inAddress; typed.current = false; show(inAddress); } }, [inAddress]);
+  useEffect(() => { const t = setTimeout(() => { if (typed.current && known.current !== query) /* never write back what the address itself just changed */ { known.current = query; save.current("q", query); } }, 250); return () => clearTimeout(t); }, [query]);
   return [q, setQ, query] as const;
 }
 export const list = (p: URLSearchParams, k: string) => (p.get(k) ?? "").split(",").filter(Boolean);

@@ -6,7 +6,7 @@ import { ADAPTERS, FEEDS } from "./adapters/index.ts";
 import { csvObjects } from "./csv.ts";
 import { aggregator, storesignal } from "./sources/seeds.ts";
 import { clean, type PrepareReport, type Step } from "./log.ts";
-import { findBoards } from "./sources/finder.ts";
+import { findBoards, movedBoards } from "./sources/finder.ts";
 import { community, ie, japanDev, nl, tokyoDev, uk, us } from "./sources/sponsors.ts";
 import { companyId } from "./identity.ts";
 import { store, type Curated } from "./store.ts";
@@ -35,7 +35,7 @@ const feedOnly = store.companies().filter((c) => c.website && c.open + (c.us ?? 
 const jobsIn = Object.fromEntries(Object.entries(store.meta()?.byCountry ?? {}).map(([k, v]) => [k, v.jobs]));
 
 const [finder, usa, irl, gb, ned, jd, td, com, s1, s2] = await Promise.all([
-  attempt("Company finder", () => findBoards(store.finder(), feedOnly, jobsIn, Number(process.env.FINDER_LIMIT ?? 300)), BOARDS), attempt("US H-1B data", us, oldList("US"), names), attempt("Irish permits", ie, oldList("IE"), names),
+  attempt("Company finder", () => findBoards(store.finder(), feedOnly, jobsIn, Number(process.env.FINDER_LIMIT ?? 300), 8, movedBoards([...boards.values()])), BOARDS), attempt("US H-1B data", us, oldList("US"), names), attempt("Irish permits", ie, oldList("IE"), names),
   attempt("UK register", uk, oldList("GB"), names), attempt("Dutch register", nl, oldList("NL"), names), attempt("Japan Dev", () => japanDev(prevCurated, Number(process.env.JAPAN_LIMIT ?? 500)), KEPT, (v) => count(v.curated)),
   attempt("TokyoDev", tokyoDev, KEPT, count), attempt("Community list", community, KEPT, (v) => count(v.curated)), attempt("Board directory", storesignal, BOARDS, count), attempt("Extra boards list", aggregator, BOARDS, count),
 ]);
@@ -67,7 +67,10 @@ const extra: Curated[] = [];
 const file = "data/companies.extra.csv";
 if (existsSync(file)) for (const r of csvObjects(readFileSync(file, "utf8"))) {
   if (!r.company_name) continue;
-  if (r.ats && ADAPTERS[r.ats]) add({ ats: r.ats, slug: r.slug || "feed", name: r.company_name }, r.website);
+  if (r.ats && ADAPTERS[r.ats]) {
+    add({ ats: r.ats, slug: r.slug || "feed", name: r.company_name }, r.website);
+    boards.get(boardKey({ ats: r.ats, slug: r.slug || "feed" }))!.name = r.company_name; // a name given by hand beats the board's own
+  }
   for (const cc of (r.visa_countries ?? "").split(/\s+/).filter(Boolean)) extra.push({ name: r.company_name, country: cc, source: "Added by hand", url: r.note_url || r.website || "", certain: true, website: r.website });
 }
 for (const f of FEEDS) add({ ats: f, slug: "feed", name: "" });
