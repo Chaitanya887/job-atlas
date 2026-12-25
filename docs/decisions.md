@@ -30,7 +30,7 @@ Version 2 adds the US, Australia and New Zealand, eight more feeds, the company 
 
 ## Version 1 (December 2026)
 
-**Hosting is free, on GitHub.** GitHub Actions scans and GitHub Pages hosts, so there is no server to pay for or look after. The cost is some control: scheduled runs can start late, and each job has a time limit.
+**Hosting is free, on GitHub.** GitHub Actions scans and GitHub Pages hosts, so there is no server to pay for or look after. The cost is some control: each job has a time limit, and GitHub's own schedule ran hours late, so an outside timer starts the daily scan.
 
 **There is no database.** The data is small enough for files that a browser can load, and search is instant once they are loaded. If that stops being true, storage is kept in one file, [store.ts](../scraper/store.ts), so it can be replaced.
 

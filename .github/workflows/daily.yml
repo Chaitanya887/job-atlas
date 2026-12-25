@@ -1,8 +1,6 @@
 name: Daily scan
 on:
-  schedule:
-    - cron: "17 1 * * *" # 01:17 UTC, off the hour because GitHub delays busy slots
-    - cron: "17 6 * * *" # backup, because GitHub sometimes skips a scheduled run. Stops at once if today is already done
+  # An outside timer (cron-job.org) starts this every day, because GitHub's own schedule ran 6 to 8 hours late. See docs/maintaining.md.
   workflow_dispatch:
     inputs:
       allow_drop: { description: "Publish even if the job count falls sharply", type: boolean, default: false }
@@ -12,25 +10,7 @@ permissions: { contents: read }
 defaults: { run: { shell: bash } } # with pipefail, so a broken pipe stops the step
 
 jobs:
-  # GitHub can start a scheduled run hours late, or not at all. Whichever start comes first does the day's scan.
-  check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs: { go: "${{ steps.today.outputs.go }}" }
-    steps:
-      - id: today
-        run: |
-          go=true
-          # If today's log can't be read, scan anyway: a second scan is better than a missed day.
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/contents/logs/$(date -u +%F).json?ref=data" --jq '.content | @base64d | fromjson | any(.runs[]; .published)')" = true ]; then
-            go=false; echo "Today's scan is already published, so there was nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "go=$go" >> "$GITHUB_OUTPUT"
-        env: { GH_TOKEN: "${{ github.token }}" }
-
   prepare:
-    needs: check
-    if: needs.check.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -82,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency: { group: pages, cancel-in-progress: false }
-    permissions: { contents: write, pages: write, id-token: write, actions: write }
+    permissions: { contents: write, pages: write, id-token: write, actions: read }
     environment: { name: github-pages, url: "${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v7
@@ -102,9 +82,6 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Data $(date -u +%F)"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data
           rm -rf .git
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - name: Keep the daily schedule on (GitHub pauses it after 60 quiet days)
-        run: gh workflow enable daily.yml || true
         env: { GH_TOKEN: "${{ github.token }}" }
       - name: Weekly backup, last 8 kept
         id: backup
@@ -138,8 +115,8 @@ jobs:
 
   # A day that went wrong needs its log most, so it is stored even when nothing was published. Only the logs change.
   log-failure:
-    needs: [check, prepare, scan, publish]
-    if: ${{ always() && needs.check.outputs.go != 'false' && needs.publish.result != 'success' }}
+    needs: [prepare, scan, publish]
+    if: ${{ always() && needs.publish.result != 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: write, actions: read }

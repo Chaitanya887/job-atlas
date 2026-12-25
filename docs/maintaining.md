@@ -6,11 +6,15 @@ The site needs no routine work. This page is for changing it, or for when someth
 
 | Workflow | When | What it does |
 |---|---|---|
-| [Daily scan](../.github/workflows/daily.yml) | 01:17 UTC daily, with a backup start at 06:17 that stops at once if today's scan is already published, or by hand | Scans, stores the data and publishes |
+| [Daily scan](../.github/workflows/daily.yml) | 00:30 UTC daily (6:00 am in India), started by cron-job.org, or by hand | Scans, stores the data and publishes |
 | [Publish site](../.github/workflows/site.yml) | A push to `main` that changes `web/`, `shared/`, `data/` or `scraper/`, or by hand | Rebuilds the site from stored data, without scanning |
 | [Tests](../.github/workflows/ci.yml) | Every push to `main` and every pull request | Type check, unit tests and build |
 
-GitHub may start the daily run late. It also pauses schedules in repositories with no activity for 60 days, so each run switches its own schedule back on.
+### The daily timer
+
+GitHub's own schedule started runs 6 to 8 hours late, so a job on [cron-job.org](https://cron-job.org) starts the scan instead. There is no second timer: if it fails, that day has no scan until someone starts one by hand.
+
+It sends `POST https://api.github.com/repos/Chaitanya887/job-atlas/actions/workflows/daily.yml/dispatches` with the body `{"ref":"main"}` and the header `Authorization: Bearer <key>`. The key is a fine-grained GitHub token for this repository only, with **Actions: Read and write**. It is stored only on cron-job.org. An answer of 200 or 204 means the scan started; 401 means the key is wrong, expired or deleted.
 
 ## Does my change need a scan?
 
