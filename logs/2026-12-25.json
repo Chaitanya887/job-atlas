@@ -1,0 +1,1634 @@
+{
+ "date": "2026-12-25",
+ "runs": [
+  {
+   "at": "2026-12-25T07:54:03.938Z",
+   "id": "51742592662-1",
+   "url": "https://github.com/Chaitanya887/job-atlas/actions/runs/51742592662",
+   "full": false,
+   "published": true,
+   "jobsBefore": 68944,
+   "jobsAfter": 71133,
+   "companies": 11164,
+   "countriesBefore": {
+    "PL": 1536,
+    "LT": 236,
+    "RO": 690,
+    "HU": 325,
+    "BG": 442,
+    "CZ": 684,
+    "EE": 180,
+    "HR": 153,
+    "SI": 74,
+    "LV": 147,
+    "SK": 157,
+    "NL": 1343,
+    "SE": 1684,
+    "GB": 4462,
+    "DE": 4058,
+    "FR": 2743,
+    "RS": 308,
+    "LU": 127,
+    "NO": 211,
+    "IT": 388,
+    "ES": 1433,
+    "CY": 218,
+    "IE": 639,
+    "XK": 32,
+    "UA": 344,
+    "AE": 285,
+    "MD": 33,
+    "GE": 50,
+    "BA": 44,
+    "BE": 527,
+    "MT": 72,
+    "ME": 20,
+    "AL": 26,
+    "US": 35643,
+    "FI": 200,
+    "DK": 219,
+    "EG": 333,
+    "GR": 306,
+    "PT": 1122,
+    "CH": 592,
+    "RM": 3152,
+    "MK": 57,
+    "IL": 703,
+    "HK": 383,
+    "MY": 581,
+    "SG": 1473,
+    "AT": 308,
+    "IS": 16,
+    "AM": 94,
+    "AU": 678,
+    "SA": 257,
+    "TR": 129,
+    "PH": 708,
+    "CN": 598,
+    "KR": 367,
+    "TW": 308,
+    "JP": 489,
+    "NZ": 189,
+    "TH": 230,
+    "VN": 370,
+    "JO": 33,
+    "QA": 31,
+    "BH": 7,
+    "LB": 63,
+    "OM": 9,
+    "KW": 13,
+    "ID": 221,
+    "MC": 3,
+    "LI": 3
+   },
+   "countries": {
+    "US": 35860,
+    "PH": 743,
+    "TH": 238,
+    "JP": 487,
+    "SG": 1498,
+    "CN": 545,
+    "CH": 605,
+    "SE": 1710,
+    "KR": 366,
+    "AU": 685,
+    "FR": 2767,
+    "NL": 1345,
+    "DE": 4060,
+    "GB": 4547,
+    "RM": 4955,
+    "ES": 1439,
+    "IL": 681,
+    "IE": 638,
+    "PT": 1130,
+    "DK": 215,
+    "PL": 1547,
+    "UA": 340,
+    "RS": 314,
+    "HK": 386,
+    "IT": 389,
+    "SI": 75,
+    "GE": 55,
+    "MD": 35,
+    "LU": 127,
+    "TR": 133,
+    "AE": 298,
+    "GR": 339,
+    "EE": 179,
+    "HR": 156,
+    "HU": 328,
+    "RO": 709,
+    "NO": 212,
+    "MT": 75,
+    "VN": 359,
+    "KW": 14,
+    "QA": 29,
+    "LB": 64,
+    "NZ": 190,
+    "FI": 199,
+    "TW": 307,
+    "CZ": 684,
+    "LT": 244,
+    "BA": 43,
+    "BG": 439,
+    "AT": 306,
+    "BE": 532,
+    "MY": 582,
+    "CY": 217,
+    "SA": 261,
+    "EG": 344,
+    "AM": 95,
+    "JO": 37,
+    "MK": 56,
+    "ID": 216,
+    "LV": 144,
+    "SK": 156,
+    "XK": 32,
+    "BH": 7,
+    "AL": 27,
+    "ME": 19,
+    "IS": 15,
+    "OM": 9,
+    "LI": 3,
+    "MC": 3
+   },
+   "boardsAdded": 0,
+   "prepare": {
+    "at": "2026-12-25T06:51:26.788Z",
+    "steps": [
+     {
+      "name": "TokyoDev",
+      "seconds": 0,
+      "ok": false,
+      "error": "Error: HTTP 403 https://www.tokyodev.com/companies",
+      "result": "so the previous entries were kept"
+     },
+     {
+      "name": "Community list",
+      "seconds": 1,
+      "ok": true,
+      "result": "86 entries"
+     },
+     {
+      "name": "Japan Dev",
+      "seconds": 1,
+      "ok": true,
+      "result": "432 entries"
+     },
+     {
+      "name": "Extra boards list",
+      "seconds": 1,
+      "ok": true,
+      "result": "15,861 entries"
+     },
+     {
+      "name": "Board directory",
+      "seconds": 1,
+      "ok": true,
+      "result": "31,685 entries"
+     },
+     {
+      "name": "US H-1B data",
+      "seconds": 1,
+      "ok": true,
+      "result": "28,694 entries"
+     },
+     {
+      "name": "UK register",
+      "seconds": 2,
+      "ok": true,
+      "result": "143,460 entries"
+     },
+     {
+      "name": "Dutch register",
+      "seconds": 3,
+      "ok": true,
+      "result": "13,128 entries"
+     },
+     {
+      "name": "Irish permits",
+      "seconds": 4,
+      "ok": true,
+      "result": "13,270 entries"
+     },
+     {
+      "name": "Company finder",
+      "seconds": 56,
+      "ok": true
+     }
+    ],
+    "boardsBefore": 41163,
+    "boardsAfter": 41196,
+    "finder": {
+     "visited": 400,
+     "found": 39
+    }
+   },
+   "damaged": [],
+   "missing": [],
+   "sources": [
+    {
+     "source": "amazon",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 883,
+     "siteBefore": 724,
+     "siteAfter": 732,
+     "minutes": 0.45763333333333334,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "arbeitnow",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 917,
+     "siteBefore": 426,
+     "siteAfter": 399,
+     "minutes": 0.8378,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "ashby",
+     "due": 3441,
+     "read": 3441,
+     "failed": 896,
+     "missed": 0,
+     "withJobs": 2342,
+     "withJobsMissed": 0,
+     "found": 14064,
+     "siteBefore": 13432,
+     "siteAfter": 13564,
+     "minutes": 0.785,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 896,
+       "examples": [
+        "creditgenie",
+        "icon",
+        "infinite"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "atlassian",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 0,
+     "withJobsMissed": 0,
+     "found": 40,
+     "siteBefore": 0,
+     "siteAfter": 40,
+     "minutes": 0.73325,
+     "finished": true,
+     "texts": 40,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "bamboohr",
+     "due": 1544,
+     "read": 1544,
+     "failed": 25,
+     "missed": 0,
+     "withJobs": 670,
+     "withJobsMissed": 0,
+     "found": 1698,
+     "siteBefore": 1664,
+     "siteAfter": 1671,
+     "minutes": 3.3947666666666665,
+     "finished": true,
+     "texts": 40,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "The answer had a new format, so our reader may need an update (SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON)",
+       "count": 25,
+       "examples": [
+        "sortitt",
+        "terralabor",
+        "bluecanyontech"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "breezy",
+     "due": 556,
+     "read": 556,
+     "failed": 2,
+     "missed": 0,
+     "withJobs": 336,
+     "withJobsMissed": 0,
+     "found": 1234,
+     "siteBefore": 1202,
+     "siteAfter": 1203,
+     "minutes": 0.37301666666666666,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 2,
+       "examples": [
+        "martin-systems",
+        "cyberlogic"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "czechlabour",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 404,
+     "siteBefore": 280,
+     "siteAfter": 280,
+     "minutes": 0.10796666666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "deel",
+     "due": 2,
+     "read": 2,
+     "failed": 2,
+     "missed": 0,
+     "withJobs": 0,
+     "withJobsMissed": 0,
+     "found": 0,
+     "siteBefore": 0,
+     "siteAfter": 0,
+     "minutes": 0.0703,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "The site itself had a fault (HTTP 503)",
+       "count": 2,
+       "examples": [
+        "deel",
+        "klarna"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "fourdayweek",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 6249,
+     "siteBefore": 2347,
+     "siteAfter": 2322,
+     "minutes": 2.6704333333333334,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "greenhouse",
+     "due": 6359,
+     "read": 6359,
+     "failed": 3459,
+     "missed": 0,
+     "withJobs": 2363,
+     "withJobsMissed": 0,
+     "found": 20997,
+     "siteBefore": 20038,
+     "siteAfter": 20088,
+     "minutes": 17.55965,
+     "finished": true,
+     "texts": 2359,
+     "textsFailed": 6,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 3448,
+       "examples": [
+        "goldenpetbrands",
+        "xai",
+        "abnormalsecurity"
+       ]
+      },
+      {
+       "error": "The site asked us to slow down (HTTP 429)",
+       "count": 11,
+       "examples": [
+        "sportygroup",
+        "spire",
+        "obsidiansecurity"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "hackernews",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 99,
+     "siteBefore": 93,
+     "siteAfter": 94,
+     "minutes": 0.0226,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "himalayas",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 2890,
+     "siteBefore": 480,
+     "siteAfter": 2272,
+     "minutes": 11.277616666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "jobicy",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 257,
+     "siteBefore": 67,
+     "siteAfter": 49,
+     "minutes": 0.09896666666666666,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "lever",
+     "due": 3462,
+     "read": 3462,
+     "failed": 2605,
+     "missed": 0,
+     "withJobs": 692,
+     "withJobsMissed": 0,
+     "found": 5451,
+     "siteBefore": 5268,
+     "siteAfter": 5199,
+     "minutes": 9.548233333333334,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 2605,
+       "examples": [
+        "rylo",
+        "second",
+        "photoroom"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "personio",
+     "due": 970,
+     "read": 970,
+     "failed": 11,
+     "missed": 0,
+     "withJobs": 611,
+     "withJobsMissed": 0,
+     "found": 1497,
+     "siteBefore": 1490,
+     "siteAfter": 1489,
+     "minutes": 0.5968833333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 11,
+       "examples": [
+        "chrono24",
+        "voltfang",
+        "smileeyes"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "pinpoint",
+     "due": 60,
+     "read": 60,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 48,
+     "withJobsMissed": 0,
+     "found": 254,
+     "siteBefore": 244,
+     "siteAfter": 244,
+     "minutes": 0.23075,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "platsbanken",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 1002,
+     "siteBefore": 893,
+     "siteAfter": 864,
+     "minutes": 1.2789166666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "pythonorg",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 14,
+     "siteBefore": 13,
+     "siteAfter": 12,
+     "minutes": 0.010133333333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "recruitee",
+     "due": 727,
+     "read": 727,
+     "failed": 51,
+     "missed": 0,
+     "withJobs": 446,
+     "withJobsMissed": 0,
+     "found": 1807,
+     "siteBefore": 1706,
+     "siteAfter": 1643,
+     "minutes": 3.68245,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 51,
+       "examples": [
+        "maierheiztechnikgmbh",
+        "bowlingroom",
+        "swdigitaltaxgmbh"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "rippling",
+     "due": 559,
+     "read": 559,
+     "failed": 4,
+     "missed": 0,
+     "withJobs": 385,
+     "withJobsMissed": 0,
+     "found": 1257,
+     "siteBefore": 1236,
+     "siteAfter": 1234,
+     "minutes": 0.3302,
+     "finished": true,
+     "texts": 27,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 4,
+       "examples": [
+        "paradise-media-recruitment",
+        "duku-ai",
+        "shiji-us-careers"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "smartrecruiters",
+     "due": 734,
+     "read": 734,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 590,
+     "withJobsMissed": 0,
+     "found": 13880,
+     "siteBefore": 12000,
+     "siteAfter": 11921,
+     "minutes": 4.46165,
+     "finished": true,
+     "texts": 2075,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "teamtailor",
+     "due": 733,
+     "read": 733,
+     "failed": 12,
+     "missed": 0,
+     "withJobs": 467,
+     "withJobsMissed": 0,
+     "found": 1677,
+     "siteBefore": 1608,
+     "siteAfter": 1628,
+     "minutes": 1.6217166666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 11,
+       "examples": [
+        "harfanglab-1666711819",
+        "fit-careers",
+        "nextgenerations"
+       ]
+      },
+      {
+       "error": "The answer had a new format, so our reader may need an update (unexpected response: no channel)",
+       "count": 1,
+       "examples": [
+        "rebtel"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "weworkremotely",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 281,
+     "siteBefore": 227,
+     "siteAfter": 213,
+     "minutes": 0.05093333333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "workable",
+     "due": 3163,
+     "read": 487,
+     "failed": 43,
+     "missed": 2676,
+     "withJobs": 248,
+     "withJobsMissed": 0,
+     "found": 6165,
+     "siteBefore": 3342,
+     "siteAfter": 3800,
+     "minutes": 60.6344,
+     "finished": true,
+     "texts": 319,
+     "textsFailed": 9,
+     "errors": [
+      {
+       "error": "The site asked us to slow down (HTTP 429)",
+       "count": 39,
+       "examples": [
+        "visit",
+        "optimegroup",
+        "azumo"
+       ]
+      },
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 4,
+       "examples": [
+        "robusta",
+        "coldquanta",
+        "algaecal"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "workday",
+     "due": 15,
+     "read": 15,
+     "failed": 12,
+     "missed": 0,
+     "withJobs": 2,
+     "withJobsMissed": 0,
+     "found": 171,
+     "siteBefore": 153,
+     "siteAfter": 161,
+     "minutes": 24.449566666666666,
+     "finished": true,
+     "texts": 21,
+     "textsFailed": 2,
+     "errors": [
+      {
+       "error": "The site asked us to slow down (HTTP 429)",
+       "count": 12,
+       "examples": [
+        "nvidia|wd5|NVIDIAExternalCareerSite",
+        "micron|wd1|External",
+        "thales|wd3|Careers"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "workingnomads",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 12,
+     "siteBefore": 11,
+     "siteAfter": 11,
+     "minutes": 0.009783333333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    }
+   ],
+   "reasons": [
+    {
+     "key": "source:deel",
+     "text": "Deel: 2 of 2 boards didn't load. Main cause: The site itself had a fault (HTTP 503)"
+    },
+    {
+     "key": "source:lever",
+     "text": "Lever: 75% of boards didn't load. Main cause: Page not found, usually a closed or moved board (HTTP 404)"
+    }
+   ],
+   "notes": [
+    "Greenhouse: 6 of 2,359 job descriptions couldn't be opened, so those jobs show less detail.",
+    "Workable: 9 of 319 job descriptions couldn't be opened, so those jobs show less detail.",
+    "Workable ran out of time with 2,676 of 3,163 boards unread. They stay in line for later runs.",
+    "Workday: 2 of 21 job descriptions couldn't be opened, so those jobs show less detail.",
+    "TokyoDev couldn't be refreshed, so the previous entries were kept. Cause: The site refused us (HTTP 403)"
+   ]
+  },
+  {
+   "at": "2026-12-25T10:54:46.258Z",
+   "id": "51765946968-1",
+   "url": "https://github.com/Chaitanya887/job-atlas/actions/runs/51765946968",
+   "full": false,
+   "published": true,
+   "jobsBefore": 71133,
+   "jobsAfter": 71301,
+   "companies": 11194,
+   "countriesBefore": {
+    "PL": 1547,
+    "SI": 75,
+    "GE": 55,
+    "MD": 35,
+    "EE": 179,
+    "HR": 156,
+    "HU": 328,
+    "RO": 709,
+    "LT": 244,
+    "BG": 439,
+    "CZ": 684,
+    "LV": 144,
+    "SK": 156,
+    "NL": 1345,
+    "SE": 1710,
+    "GB": 4547,
+    "DE": 4060,
+    "FR": 2767,
+    "RS": 314,
+    "LU": 127,
+    "NO": 212,
+    "IT": 389,
+    "ES": 1439,
+    "CY": 217,
+    "IE": 638,
+    "XK": 32,
+    "UA": 340,
+    "AE": 298,
+    "BA": 43,
+    "BE": 532,
+    "MT": 75,
+    "ME": 19,
+    "AL": 27,
+    "US": 35860,
+    "FI": 199,
+    "DK": 215,
+    "EG": 344,
+    "GR": 339,
+    "PT": 1130,
+    "CH": 605,
+    "RM": 4955,
+    "MK": 56,
+    "IL": 681,
+    "HK": 386,
+    "MY": 582,
+    "SG": 1498,
+    "AT": 306,
+    "IS": 15,
+    "AM": 95,
+    "AU": 685,
+    "SA": 261,
+    "TR": 133,
+    "PH": 743,
+    "JP": 487,
+    "CN": 545,
+    "KR": 366,
+    "TW": 307,
+    "NZ": 190,
+    "TH": 238,
+    "VN": 359,
+    "KW": 14,
+    "QA": 29,
+    "LB": 64,
+    "JO": 37,
+    "BH": 7,
+    "OM": 9,
+    "ID": 216,
+    "MC": 3,
+    "LI": 3
+   },
+   "countries": {
+    "US": 35904,
+    "PH": 755,
+    "TH": 240,
+    "CN": 527,
+    "HK": 390,
+    "MY": 585,
+    "SG": 1499,
+    "TW": 307,
+    "AE": 306,
+    "JP": 489,
+    "VN": 361,
+    "CH": 605,
+    "SE": 1722,
+    "KR": 369,
+    "AU": 691,
+    "FR": 2777,
+    "NL": 1346,
+    "DE": 4067,
+    "GB": 4564,
+    "RM": 4959,
+    "ES": 1446,
+    "IL": 684,
+    "IE": 640,
+    "PT": 1138,
+    "DK": 221,
+    "PL": 1555,
+    "UA": 342,
+    "RS": 318,
+    "IT": 398,
+    "SI": 75,
+    "GE": 55,
+    "MD": 37,
+    "LU": 128,
+    "TR": 135,
+    "GR": 358,
+    "EE": 180,
+    "HR": 157,
+    "HU": 331,
+    "RO": 711,
+    "NO": 212,
+    "MT": 78,
+    "KW": 14,
+    "QA": 31,
+    "EG": 367,
+    "LB": 64,
+    "NZ": 190,
+    "FI": 199,
+    "CZ": 689,
+    "LT": 245,
+    "BA": 45,
+    "BG": 441,
+    "AT": 307,
+    "BE": 535,
+    "CY": 219,
+    "SA": 270,
+    "AM": 98,
+    "JO": 46,
+    "MK": 57,
+    "ID": 222,
+    "LV": 150,
+    "SK": 156,
+    "XK": 34,
+    "BH": 8,
+    "AL": 31,
+    "ME": 19,
+    "IS": 15,
+    "OM": 9,
+    "LI": 3,
+    "MC": 3
+   },
+   "boardsAdded": 0,
+   "prepare": {
+    "at": "2026-12-25T09:51:50.738Z",
+    "steps": [
+     {
+      "name": "TokyoDev",
+      "seconds": 0,
+      "ok": false,
+      "error": "Error: HTTP 403 https://www.tokyodev.com/companies",
+      "result": "so the previous entries were kept"
+     },
+     {
+      "name": "Extra boards list",
+      "seconds": 1,
+      "ok": true,
+      "result": "15,861 entries"
+     },
+     {
+      "name": "Community list",
+      "seconds": 1,
+      "ok": true,
+      "result": "86 entries"
+     },
+     {
+      "name": "Japan Dev",
+      "seconds": 1,
+      "ok": true,
+      "result": "432 entries"
+     },
+     {
+      "name": "Board directory",
+      "seconds": 1,
+      "ok": true,
+      "result": "31,685 entries"
+     },
+     {
+      "name": "US H-1B data",
+      "seconds": 2,
+      "ok": true,
+      "result": "28,694 entries"
+     },
+     {
+      "name": "Dutch register",
+      "seconds": 2,
+      "ok": true,
+      "result": "13,128 entries"
+     },
+     {
+      "name": "UK register",
+      "seconds": 4,
+      "ok": true,
+      "result": "143,460 entries"
+     },
+     {
+      "name": "Irish permits",
+      "seconds": 4,
+      "ok": true,
+      "result": "13,270 entries"
+     },
+     {
+      "name": "Company finder",
+      "seconds": 58,
+      "ok": true
+     }
+    ],
+    "boardsBefore": 41196,
+    "boardsAfter": 41215,
+    "finder": {
+     "visited": 368,
+     "found": 46
+    }
+   },
+   "damaged": [],
+   "missing": [],
+   "sources": [
+    {
+     "source": "amazon",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 884,
+     "siteBefore": 732,
+     "siteAfter": 725,
+     "minutes": 0.4029333333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "arbeitnow",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 892,
+     "siteBefore": 399,
+     "siteAfter": 398,
+     "minutes": 0.87235,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "ashby",
+     "due": 2578,
+     "read": 2578,
+     "failed": 38,
+     "missed": 0,
+     "withJobs": 2354,
+     "withJobsMissed": 0,
+     "found": 14065,
+     "siteBefore": 13564,
+     "siteAfter": 13566,
+     "minutes": 0.5204,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 38,
+       "examples": [
+        "creditgenie",
+        "icon",
+        "delphi"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "atlassian",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 40,
+     "siteBefore": 40,
+     "siteAfter": 40,
+     "minutes": 0.012683333333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "bamboohr",
+     "due": 1540,
+     "read": 1540,
+     "failed": 20,
+     "missed": 0,
+     "withJobs": 668,
+     "withJobsMissed": 0,
+     "found": 1698,
+     "siteBefore": 1671,
+     "siteAfter": 1671,
+     "minutes": 2.1357833333333334,
+     "finished": true,
+     "texts": 27,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "The answer had a new format, so our reader may need an update (SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON)",
+       "count": 20,
+       "examples": [
+        "danaid",
+        "rawhide",
+        "rpmautocenter"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "breezy",
+     "due": 554,
+     "read": 554,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 334,
+     "withJobsMissed": 0,
+     "found": 1236,
+     "siteBefore": 1203,
+     "siteAfter": 1205,
+     "minutes": 0.3561,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "czechlabour",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 404,
+     "siteBefore": 280,
+     "siteAfter": 280,
+     "minutes": 0.10166666666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "deel",
+     "due": 2,
+     "read": 2,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 0,
+     "withJobsMissed": 0,
+     "found": 39,
+     "siteBefore": 0,
+     "siteAfter": 39,
+     "minutes": 0.3052666666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "fourdayweek",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 6244,
+     "siteBefore": 2322,
+     "siteAfter": 2299,
+     "minutes": 2.672283333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "greenhouse",
+     "due": 6292,
+     "read": 6292,
+     "failed": 3400,
+     "missed": 0,
+     "withJobs": 2364,
+     "withJobsMissed": 0,
+     "found": 21011,
+     "siteBefore": 20088,
+     "siteAfter": 20089,
+     "minutes": 17.128233333333334,
+     "finished": true,
+     "texts": 2360,
+     "textsFailed": 4,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 3390,
+       "examples": [
+        "goldenpetbrands",
+        "amca",
+        "ossiumhealth"
+       ]
+      },
+      {
+       "error": "The site asked us to slow down (HTTP 429)",
+       "count": 10,
+       "examples": [
+        "hc360",
+        "himarley",
+        "ably30"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "hackernews",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 99,
+     "siteBefore": 94,
+     "siteAfter": 94,
+     "minutes": 0.02585,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "himalayas",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 2890,
+     "siteBefore": 2272,
+     "siteAfter": 2273,
+     "minutes": 5.07555,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "jobicy",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 257,
+     "siteBefore": 49,
+     "siteAfter": 50,
+     "minutes": 0.10473333333333333,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "lever",
+     "due": 2741,
+     "read": 2741,
+     "failed": 1888,
+     "missed": 0,
+     "withJobs": 689,
+     "withJobsMissed": 0,
+     "found": 5451,
+     "siteBefore": 5199,
+     "siteAfter": 5199,
+     "minutes": 5.4744,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 1888,
+       "examples": [
+        "rylo",
+        "42dot",
+        "anagram"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "personio",
+     "due": 960,
+     "read": 960,
+     "failed": 9,
+     "missed": 0,
+     "withJobs": 612,
+     "withJobsMissed": 0,
+     "found": 1496,
+     "siteBefore": 1489,
+     "siteAfter": 1488,
+     "minutes": 0.5329833333333334,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 9,
+       "examples": [
+        "smileeyes",
+        "bbdo",
+        "orendtstudios"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "pinpoint",
+     "due": 61,
+     "read": 61,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 48,
+     "withJobsMissed": 0,
+     "found": 255,
+     "siteBefore": 244,
+     "siteAfter": 245,
+     "minutes": 0.30928333333333335,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "platsbanken",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 1004,
+     "siteBefore": 864,
+     "siteAfter": 866,
+     "minutes": 1.2757666666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "pythonorg",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 14,
+     "siteBefore": 12,
+     "siteAfter": 12,
+     "minutes": 0.0104,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "recruitee",
+     "due": 711,
+     "read": 711,
+     "failed": 37,
+     "missed": 0,
+     "withJobs": 443,
+     "withJobsMissed": 0,
+     "found": 1807,
+     "siteBefore": 1643,
+     "siteAfter": 1643,
+     "minutes": 4.53125,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 36,
+       "examples": [
+        "vanderbelsloopwerkenbv",
+        "vpteam",
+        "healthyworkers"
+       ]
+      },
+      {
+       "error": "The site refused us (HTTP 403)",
+       "count": 1,
+       "examples": [
+        "careers-analytics"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "rippling",
+     "due": 554,
+     "read": 554,
+     "failed": 1,
+     "missed": 0,
+     "withJobs": 383,
+     "withJobsMissed": 0,
+     "found": 1257,
+     "siteBefore": 1234,
+     "siteAfter": 1234,
+     "minutes": 0.2405,
+     "finished": true,
+     "texts": 23,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 1,
+       "examples": [
+        "montereyfinancial"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "smartrecruiters",
+     "due": 728,
+     "read": 728,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 589,
+     "withJobsMissed": 0,
+     "found": 13843,
+     "siteBefore": 11921,
+     "siteAfter": 11900,
+     "minutes": 3.5446166666666667,
+     "finished": true,
+     "texts": 1947,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "teamtailor",
+     "due": 726,
+     "read": 726,
+     "failed": 7,
+     "missed": 0,
+     "withJobs": 473,
+     "withJobsMissed": 0,
+     "found": 1681,
+     "siteBefore": 1628,
+     "siteAfter": 1632,
+     "minutes": 1.5607833333333334,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 7,
+       "examples": [
+        "rdisoftware-1636533556",
+        "sommerlandsjaelland-demo-demo-demo",
+        "stelltec"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "weworkremotely",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 281,
+     "siteBefore": 213,
+     "siteAfter": 215,
+     "minutes": 0.0237,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    },
+    {
+     "source": "workable",
+     "due": 3090,
+     "read": 460,
+     "failed": 41,
+     "missed": 2630,
+     "withJobs": 319,
+     "withJobsMissed": 0,
+     "found": 6251,
+     "siteBefore": 3800,
+     "siteAfter": 3966,
+     "minutes": 60.61675,
+     "finished": true,
+     "texts": 342,
+     "textsFailed": 17,
+     "errors": [
+      {
+       "error": "The site asked us to slow down (HTTP 429)",
+       "count": 39,
+       "examples": [
+        "interimage",
+        "solirius-consulting-1",
+        "hilobyaktiia"
+       ]
+      },
+      {
+       "error": "Page not found, usually a closed or moved board (HTTP 404)",
+       "count": 2,
+       "examples": [
+        "kgtalent",
+        "modash"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "workday",
+     "due": 15,
+     "read": 15,
+     "failed": 12,
+     "missed": 0,
+     "withJobs": 3,
+     "withJobsMissed": 0,
+     "found": 171,
+     "siteBefore": 161,
+     "siteAfter": 161,
+     "minutes": 21.746283333333334,
+     "finished": true,
+     "texts": 12,
+     "textsFailed": 0,
+     "errors": [
+      {
+       "error": "The site asked us to slow down (HTTP 429)",
+       "count": 12,
+       "examples": [
+        "nvidia|wd5|NVIDIAExternalCareerSite",
+        "micron|wd1|External",
+        "thales|wd3|Careers"
+       ]
+      }
+     ]
+    },
+    {
+     "source": "workingnomads",
+     "due": 1,
+     "read": 1,
+     "failed": 0,
+     "missed": 0,
+     "withJobs": 1,
+     "withJobsMissed": 0,
+     "found": 12,
+     "siteBefore": 11,
+     "siteAfter": 11,
+     "minutes": 0.014616666666666667,
+     "finished": true,
+     "texts": 0,
+     "textsFailed": 0,
+     "errors": []
+    }
+   ],
+   "reasons": [],
+   "notes": [
+    "Greenhouse: 4 of 2,360 job descriptions couldn't be opened, so those jobs show less detail.",
+    "Workable: 17 of 342 job descriptions couldn't be opened, so those jobs show less detail.",
+    "Workable ran out of time with 2,630 of 3,090 boards unread. They stay in line for later runs.",
+    "TokyoDev couldn't be refreshed, so the previous entries were kept. Cause: The site refused us (HTTP 403)"
+   ]
+  }
+ ]
+}
