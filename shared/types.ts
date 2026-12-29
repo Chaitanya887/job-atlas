@@ -63,6 +63,8 @@ export interface Job {
   lang?: Language;
   /** years of experience asked for; missing when the ad does not say */
   exp?: Experience;
+  /** work paid by the task, such as rating AI answers, rather than a job */
+  task?: true;
   /** what the ad itself said, kept so sponsor matching can be redone; not sent to the site */
   ad?: Visa;
   /** version of the ad-reading rules that read the ad; not sent to the site */

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { continentOf } from "../shared/countries.ts";
 import { boardKey, type Job } from "../shared/types.ts";
 import { ADAPTERS, FEEDS } from "./adapters/index.ts";
+import { isPaidTask } from "./classify/role.ts";
 import { csvObjects } from "./csv.ts";
 import { resolveCompanies } from "./identity.ts";
 import { publishHistory } from "./history.ts";
@@ -61,6 +62,7 @@ const who = resolveCompanies([
   ...curated.filter((c) => c.certain).map((c) => ({ name: c.name, jobs: 0, website: c.website })),
 ]);
 const jobs = now = mergeJobs(prev, results, today, who);
+for (const j of jobs) { if (isPaidTask(j.title, j.company)) j.task = true; else delete j.task; }
 checkDrop(prev.length, jobs.length, process.env.ALLOW_DROP === "1");
 
 // Boards that feed ads link to join the list and are read from the next run on.

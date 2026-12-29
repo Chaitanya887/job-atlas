@@ -10,6 +10,8 @@ Sales, design, product management, and mechanical, electrical or civil engineeri
 
 **"Technical Lead"** is also a title in road building, pharmacy and other trades. When nothing else in the title says which, the ad decides: it stays if it mentions programming, databases, cloud or similar.
 
+**Paid online tasks**, such as rating AI answers or joining a paid study, aren't jobs. They are recognised by company and title together, because some of these companies also have real jobs. The Jobs page hides them unless "Show paid online tasks" is on, and the dashboard leaves them out of "Who's hiring now".
+
 ## Location
 
 [location.ts](../scraper/classify/location.ts) matches countries and cities from [countries.ts](../shared/countries.ts). Places with shared names need care:

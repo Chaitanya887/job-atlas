@@ -73,3 +73,15 @@ export function leadsTech(title: string, text: string): boolean {
   if (OTHER_TRADE.test(t)) return signs > 1;
   return signs > 0 || !/\btechnical lead\b/.test(t) || IT_TITLE.test(t) || classifyTech(text).length > 0;
 }
+
+/** Work sold by the task: reviewing AI answers, or paid studies. Some of these companies also have real jobs, so both company and title count. */
+const TASK_TITLE = /\bai trainers?\b|\bai (model )?training (specialist|expert)\b|\bai evaluation expert\b|\bai task (creation|auditor)\b|\bai annotation specialist\b|\bpaid research\b|\bdata contributor\b|, (\w+ ){0,3}ai (\w+ )?expert\b|\bai language specialist\b/;
+const ONLY_TASKS = /^(prolific academic|mindrift|dataannotation|rise data labs|meridial|volga partners)\b/;
+const SOME_TASKS = /^(mercor|micro1|handshake|turing|rws|welo|welocalize|innodata|weekday ai|lifted|perle|anyone ai|telus digital|scale ai|outlier|invisible technologies)\b/;
+const TASK_WORDS = /\b(ai|llm|agent)( \w+){0,2} (evaluat\w+|data specialist|conversation specialist|red teamer)\b|\bai training\b|\bred team(er|ing| specialist)\b|\brepository validation\b|\b(swe|mle)[ -]bench\b|\bannotat(or|ion) (specialist|expert)\b|\bonline data analyst\b|\bup ?to \$\d+|\bflexible hours\b|\blean 4\b|\bkaggle\b|\(swe\)/;
+const TASK_EXPERTS = /^(mercor|micro1|handshake)\b/;
+export function isPaidTask(title: string, company: string): boolean {
+  const t = fold(title), c = fold(company);
+  if (ONLY_TASKS.test(c) || TASK_TITLE.test(t)) return true;
+  return SOME_TASKS.test(c) && (TASK_WORDS.test(t) || (TASK_EXPERTS.test(c) && /\b(expert|specialist|evaluator|phd)\b/.test(t)));
+}

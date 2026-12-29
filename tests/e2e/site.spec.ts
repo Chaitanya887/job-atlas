@@ -124,6 +124,17 @@ test("downloads US jobs only when asked, and remembers the choice", async ({ pag
   await expect.poll(() => count(page, "jobs")).toBe(before);
 });
 
+test("hides paid online tasks until asked, and says what they are", async ({ page }) => {
+  await page.goto("./#/jobs?group=off");
+  const before = await count(page, "jobs");
+  await flip(page, /Show paid online tasks/);
+  await expect(page).toHaveURL(/tasks=1/);
+  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(before);
+  await page.goto("./#/jobs?group=off&tasks=1&q=AI%20Trainer%20Freelance");
+  await page.getByRole("button", { name: /AI Trainer/ }).first().click();
+  await expect(page.getByText(/looks like a paid online task/)).toBeVisible();
+});
+
 test("shows remote jobs open to India, and the unclear ones only when asked", async ({ page }) => {
   await page.goto("./#/jobs");
   await page.getByRole("button", { name: /^Remote from India/ }).click();

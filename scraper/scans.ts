@@ -25,6 +25,7 @@ export function countJobs(prev: Job[], now: Job[], who: (name: string) => { id: 
   const fresh = now.filter((j) => !had.has(j.id));
   tally(now, 0); tally(fresh, 1); tally(prev.filter((j) => !has.has(j.id)), 2);
   for (const j of fresh) {
+    if (j.task) continue; // paid online tasks aren't hiring
     const { id, name } = who(j.company), h = (hiring[id] ??= { name, jobs: {} }), k = combo(j.places.map((x) => x.cc));
     h.jobs[k] = (h.jobs[k] ?? 0) + 1;
   }

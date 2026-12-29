@@ -17,6 +17,10 @@ const all = (c = counted) => Object.fromEntries(Object.entries(c.places).map(([k
 const pick = (...cc: string[]) => new Set(cc);
 
 describe("counting", () => {
+  it("leaves paid online tasks out of who is hiring, but not out of the totals", () => {
+    const c = countJobs(prev, [...now, job("6", ["JP"], { company: "Tasks", task: true })], who);
+    expect(Object.keys(c.hiring)).not.toContain("tasks"); expect(c.places.JP!.all[0]).toBe(1);
+  });
   it("counts a job in several chosen countries once", () => {
     expect(total(all(), pick())).toEqual([4, 2, 1]);
     expect(total(all(), pick("DE", "US", "JP"))).toEqual([3, 1, 1]);

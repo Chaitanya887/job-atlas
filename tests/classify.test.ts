@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyLocations } from "../scraper/classify/location.ts";
-import { classifyRole, classifySeniority, isLooseLead, leadsTech } from "../scraper/classify/role.ts";
+import { classifyRole, classifySeniority, isLooseLead, isPaidTask, leadsTech } from "../scraper/classify/role.ts";
 import { htmlToText, looseName, normName } from "../scraper/classify/text.ts";
 import { findWebsite, nameFromText } from "../scraper/classify/company.ts";
 import { classifyVisa } from "../scraper/classify/visa.ts";
@@ -72,6 +72,14 @@ describe("role", () => {
     expect([leadsTech("Technical Lead", road), leadsTech("Blast Technical Lead", road), leadsTech("Technical Lead, Cleanroom Certification", road + " Knowledge of SQL is a plus.")]).toEqual([false, false, false]);
     expect([leadsTech("Technical Lead", it), leadsTech("Salesforce Technical Lead", road), leadsTech("Tech Lead", road), leadsTech("Technical Lead", "")]).toEqual([true, true, true, true]);
   });
+  it.each([
+    ["AI Training - Open Source CAD Research", "Prolific Academic Ltd"], ["AI Evaluation Expert: Strategy & Management Consulting", "Mindrift"], ["DevOps Lead - AI Trainer - Freelance - 8-20hrs/week - Remote", "10x Team"], ["Software Engineer, Physics (AI Task Creation)", "G2i Inc."],
+    ["Backend Developer - Fully Remote | Upto $85/hr", "Mercor"], ["AI Data Specialist - Korean", "RWS"], ["Ophthalmologist, AI Expert", "Weekday AI"], ["Hindi AI Evaluation Specialist (Singaporean Dialect)", "Handshake"], ["Competitive Data Scientist (Kaggle)", "micro1"],
+  ])("%s at %s is a paid task", (t, c) => expect(isPaidTask(t, c)).toBe(true));
+  it.each([
+    ["Senior Data Scientist", "Prolific"], ["Software Engineer, Agents", "Mercor"], ["Senior Full-Stack Software Engineer (Defense), GPS", "Scale AI"], ["Forward Deployed Engineer", "micro1"], ["Machine Learning Engineer", "Handshake"], ["AI Evaluation Specialist", "Syllo"], ["AI Evaluation Engineer", "Foodics"],
+    ["Researcher, AI Evaluations", "Figma"], ["AI Data Specialist", "dell"], ["Software Engineer, AI Training and Infrastructure", "Skild AI"], ["Senior Cloud Engineer", "Weekday AI"], ["Platform Engineering Expert – SAP AI Foundation / AI Evaluation Services (Architect)", "SAP"],
+  ])("%s at %s is a job", (t, c) => expect(isPaidTask(t, c)).toBe(false));
   it("reads seniority", () => {
     expect(["Senior Engineer", "Junior Dev", "Staff Engineer", "Software Intern", "Engineer"].map(classifySeniority)).toEqual(["senior", "junior", "lead", "intern", "mid"]);
   });

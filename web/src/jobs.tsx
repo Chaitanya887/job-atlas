@@ -53,12 +53,12 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
   const ownList = view === "saved" || view === "applied" || view === "hidden";
   const english = params.get("lang") !== "any", fresh = params.get("old") !== "1";
   const grouped = params.get("group") !== "off" && !ownList;
-  const india = view === "india", unstated = params.get("unstated") === "1";
+  const india = view === "india", unstated = params.get("unstated") === "1", tasks = params.get("tasks") === "1";
   const exp = yearsIn(params.get("exp"));
   const setUS = (on: boolean) => { keepUS(on); const n = new URLSearchParams(current.current), cc = list(n, "country").filter((c) => c !== "US"); on ? n.set("us", "1") : n.delete("us"); if (!on) cc.length ? n.set("country", cc.join(",")) : n.delete("country"); setParams("jobs", n); };
-  const filterKey = [exp, unstated, data.us, query, ...Object.values(sel).map(String), days, remote, view, english, fresh].join("|");
+  const filterKey = [exp, unstated, tasks, data.us, query, ...Object.values(sel).map(String), days, remote, view, english, fresh].join("|");
 
-  const { rows, counts, other, old, senior, unsure } = useMemo(() => {
+  const { rows, counts, other, old, senior, unsure, paid } = useMemo(() => {
     let base = jobs;
     if (query) {
       if (index) { const hit = new Set(index.search(query).map((r) => r.id)); base = jobs.filter((j) => hit.has(j.id)); }
@@ -67,7 +67,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
     base = base.filter((j) =>
       (view === "hidden" ? marks.hidden.has(j.id) : !marks.hidden.has(j.id)) && (view !== "saved" || marks.saved.has(j.id)) && (view !== "applied" || marks.applied.has(j.id)) && (view !== "new" || isNew(j)) &&
       (!remote || j.remote) && (!india || fromIndia(j) || j.rem?.s === "unstated") && (!days || daysAgo(dateOf(j)) <= Number(days)));
-    let other = 0, old = 0, senior = 0, unsure = 0;
+    let other = 0, old = 0, senior = 0, unsure = 0, paid = 0;
     const tooSenior = (j: Job) => exp !== null && !!j.exp && j.exp.min > exp;
     const keys = Object.keys(values) as Key[];
     const sets = Object.fromEntries(keys.map((k) => [k, new Set(sel[k])])) as Record<Key, Set<string>>;
@@ -76,13 +76,13 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
     for (const j of base) {
       const vals = keys.map((k) => values[k](j));
       const miss = keys.filter((k, i) => sets[k].size && !vals[i]!.some((v) => sets[k].has(v)));
-      if (!miss.length) { if (needsLanguage(j)) other++; if (isOld(j)) old++; if (tooSenior(j)) senior++; if (india && !fromIndia(j)) unsure++; }
-      if (!ownList && ((english && needsLanguage(j)) || (fresh && isOld(j)) || tooSenior(j) || (india && !unstated && !fromIndia(j)))) continue;
+      if (!miss.length) { if (needsLanguage(j)) other++; if (isOld(j)) old++; if (tooSenior(j)) senior++; if (india && !fromIndia(j)) unsure++; if (j.task) paid++; }
+      if (!ownList && ((english && needsLanguage(j)) || (fresh && isOld(j)) || tooSenior(j) || (india && !unstated && !fromIndia(j)) || (!tasks && j.task))) continue;
       if (!miss.length) rows.push(j);
       // Each filter's counts ignore that filter itself, so you can see what adding an option would give.
       keys.forEach((k, i) => { if (!miss.length || (miss.length === 1 && miss[0] === k)) for (const v of k === "country" ? withContinents(vals[i]!) : vals[i]!) counts[k][v] = (counts[k][v] ?? 0) + 1; });
     }
-    return { rows, counts, other, old, senior, unsure };
+    return { rows, counts, other, old, senior, unsure, paid };
   }, [jobs, index, filterKey, marks]);
 
   const usPending = data.us === "on" ? 0 : data.meta?.byCountry.US?.jobs ?? 0;
@@ -103,6 +103,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
         {ownList ? <p className="py-2 text-xs text-muted">Your own lists show every job you put in them, whatever its language, age or experience.</p> : <>
         <Toggle label="English is enough" checked={english} onChange={(v) => put("lang", v ? null : "any")} help={english ? `Hiding ${fmt(other)} that need another language` : `Showing ${fmt(other)} that need another language`} />
         <Toggle label="Hide old ads" checked={fresh} onChange={(v) => put("old", v ? null : "1")} help={`${fresh ? "Hiding" : "Showing"} ${fmt(old)} posted over ${OLD_DAYS} days ago`} />
+        <Toggle label="Show paid online tasks" checked={tasks} onChange={(v) => put("tasks", v ? "1" : null)} help={`${tasks ? "Showing" : "Hiding"} ${fmt(paid)}, such as rating AI answers. They pay by the task and aren't jobs.`} />
         <Toggle label="One row per company" checked={params.get("group") !== "off"} onChange={(v) => put("group", v ? null : "off")} help="Shows the top job, with a button for the rest" /></>}
         <Toggle label="Include US jobs" checked={data.us !== "off"} onChange={setUS} help={data.us === "loading" ? "Loading US jobs…" : data.us === "failed" ? "Couldn't load US jobs. Use \"Try again\" above." : `${fmt(data.meta?.files["united-states"] ? data.meta.byCountry.US?.jobs ?? 0 : 0)} jobs. US work visas depend on a yearly lottery.`} />
       </section>
@@ -140,7 +141,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
   const whole = !data.missing.length && (data.us === "on" || data.us === "off");
   const lostJob = whole && !!jobId && !job;
   const lost = useMemo(() => { if (!whole || !ownList) return 0; const ids = new Set(jobs.map((j) => j.id)); return [...marks[view as "saved"]].filter((id) => !ids.has(id)).length; }, [whole, ownList, view, jobs, marks]);
-  const [newCount, indiaCount] = useMemo(() => { const js = jobs.filter((j) => !(english && needsLanguage(j)) && !(fresh && isOld(j)) && !marks.hidden.has(j.id)); return [js.filter(isNew).length, js.filter(fromIndia).length]; }, [jobs, english, fresh, marks]);
+  const [newCount, indiaCount] = useMemo(() => { const js = jobs.filter((j) => !(english && needsLanguage(j)) && !(fresh && isOld(j)) && (tasks || !j.task) && !marks.hidden.has(j.id)); return [js.filter(isNew).length, js.filter(fromIndia).length]; }, [jobs, english, fresh, tasks, marks]);
   const views = [["", "All"], ...(indiaCount ? [["india", `Remote from India (${fmt(indiaCount)})`]] : []), ...(newCount ? [["new", `New since last visit (${fmt(newCount)})`]] : []), ["saved", `Saved (${marks.saved.size})`], ["applied", `Applied (${marks.applied.size})`], ...(marks.hidden.size ? [["hidden", `Hidden (${marks.hidden.size})`]] : [])] as [string, string][];
 
   return (
@@ -191,6 +192,7 @@ function Detail({ job: j, company, marks, onClose }: { job: Job; company?: Compa
         <h2 className="text-xl leading-snug font-semibold text-balance">{j.title}</h2>
         <p className="mt-1.5 text-muted">{ROLE[j.role]} · {LEVEL[j.seniority]} · posted {ago(dateOf(j)).toLowerCase()}{j.remote && " · remote"}</p>
         {isOld(j) && <p className="mt-2 text-maybe">Posted over {OLD_DAYS} days ago. Some companies leave ads up permanently, so check that it's still open before spending time on it.</p>}
+        {j.task && <p className="mt-2 text-maybe">This looks like a paid online task, such as rating AI answers, rather than a job. Tasks like this don't lead to a work visa.</p>}
         {j.stale && <p className="mt-2 text-maybe">This company's job board didn't load on the last check, so the job may have closed.</p>}
       </div>
       <div className="flex flex-wrap gap-2">
