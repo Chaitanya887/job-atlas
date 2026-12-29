@@ -75,7 +75,7 @@ describe("files", () => {
   afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
   it("outlive the 14-day logs", () => {
     const logs = join(dir, "logs"), out = join(dir, "history");
-    for (let d = 1; d <= 20; d++) { save(logs, run({ id: `${d}-1`, at: `2026-12-${String(d).padStart(2, "0")}T01:20:00.000Z` })); update(logs, out); }
+    for (let d = 1; d <= 20; d++) { save(logs, run({ id: `${d}-1`, at: `2026-12-${String(d).padStart(2, "0")}T01:20:00.000Z` })); update(logs, out, join(dir, "scans")); }
     expect(new Set(csvObjects(readFileSync(join(out, "scans.csv"), "utf8")).map((r) => r.run)).size).toBe(20);
     expect(readFileSync(join(out, "README.md"), "utf8")).toContain("2026-12-01 01:20");
   });

@@ -1,7 +1,7 @@
 /**
  * The permanent record of every scan, kept on the main branch: history/scans.csv holds the numbers, history/README.md shows them.
- * It copies from the daily logs, so a scan that couldn't be saved here is added by the next one. Plain Node, no packages.
- * node --experimental-strip-types scraper/history.ts <logs folder> <history folder>
+ * history/details has one file per scan with everything the dashboard shows. It copies from the daily logs, so a scan that couldn't be saved here is added by the next one. Plain Node, no packages.
+ * node --experimental-strip-types scraper/history.ts <logs folder> <history folder> <folder with the recent scans' counts>
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +10,7 @@ import { CONTINENTS } from "../shared/countries.ts";
 import { sourceName } from "../shared/sources.ts";
 import { csvObjects } from "./csv.ts";
 import { cell, clean, history, table, type RunLog, type SourceLog } from "./log.ts";
+import { gather, publishScans, saveDetails, type Headline } from "./scans.ts";
 
 const HEAD = ["date", "time_utc", "run", "result", "scope", "name", "added", "removed", "total", "problem"] as const;
 /** One line of scans.csv. `scope` is all, continent or site. An empty number means it wasn't recorded. */
@@ -72,14 +73,24 @@ export function page(rows: Row[]): string {
   ].join("\n\n") + "\n";
 }
 
-export function update(logs: string, dir: string) {
-  const file = join(dir, "scans.csv"), old = existsSync(file) ? (csvObjects(readFileSync(file, "utf8")) as Row[]) : [];
-  const rows = combine(old, history(logs));
+const saved = (dir: string) => { const file = join(dir, "scans.csv"); return existsSync(file) ? (csvObjects(readFileSync(file, "utf8")) as Row[]) : []; };
+
+export function update(logs: string, dir: string, counts: string) {
+  const file = join(dir, "scans.csv"), old = saved(dir), runs = history(logs);
+  const rows = combine(old, runs);
   if (rows.length < old.length * 0.9) throw new Error("the new history would be much shorter than the old one, so nothing was written");
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, toCsv(rows));
   writeFileSync(join(dir, "README.md"), page(rows));
-  console.log(`history: ${new Set(rows.map((r) => r.run)).size} scans, ${rows.length} lines`);
+  const written = saveDetails(join(dir, "details"), gather(join(dir, "details"), runs, counts));
+  console.log(`history: ${new Set(rows.map((r) => r.run)).size} scans, ${rows.length} lines, ${written} detail files written`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) update(process.argv[2] ?? "state/logs", process.argv[3] ?? "history");
+/** The dashboard's data: the saved history with the newest logs on top, so a scan shows up at once. */
+export function publishHistory(logs: string, dir: string, counts: string, out: string) {
+  const runs = history(logs), num = (s: string) => (s === "" ? undefined : Number(s));
+  const older = combine(saved(dir), runs).filter((r) => r.scope === "all").map((r): Headline => ({ id: r.run, at: `${r.date}T${r.time_utc}:00.000Z`, published: r.result === "OK" || r.result === "Needs a look", jobsAfter: Number(r.total), added: num(r.added), removed: num(r.removed) }));
+  return publishScans(out, gather(join(dir, "details"), runs, counts), older);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) update(process.argv[2] ?? "state/logs", process.argv[3] ?? "history", process.argv[4] ?? "state/scans");

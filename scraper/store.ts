@@ -66,6 +66,8 @@ export const store = {
   meta: () => read<Meta | undefined>(join(DIR, "meta.json"), undefined),
   saveMeta: (v: Meta) => write(join(DIR, "meta.json"), v),
   logs: join(DIR, "logs"),
+  /** job counts of recent scans, until they are in the history on main */
+  scans: join(DIR, "scans"),
   /** Passed from prepare.ts to merge.ts, which removes it once it is in the log. */
   prepareReport: () => read<PrepareReport | undefined>(join(DIR, "prepare-report.json"), undefined),
   savePrepareReport: (v: PrepareReport) => write(join(DIR, "prepare-report.json"), v),

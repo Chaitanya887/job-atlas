@@ -1,0 +1,92 @@
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { publishHistory, update } from "../scraper/history.ts";
+import { recordFailure, save, type RunLog } from "../scraper/log.ts";
+import { check, countJobs, countPages, fileName, saveCounts } from "../scraper/scans.ts";
+import { companiesIn, hiringIn, split, total, type ScanCounts, type ScanIndex } from "../shared/scans.ts";
+import type { Board, Job } from "../shared/types.ts";
+
+const job = (id: string, ccs: string[], over: Partial<Job> = {}): Job => ({ id, title: "Developer", board: "lever:x", company: "Acme", places: ccs.map((cc) => ({ cc, name: "" })), role: "backend", seniority: "mid", remote: false, firstSeen: "", lastSeen: "", url: "", visa: { s: "unknown" }, lang: { s: "english" }, tech: [], read: true, ...over });
+const who = (name: string) => ({ id: name.toLowerCase(), name });
+const prev = [job("1", ["DE"]), job("2", ["DE", "US"]), job("3", ["US"], { company: "Gone" })];
+const now = [...prev.slice(0, 2), job("4", ["DE", "US", "JP"], { company: "Constructor", role: "ml" }), job("5", ["RM"], { remote: true, rem: { s: "india" } })];
+const counted: ScanCounts = { ...countJobs(prev, now, who), checks: [] };
+const all = (c = counted) => Object.fromEntries(Object.entries(c.places).map(([k, p]) => [k, p.all]));
+const pick = (...cc: string[]) => new Set(cc);
+
+describe("counting", () => {
+  it("counts a job in several chosen countries once", () => {
+    expect(total(all(), pick())).toEqual([4, 2, 1]);
+    expect(total(all(), pick("DE", "US", "JP"))).toEqual([3, 1, 1]);
+    expect(total(all(), pick("US"))).toEqual([2, 1, 1]);
+    expect(total(all(), pick("FR"))).toEqual([0, 0, 0]);
+  });
+  it("splits by role and by who may apply, for the chosen countries", () => {
+    expect(split(counted.places, "role", pick("JP"))).toEqual({ ml: [1, 1, 0] });
+    expect(split(counted.places, "remote", pick())).toEqual({ india: [1, 1, 0] });
+  });
+  it("counts companies once, also ones named like a built-in word", () => {
+    expect(companiesIn(counted, pick())).toBe(2);
+    expect(companiesIn(counted, pick("JP"))).toBe(1);
+    expect(hiringIn(counted, pick("JP"))).toEqual([{ id: "constructor", name: "Constructor", jobs: 1 }]);
+    expect(companiesIn(JSON.parse(JSON.stringify(counted)), pick("DE"))).toBe(2);
+  });
+  it("sorts pages into with jobs, quiet, not loading and never read", () => {
+    const b = (over: Partial<Board>): Board => ({ ats: "lever", slug: "x", name: "", url: "", ...over });
+    expect(countPages([b({ relevant: true, lastOk: "x" }), b({ relevant: true, lastOk: "x", fails: 1 }), b({ lastOk: "x" }), b({ fails: 3 }), b({ fails: 1 }), b({})])).toEqual({ lever: [2, 1, 1, 2] });
+  });
+  it("notices numbers that don't add up", () => {
+    const log = { jobsBefore: 3, jobsAfter: 4, countries: { DE: 3, US: 2, JP: 1, RM: 1 }, sources: [{ source: "lever", siteAfter: 4 }] } as unknown as RunLog;
+    expect(check(counted, log)).toEqual([]);
+    expect(check(counted, { ...log, jobsBefore: 9 })).toHaveLength(1);
+    expect(check({ ...counted, changes: false }, { ...log, jobsBefore: 9 })).toEqual([]);
+    expect(check(counted, { ...log, countries: { DE: 1 }, sources: [{ source: "lever", siteAfter: 1 }] } as unknown as RunLog)).toHaveLength(2);
+  });
+});
+
+describe("files", () => {
+  let dir = "", logs = "", hist = "", counts = "", out = "";
+  const run = (day: number, over: Partial<RunLog> = {}): RunLog => ({ id: `${day}-1`, at: `2026-12-${String(day).padStart(2, "0")}T01:34:00.000Z`, full: false, published: true, jobsBefore: 3, jobsAfter: 4, added: 2, removed: 1, continents: { Europe: 3 }, companies: 2, countriesBefore: {}, countries: { DE: 3 }, sources: [], missing: [], boardsAdded: 0, reasons: [], notes: [], ...over });
+  const scan = (r: RunLog) => { save(logs, r); saveCounts(counts, r, { ...counted, pages: {}, checks: [] }); };
+  const index = () => JSON.parse(readFileSync(join(out, "index.json"), "utf8")) as ScanIndex;
+  const publish = () => publishHistory(logs, hist, counts, out);
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "ja-scans-")); [logs, hist, counts, out] = ["logs", "history", "scans", "out"].map((d) => join(dir, d)) as [string, string, string, string]; vi.stubEnv("GITHUB_STEP_SUMMARY", ""); vi.spyOn(console, "warn").mockImplementation(() => {}); vi.spyOn(console, "log").mockImplementation(() => {}); });
+  afterEach(() => { rmSync(dir, { recursive: true, force: true }); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+  it("keep every scan, long after its log is gone, and never touch a finished one", () => {
+    const first = join(hist, "details", fileName(run(1))); let written = 0;
+    for (let d = 1; d <= 20; d++) { scan(run(d)); update(logs, hist, counts); if (d === 1) written = statSync(first).mtimeMs; }
+    expect(readdirSync(join(hist, "details"))).toHaveLength(20);
+    expect(readdirSync(counts)).toHaveLength(14);
+    expect(statSync(first).mtimeMs).toBe(written);
+    expect(publish()).toBe(20);
+    expect(index().scans[0]).toMatchObject({ id: "1-1", added: 2, places: { DE: [1] }, file: "2026-12-01_1-1.json" });
+  });
+  it("catch up after a day when the history couldn't be saved", () => {
+    scan(run(1)); scan(run(2)); update(logs, hist, counts);
+    expect(JSON.parse(readFileSync(join(hist, "details", fileName(run(1))), "utf8")).counts.places.DE.all).toEqual([1]);
+  });
+  it("show a new scan on the site before it is in the history", () => {
+    scan(run(1)); update(logs, hist, counts); scan(run(2)); publish();
+    expect(index().scans.map((s) => s.id)).toEqual(["1-1", "2-1"]);
+    expect((JSON.parse(readFileSync(join(out, "2026-12-02_2-1.json"), "utf8")) as ScanCounts).changes).toBe(true);
+  });
+  it("show a scan that failed, with the reason and without job counts", () => {
+    scan(run(1)); recordFailure(logs, { id: "2-1" }, "this step failed: prepare", false); update(logs, hist, counts); publish();
+    const last = index().scans.at(-1)!;
+    expect(last).toMatchObject({ published: false, reasons: [{ key: "stopped" }] }); expect(last.file).toBeUndefined();
+  });
+  it("keep the counts of a scan whose website step failed later", () => {
+    scan(run(1)); update(logs, hist, counts); rmSync(counts, { recursive: true }); recordFailure(logs, { id: "1-1" }, "this step failed: pages", true); update(logs, hist, counts); publish();
+    expect(index().scans[0]).toMatchObject({ published: false, saved: true, file: "2026-12-01_1-1.json" });
+  });
+  it("lose one scan's details when its file is damaged or from a newer version, not the rest", () => {
+    scan(run(1)); scan(run(2)); scan(run(3)); update(logs, hist, counts); rmSync(logs, { recursive: true });
+    writeFileSync(join(hist, "details", fileName(run(2))), '{"v":1,"fac'); writeFileSync(join(hist, "details", fileName(run(3))), '{"v":99}');
+    publish();
+    expect(index().scans.map((s) => [s.id, s.jobsAfter, !!s.file])).toEqual([["1-1", 4, true], ["2-1", 4, false], ["3-1", 4, false]]);
+  });
+  it("work with no history at all", () => { mkdirSync(logs); expect(publish()).toBe(0); expect(index().scans).toEqual([]); });
+});

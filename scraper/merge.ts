@@ -5,7 +5,9 @@ import { boardKey, type Job } from "../shared/types.ts";
 import { ADAPTERS, FEEDS } from "./adapters/index.ts";
 import { csvObjects } from "./csv.ts";
 import { resolveCompanies } from "./identity.ts";
+import { publishHistory } from "./history.ts";
 import { clean, groupErrors, record, runInfo } from "./log.ts";
+import { check, countJobs, countPages, saveCounts } from "./scans.ts";
 import { store, type Shard } from "./store.ts";
 import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, quietCompanies, SponsorIndex, unreadCompanies, updateBoards } from "./pipeline.ts";
 import { publish } from "./publish.ts";
@@ -26,7 +28,7 @@ function log(stopped?: string) {
   const was = tally(prev, (j) => [source(j.board)]), is = tally(now, (j) => [source(j.board)]), countries = (jobs: Job[]) => tally(jobs, (j) => j.places.map((p) => p.cc));
   const had = new Set(prev.map((j) => j.id)), has = new Set(now.map((j) => j.id)), fresh = now.filter((j) => !had.has(j.id)), gone = prev.filter((j) => !has.has(j.id));
   const added = tally(fresh, (j) => [source(j.board)]), removed = tally(gone, (j) => [source(j.board)]);
-  record(store.logs, {
+  const run = record(store.logs, {
     at: new Date().toISOString(), ...runInfo(), full: shards.some((s) => s.stats?.full), published: !stopped, ...(stopped && { stopped }),
     jobsBefore: prev.length, jobsAfter: now.length, added: fresh.length, removed: gone.length, continents: tally(now, (j) => j.places.map((p) => continentOf(p.cc) ?? "Remote")), companies: companyCount, countriesBefore: countries(prev), countries: countries(now), boardsAdded: addedBoards, prepare, damaged,
     // A run by hand may cover a few sources on purpose; the daily scan and scan-all.sh set EXPECT_ALL.
@@ -38,7 +40,16 @@ function log(stopped?: string) {
         siteBefore: was[ats] ?? 0, siteAfter: is[ats] ?? 0, added: added[ats] ?? 0, removed: removed[ats] ?? 0, minutes: sum((x) => x.minutes), finished: parts.every((p) => p.stats?.finished ?? true), texts: sum((x) => x.texts), textsFailed: sum((x) => x.textsFailed), ...(crash && { crash }), errors: groupErrors(bad) };
     }),
   });
+  // The dashboard is an extra. Whatever goes wrong with it, the jobs still go out.
+  if (!stopped) extra("count this scan for the dashboard", () => {
+    const counts = countJobs(prev, now, who), checks = check(counts, run);
+    if (checks.length) console.log(`::warning::The scan's numbers don't add up. ${checks.join(" ")}`);
+    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), checks });
+  });
   store.clearPrepareReport();
+}
+function extra(what: string, f: () => void) {
+  try { f(); } catch (e) { console.log(`::warning::Couldn't ${what}: ${clean(e, 250)}`); }
 }
 process.on("uncaughtExceptionMonitor", (e) => log(clean(String(e).replace(/^Error: (refusing to publish: )?/, "").replace(/ Set ALLOW_DROP.*/, " If that is real, run the scan again with \"Publish even if the job count falls sharply\"."), 250)));
 const curated = store.curated();
@@ -82,3 +93,4 @@ console.log(`published ${meta.jobs} jobs, ${meta.companies} companies from ${met
 for (const [cc, v] of Object.entries(meta.byCountry).sort((a, b) => b[1].jobs - a[1].jobs)) console.log(`  ${cc} jobs=${v.jobs} companies=${v.companies} visa=${v.visa}`);
 
 log();
+extra("write the dashboard's data", () => console.log(`dashboard: ${publishHistory(store.logs, process.env.HISTORY_DIR ?? "history", store.scans, `${process.env.PUBLIC_DIR ?? "web/public/data"}/scans`)} scans`));
