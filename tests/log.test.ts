@@ -109,6 +109,7 @@ describe("text in public logs", () => {
   });
   it("puts errors into words", () => {
     expect(plain("Error: HTTP 404 https://x.co")).toMatch(/closed or moved/);
+    expect(plain("Error: redirected to a web page: acme.bamboohr.com/login.php")).toBe("The account is closed or its page is private");
     expect(plain("TimeoutError: The operation was aborted due to timeout")).toMatch(/too long/);
     expect(plain("TypeError: fetch failed ECONNREFUSED")).toBe("Couldn't connect to the site (ECONNREFUSED)");
   });

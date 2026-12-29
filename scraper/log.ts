@@ -60,6 +60,7 @@ export function plain(error: string): string {
   if (/timeout|aborted/i.test(error)) return "The site took too long to answer";
   if (/ENOTFOUND|EAI_AGAIN/.test(error)) return "The web address no longer exists or couldn't be looked up";
   if (/fetch failed|ECONN|socket|certificate|CERT_/i.test(error)) return `Couldn't connect to the site${/\b(E[A-Z]{4,}|[A-Z_]*CERT[A-Z_]*)\b/.test(error) ? ` (${/\b(E[A-Z]{4,}|[A-Z_]*CERT[A-Z_]*)\b/.exec(error)![1]})` : ""}`;
+  if (/redirected to a web page/.test(error)) return "The account is closed or its page is private";
   if (/unexpected response|SyntaxError|not valid JSON|ZodError/i.test(error)) return `The answer had a new format, so our reader may need an update (${clean(error.replace(/^Error: /, ""), 70)})`;
   return clean(error, 110);
 }

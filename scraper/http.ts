@@ -40,7 +40,12 @@ async function request<T>(url: string, init: Init, tries: number, read: (r: Resp
 }
 export const getText = (url: string, init: Init = {}, tries = 3) => request(url, init, tries, (r) => r.text());
 export const getBytes = (url: string, init: Init = {}, tries = 3) => request(url, init, tries, async (r) => new Uint8Array(await r.arrayBuffer()));
-export const getJson = async (url: string, init?: Init, tries?: number): Promise<any> => JSON.parse(await getText(url, init, tries));
+/** Closed accounts answer with "OK" and send us on to a login or home page, so a web page after a redirect is no answer. */
+export const getJson = async (url: string, init: Init = {}, tries = 3): Promise<any> => {
+  const { text, page } = await request(url, init, tries, async (r) => ({ text: await r.text(), page: r.redirected && /html/.test(r.headers.get("content-type") ?? "") ? new URL(r.url) : undefined }));
+  if (page) throw new Error(`redirected to a web page: ${page.hostname}${page.pathname}`);
+  return JSON.parse(text);
+};
 
 /** Runs at most n at a time. */
 export async function pool<T>(items: T[], n: number, fn: (x: T, i: number) => Promise<void>): Promise<void> {

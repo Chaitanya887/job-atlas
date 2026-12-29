@@ -58,19 +58,19 @@ export const nextScan = (now = Date.now()) => { const d = new Date(now); d.setUT
 
 export type Cause = "gone" | "slow" | "refused" | "fault" | "format" | "timeout" | "connect" | "other";
 export const CAUSE: Record<Cause, { label: string; help: string }> = {
-  gone: { label: "Page is gone", help: "The company closed its page or moved. After three failures in a row it is tried only about once a month." },
+  gone: { label: "Page is gone", help: "The company closed its page, made it private or moved. After three failures in a row it is tried only about once a month." },
   slow: { label: "Asked us to slow down", help: "The site limits how fast we may read. These pages are tried again in later scans." },
   refused: { label: "Refused us", help: "The site doesn't allow automated visits. There is nothing to fix on our side." },
   fault: { label: "Fault at the site", help: "The site itself had a problem. It normally clears by the next scan." },
-  format: { label: "Answer not understood", help: "The page is private, or the site changed. If a whole site shows this, its reader needs an update." },
+  format: { label: "Answer not understood", help: "The site sent something other than a job list. If a whole site shows this, its reader needs an update." },
   timeout: { label: "Too slow to answer", help: "It normally clears by the next scan." },
   connect: { label: "Couldn't connect", help: "It normally clears by the next scan." },
   other: { label: "Something else", help: "Open the site's row for the exact message." },
 };
 export function causeOf(error: string): Cause {
   const http = Number(/HTTP (\d{3})/.exec(error)?.[1]);
-  return http === 404 || http === 410 ? "gone" : http === 429 ? "slow" : http === 401 || http === 403 ? "refused" : http >= 500 ? "fault"
-    : /new format|private/i.test(error) ? "format" : /too long/i.test(error) ? "timeout" : /connect/i.test(error) ? "connect" : "other";
+  return http === 404 || http === 410 || /account is closed/i.test(error) ? "gone" : http === 429 ? "slow" : http === 401 || http === 403 ? "refused" : http >= 500 ? "fault"
+    : /new format/i.test(error) ? "format" : /too long/i.test(error) ? "timeout" : /connect/i.test(error) ? "connect" : "other";
 }
 export function causes(s: ScanEntry): Partial<Record<Cause, number>> {
   const out: Partial<Record<Cause, number>> = {};

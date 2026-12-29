@@ -44,7 +44,7 @@ describe("how a scan went", () => {
   });
   it("shows the worst scan of a day", () => { expect(dayState([scan(1), scan(1, { sources: [src({ missed: 1 })] })], "lever")).toBe("part"); expect(dayState([], "lever")).toBe("none"); });
   it("groups causes", () => {
-    expect(["HTTP 404", "HTTP 429", "HTTP 403", "HTTP 503", "The answer had a new format", "The site took too long to answer", "Couldn't connect to the site", "odd"].map(causeOf)).toEqual(["gone", "slow", "refused", "fault", "format", "timeout", "connect", "other"]);
+    expect(["The account is closed or its page is private", "HTTP 404", "HTTP 429", "HTTP 403", "HTTP 503", "The answer had a new format", "The site took too long to answer", "Couldn't connect to the site", "odd"].map(causeOf)).toEqual(["gone", "gone", "slow", "refused", "fault", "format", "timeout", "connect", "other"]);
     expect(causes(scan(1, { sources: [src({ errors: [err("HTTP 404", 2)] }), src({ errors: [err("HTTP 410", 3)] })] }))).toEqual({ gone: 5 });
   });
   it("lists problems worst first, once each, and for how long", () => {
