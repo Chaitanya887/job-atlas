@@ -35,6 +35,12 @@ describe("adapters", () => {
     reply(cases[ats] instanceof Object ? { surprise: true } : "<html></html>");
     await expect(ADAPTERS[ats]!.list(board(ats))).rejects.toThrow();
   });
+  it("asks Personio for the English list when the plain one is missing", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: string) => { asked.push(u); return u.endsWith("language=en") ? new Response(String(cases.personio)) : new Response("", { status: 404 }); }));
+    expect(await ADAPTERS.personio!.list(board("personio"))).toHaveLength(1);
+    expect(asked).toHaveLength(2);
+  });
   it("handles a feed with no jobs", async () => {
     reply('<?xml version="1.0"?><workzag-jobs></workzag-jobs>');
     expect(await ADAPTERS.personio!.list(board("personio"))).toEqual([]);

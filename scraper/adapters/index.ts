@@ -118,7 +118,9 @@ const recruitee: Adapter = {
 const personio: Adapter = {
   boardUrl: (s) => `https://${s}.jobs.personio.de`,
   async list(b) {
-    const t = await getText(`https://${b.slug}.jobs.personio.de/xml`);
+    const url = `https://${b.slug}.jobs.personio.de/xml`;
+    // Some companies' lists only answer when a language is named.
+    const t = await getText(url).catch((e) => { if (e.status === 404) return getText(`${url}?language=en`); throw e; });
     const root = xml.parse(t)["workzag-jobs"];
     if (root === undefined) throw new Error("unexpected response: no workzag-jobs");
     return each(arr(root?.position), (x) => ({ id: String(x.id), title: x.name, url: x.applyUrl || `https://${b.slug}.jobs.personio.de/job/${x.id}`, posted: date(x.createdAt), companyName: x.subcompany || undefined,
