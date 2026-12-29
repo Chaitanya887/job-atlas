@@ -12,12 +12,13 @@ import { classifyLanguage } from "./classify/language.ts";
 import { describeCompany, findWebsite, nameFromText } from "./classify/company.ts";
 import { prettySlug, htmlToText } from "./classify/text.ts";
 import { CLASSIFIER, classifyVisa } from "./classify/visa.ts";
+import { due, hash, inOrder } from "./due.ts";
 import { pool } from "./http.ts";
 import { clean as safe, groupErrors } from "./log.ts";
 import { discover } from "./sources/seeds.ts";
 import { store, type ShardResult } from "./store.ts";
 
-const { values: a } = parseArgs({ options: { ats: { type: "string" }, shard: { type: "string", default: "0/1" }, limit: { type: "string" }, minutes: { type: "string", default: "300" }, all: { type: "boolean" }, sample: { type: "boolean" } } });
+const { values: a } = parseArgs({ options: { ats: { type: "string" }, shard: { type: "string", default: "0/1" }, limit: { type: "string" }, minutes: { type: "string", default: "300" }, all: { type: "boolean" } } });
 const ats = a.ats!;
 const adapter = ADAPTERS[ats];
 if (!adapter) throw new Error(`unknown --ats ${ats}. One of: ${Object.keys(ADAPTERS).join(", ")}`);
@@ -27,17 +28,8 @@ const CONNECTIONS = ats === "workday" || ats === "amazon" ? 1 : 4;
 const start = Date.now(), deadline = start + Number(a.minutes) * 60_000;
 const today = new Date().toISOString().slice(0, 10);
 const day = Math.floor(start / 864e5);
-const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
-
-/** Boards with matching jobs daily, never-checked ones now, quiet ones weekly, dead ones monthly. */
-const due = (b: Board) => {
-  if (a.all || FEEDS.has(b.ats)) return true;
-  // A board that had jobs gets longer to recover from an outage.
-  if ((b.fails ?? 0) >= (b.relevant ? 10 : 3)) return hash(boardKey(b)) % 28 === day % 28;
-  return b.relevant || !b.lastOk || hash(boardKey(b)) % 7 === day % 7;
-};
 const mine = store.boards().filter((b) => b.ats === ats && hash(boardKey(b)) % shards === shard);
-let boards = mine.filter(due).sort((x, y) => Number(!!y.relevant) - Number(!!x.relevant) || (a.sample ? hash(x.slug) - hash(y.slug) : 0));
+let boards = inOrder(mine.filter((b) => a.all || due(b, day)), day);
 if (a.limit) boards = boards.slice(0, Number(a.limit));
 
 const known = new Map(store.jobs().filter((j) => j.board.startsWith(ats + ":")).map((j) => [j.id, j]));

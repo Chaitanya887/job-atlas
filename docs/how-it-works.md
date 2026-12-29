@@ -24,16 +24,17 @@ If a sponsor list fails to download, the previous copy is kept.
 
 [run.ts](../scraper/run.ts) reads one hiring system or feed. GitHub starts one job per source, so a slow or broken source doesn't hold up the others. Each source stops after 60 minutes.
 
-Not every board is read every day:
+Not every board is read every day. The rules are in [due.ts](../scraper/due.ts):
 
 | Board | How often |
 |---|---|
 | Has matching jobs, or is a feed | Daily |
+| Has matching jobs, on Workable | Every third day, or daily after a missed turn. Workable blocks us after a few hundred requests, and this leaves room for boards we have never read |
 | Never read successfully | Daily, until it loads or has failed three times in a row |
 | No matching jobs | Weekly |
 | Failed three times in a row, or ten if it had matching jobs | About monthly |
 
-Boards with matching jobs go first. A board not reached in time is left for a later run.
+Boards with matching jobs go first, the longest unread at the front. The rest of the order changes daily, so a service that starts refusing us never hits the same boards each time. A board not reached in time is left for a later run.
 
 For each ad, the scan keeps those with a tech title in a covered place, then works out visa support, languages, years of experience, skills and who may take a remote job. See [How ads are read](reading-ads.md).
 

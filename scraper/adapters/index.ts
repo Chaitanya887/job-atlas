@@ -75,8 +75,9 @@ const ashby: Adapter = {
 const workable: Adapter = {
   boardUrl: (s) => `https://apply.workable.com/${s}/`,
   async list(b) {
-    const j = await getJson(`https://apply.workable.com/api/v1/widget/accounts/${enc(b.slug)}`);
-    return each(need(j.jobs, "jobs"), (x) => ({ id: x.shortcode, title: x.title, url: x.url, posted: date(x.published_on), companyName: j.name, remote: !!x.telecommuting,
+    // A board that had jobs last time needs its ad texts anyway, so ask once instead of twice.
+    const j = await getJson(`https://apply.workable.com/api/v1/widget/accounts/${enc(b.slug)}${b.relevant ? "?details=true" : ""}`);
+    return each(need(j.jobs, "jobs"), (x) => ({ id: x.shortcode, title: x.title, url: x.url, posted: date(x.published_on), companyName: j.name, remote: !!x.telecommuting, ...(b.relevant && { description: x.description ?? "" }),
       locations: arr(x.locations).length ? arr(x.locations).map((l) => ({ text: join(l.city, l.region, l.country), countryCode: l.countryCode ?? undefined })) : [{ text: join(x.city, x.state, x.country) }] }));
   },
   async bulk(b) {
