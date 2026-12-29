@@ -28,8 +28,8 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
   );
 }
 
-export interface Option { value: string; label: string; count: number; group?: string; help?: string }
-type FacetProps = { title: string; options: Option[]; selected: string[]; onChange: (v: string[]) => void; searchable?: boolean; open?: boolean; find?: string; /** makes a tree: each group's name and count. Options without a group follow at the end */ groups?: [string, number][] };
+export interface Option { value: string; label: string; count: number; group?: string; help?: string; /** shown in place of the count, and keeps the option visible */ note?: string }
+type FacetProps = { title: string; options: Option[]; selected: string[]; onChange: (v: string[]) => void; searchable?: boolean; open?: boolean; find?: string; /** makes a tree: each group's name and count. Options without a group follow at the end */ groups?: [string, number | string][] };
 export function Facet({ title, options, selected, onChange, searchable, open: initial = true, find = "Find a country", groups }: FacetProps) {
   const [open, setOpen] = useState(initial);
   const [q, setQ] = useState("");
@@ -37,9 +37,9 @@ export function Facet({ title, options, selected, onChange, searchable, open: in
   const [expanded, setExpanded] = useState(() => new Set(options.filter((o) => o.group && selected.includes(o.value)).map((o) => o.group!)));
   const id = useId(), needle = q.trim().toLowerCase();
   const matches = (s = "") => s.toLowerCase().includes(needle);
-  const shown = options.filter((o) => (o.count > 0 || selected.includes(o.value)) && (matches(o.label) || matches(o.group)));
+  const shown = options.filter((o) => (o.count > 0 || o.note || selected.includes(o.value)) && (matches(o.label) || matches(o.group)));
   const toggle = (v: string) => onChange(selected.includes(v) ? selected.filter((x) => x !== v) : [...selected, v]);
-  const row = (o: Option) => <Tick key={o.value} label={o.label} count={o.count} help={o.help} on={selected.includes(o.value)} onChange={() => toggle(o.value)} />;
+  const row = (o: Option) => <Tick key={o.value} label={o.label} count={o.note ?? o.count} help={o.help} on={selected.includes(o.value)} onChange={() => toggle(o.value)} />;
   const picks = countPicks(selected, options);
   return (
     <section className="border-b py-3 last:border-0">
@@ -78,13 +78,13 @@ export function Facet({ title, options, selected, onChange, searchable, open: in
 }
 
 /** One checkbox row. `some` shows a dash: part of the group is chosen. */
-function Tick({ label, count, help, on, some = false, onChange, className }: { label: string; count: number; help?: string; on: boolean; some?: boolean; onChange: () => void; className?: string }) {
+function Tick({ label, count, help, on, some = false, onChange, className }: { label: string; count: number | string; help?: string; on: boolean; some?: boolean; onChange: () => void; className?: string }) {
   return (
     <label title={help} className={cn("relative flex min-w-0 cursor-pointer items-center gap-2 rounded py-1 hover:text-accent", className)}>
       <input type="checkbox" checked={on} ref={(el) => { if (el) el.indeterminate = some; }} onChange={onChange} className="peer sr-only" />
       <span aria-hidden className={cn("grid size-4 shrink-0 place-items-center rounded-[4px] border bg-card peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent", (on || some) && "border-accent bg-accent text-accent-ink")}>{some ? <Minus className="size-3" strokeWidth={3} /> : on && <Check className="size-3" strokeWidth={3} />}</span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className="text-xs text-muted tabular-nums">{fmt(count)}</span>
+      <span className="text-xs text-muted tabular-nums">{typeof count === "string" ? count : fmt(count)}</span>
     </label>
   );
 }

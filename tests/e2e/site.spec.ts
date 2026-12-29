@@ -124,6 +124,17 @@ test("downloads US jobs only when asked, and remembers the choice", async ({ pag
   await expect.poll(() => count(page, "jobs")).toBe(before);
 });
 
+test("doesn't show a US number before its jobs are loaded", async ({ page }) => {
+  await page.goto("./#/jobs");
+  await count(page, "jobs");
+  await inContinent(page, "North America", async () => {
+    await expect(page.locator("label").filter({ hasText: /^United States/ })).toHaveText(/not loaded/);
+    await expect(page.locator("label").filter({ hasText: /^North America/ })).toHaveText(/North America[\d,]+\+$/);
+  });
+  await flip(page, /Include US jobs/);
+  await inContinent(page, "North America", async () => { await expect(page.locator("label").filter({ hasText: /^United States/ })).toHaveText(/United States[\d,]+$/); });
+});
+
 test("hides paid online tasks until asked, and says what they are", async ({ page }) => {
   await page.goto("./#/jobs?group=off");
   const before = await count(page, "jobs");

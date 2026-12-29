@@ -88,7 +88,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
   const usPending = data.us === "on" ? 0 : data.meta?.byCountry.US?.jobs ?? 0;
   const options = useMemo(() => ({
     // Picking the US here also downloads its jobs, so it is offered before they are loaded.
-    country: countryOptions([...jobs.flatMap(values.country), ...(data.meta?.files["united-states"] ? ["US"] : [])], usPending ? { ...counts.country, US: usPending, "North America": usPending } : counts.country),
+    country: withUS(countryOptions([...jobs.flatMap(values.country), ...(data.meta?.files["united-states"] ? ["US"] : [])], counts.country), usPending),
     role: (Object.keys(ROLE) as Role[]).map((r): Option => ({ value: r, label: ROLE[r], count: counts.role[r] ?? 0 })),
     level: (Object.keys(LEVEL) as Seniority[]).map((r): Option => ({ value: r, label: LEVEL[r], count: counts.level[r] ?? 0 })),
     visa: VISA_ORDER.map((r): Option => ({ value: r, label: VISA[r].label, help: VISA[r].help, count: counts.visa[r] ?? 0 })),
@@ -105,7 +105,7 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
         <Toggle label="Hide old ads" checked={fresh} onChange={(v) => put("old", v ? null : "1")} help={`${fresh ? "Hiding" : "Showing"} ${fmt(old)} posted over ${OLD_DAYS} days ago`} />
         <Toggle label="Show paid online tasks" checked={tasks} onChange={(v) => put("tasks", v ? "1" : null)} help={`${tasks ? "Showing" : "Hiding"} ${fmt(paid)}, such as rating AI answers. They pay by the task and aren't jobs.`} />
         <Toggle label="One row per company" checked={params.get("group") !== "off"} onChange={(v) => put("group", v ? null : "off")} help="Shows the top job, with a button for the rest" /></>}
-        <Toggle label="Include US jobs" checked={data.us !== "off"} onChange={setUS} help={data.us === "loading" ? "Loading US jobs…" : data.us === "failed" ? "Couldn't load US jobs. Use \"Try again\" above." : `${fmt(data.meta?.files["united-states"] ? data.meta.byCountry.US?.jobs ?? 0 : 0)} jobs. US work visas depend on a yearly lottery.`} />
+        <Toggle label="Include US jobs" checked={data.us !== "off"} onChange={setUS} help={data.us === "loading" ? "Loading US jobs…" : data.us === "failed" ? "Couldn't load US jobs. Use \"Try again\" above." : `${fmt(data.meta?.files["united-states"] ? data.meta.byCountry.US?.jobs ?? 0 : 0)} jobs before your filters. US work visas depend on a yearly lottery.`} />
       </section>
       {!ownList && <section className="border-b"><YearsSlider label="Your experience" value={exp} onChange={(v) => put("exp", v === null ? null : String(v))} />
         <p className="-mt-1 pb-3 text-xs text-muted">{exp === null ? "Move it to hide jobs that ask for more years than you have." : `Hiding ${fmt(senior)} that ask for more. Jobs that don't say stay visible.`}</p></section>}
@@ -179,6 +179,12 @@ export function JobsPage({ data, params, marks, keepUS }: { data: Data; params: 
       {!desk && <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" side="left">{filters}<div className="sticky bottom-0 border-t bg-card p-3"><Button variant="solid" className="w-full" onClick={() => setFiltersOpen(false)}>Show {fmt(rows.length)} jobs</Button></div></Sheet>}
     </div>
   );
+}
+
+/** Until its jobs are loaded, the US has no count that fits the other filters, so it says so instead. */
+function withUS({ options, groups }: ReturnType<typeof countryOptions>, pending: number) {
+  if (!pending) return { options, groups };
+  return { options: options.map((o): Option => (o.value === "US" ? { ...o, note: "not loaded", help: "Choosing it loads the US jobs" } : o)), groups: groups.map(([g, n]): [string, number | string] => [g, g === "North America" ? `${fmt(n)}+` : n]) };
 }
 
 const Why = ({ list }: { list?: string[] }) => <p className="truncate text-xs text-accent">{list?.slice(0, 5).join(" · ") || "No match on what you chose"}</p>;
