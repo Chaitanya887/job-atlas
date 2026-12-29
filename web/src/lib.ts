@@ -71,15 +71,16 @@ export const fmt = (n: number) => n.toLocaleString("en");
 const US_FILE = "united-states";
 export interface Data { meta?: SiteMeta; jobs: Job[]; companies: Company[]; loading: boolean; error?: string; /** parts that didn't load, in words */ missing: string[]; retrying: boolean; retry: () => void; /** off, or how far the US download is */ us: "off" | "loading" | "on" | "failed"; /** companies hiring only in the US, and those with no matching job now */ rest: "off" | "loading" | "on" | "failed" }
 /** Tries twice, because most failures on a phone are a short loss of signal. */
-async function get<T>(p: string, again = true): Promise<T> {
+const get = <T,>(p: string) => fetchJson<T>(`./data/${p}`);
+export async function fetchJson<T>(url: string, again = true): Promise<T> {
   try {
-    const r = await fetch(`./data/${p}`, { signal: AbortSignal.timeout(90_000) });
-    if (!r.ok) throw new Error(`${p}: ${r.status}`);
+    const r = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return await r.json() as T;
   } catch (e) {
     if (!again) throw e;
     await new Promise((f) => setTimeout(f, 800));
-    return get<T>(p, false);
+    return fetchJson<T>(url, false);
   }
 }
 const arrays = (o: any, ...keys: string[]) => keys.every((k) => Array.isArray(o?.[k]));

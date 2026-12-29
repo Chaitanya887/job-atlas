@@ -35,7 +35,7 @@ describe("counting", () => {
   });
   it("sorts pages into with jobs, quiet, not loading and never read", () => {
     const b = (over: Partial<Board>): Board => ({ ats: "lever", slug: "x", name: "", url: "", ...over });
-    expect(countPages([b({ relevant: true, lastOk: "x" }), b({ relevant: true, lastOk: "x", fails: 1 }), b({ lastOk: "x" }), b({ fails: 3 }), b({ fails: 1 }), b({})])).toEqual({ lever: [2, 1, 1, 2] });
+    expect(countPages([b({ relevant: true, lastOk: "x" }), b({ relevant: true, lastOk: "x", fails: 1 }), b({ lastOk: "x", fails: 2 }), b({ lastOk: "x", fails: 3 }), b({ fails: 1 }), b({})])).toEqual({ lever: [2, 1, 2, 1] });
   });
   it("notices numbers that don't add up", () => {
     const log = { jobsBefore: 3, jobsAfter: 4, countries: { DE: 3, US: 2, JP: 1, RM: 1 }, sources: [{ source: "lever", siteAfter: 4 }] } as unknown as RunLog;

@@ -33,10 +33,10 @@ export function countJobs(prev: Job[], now: Job[], who: (name: string) => { id: 
   return { v: SCAN_FORMAT, changes: true, places, companies, hiring };
 }
 
-/** A page counts as not loading after three failures in a row, the same limit that makes it due only monthly. */
+/** A page that worked before counts as not loading from the failure that makes it due only monthly, like in run.ts. One that never worked counts at once. */
 export function countPages(boards: Board[]): NonNullable<ScanCounts["pages"]> {
   const out: NonNullable<ScanCounts["pages"]> = {};
-  for (const b of boards) (out[b.ats] ??= [0, 0, 0, 0])[(b.fails ?? 0) >= 3 ? 2 : b.relevant ? 0 : b.lastOk ? 1 : 3]++;
+  for (const b of boards) (out[b.ats] ??= [0, 0, 0, 0])[(b.fails ?? 0) >= (b.relevant ? 10 : b.lastOk ? 3 : 1) ? 2 : b.relevant ? 0 : b.lastOk ? 1 : 3]++;
   return out;
 }
 

@@ -85,6 +85,12 @@ Add a company to [well-known.txt](../data/well-known.txt) to keep it out.
 
 ## When something breaks
 
+### Start with the dashboard
+
+The [dashboard](https://chaitanya887.github.io/job-atlas/dashboard/) opens from the chart icon on the site. **Needs attention** lists what went wrong and for how long. **Scan health** shows every site, why pages failed, and how reliable each site has been. **Jobs** shows what was added and removed, by location, kind and site. It says when a scan is overdue, and a failed scan shows up with its reason.
+
+If it says its data is missing, the jobs aren't affected. Look for "Couldn't write the dashboard's data" in the last run under **Actions**.
+
 ### Look back over older scans
 
 The [scan history](../history/README.md) has one line for every scan: jobs added and removed, the total, and the total per continent. Below that, the last 30 scans are shown site by site, with any errors. [scans.csv](../history/scans.csv) has all of it, for Excel or for a program.

@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+import { ChartColumn, Moon, Sun } from "lucide-react";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CompaniesPage, CompanyPage } from "./companies.tsx";
@@ -7,7 +7,7 @@ import { JobsPage } from "./jobs.tsx";
 import { cn, keep, NOT_SAVED, overdue, useData, useMarks, useRoute, useWantUS, when } from "./lib.ts";
 import { OverviewPage } from "./overview.tsx";
 import { Boundary, Notices } from "./problems.tsx";
-import { Button, Empty } from "./ui.tsx";
+import { Button, buttonClass, Empty } from "./ui.tsx";
 
 const NAV = [["jobs", "Jobs"], ["companies", "Companies"], ["overview", "Coverage"]] as const;
 function Updated({ at, className }: { at: string; className: string }) {
@@ -24,11 +24,12 @@ function App() {
   useEffect(() => { document.title = `${NAV.find(([p]) => p === page)?.[1] ?? "Jobs"} · Job Atlas`; }, [page]);
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex shrink-0 items-center gap-1 border-b bg-card px-4 sm:gap-2">
-        <a href="#/jobs" className="mr-2 py-3 text-base font-bold tracking-tight whitespace-nowrap sm:mr-4">Job Atlas</a>
-        <nav aria-label="Main" className="flex">{NAV.map(([p, l]) => <a key={p} href={`#/${p}`} aria-current={page === p ? "page" : undefined} className={cn("border-b-2 border-transparent px-2 py-3 font-medium text-muted hover:text-ink sm:px-3", page === p && "border-accent text-ink")}>{l}</a>)}</nav>
+      <header className="flex shrink-0 items-center border-b bg-card pr-2 pl-3 sm:gap-2 sm:px-4">
+        <a href="#/jobs" aria-label="Job Atlas" className="mr-1 py-3 text-base font-bold tracking-tight whitespace-nowrap sm:mr-4"><span className="max-[400px]:hidden">Job </span>Atlas</a>
+        <nav aria-label="Main" className="flex">{NAV.map(([p, l]) => <a key={p} href={`#/${p}`} aria-current={page === p ? "page" : undefined} className={cn("border-b-2 border-transparent px-1.5 py-3 font-medium text-muted hover:text-ink sm:px-3", page === p && "border-accent text-ink")}>{l}</a>)}</nav>
         {data.meta && <Updated at={data.meta.updatedAt} className="ml-auto hidden sm:block" />}
-        <Button variant="ghost" size="icon" className="ml-auto sm:ml-1" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
+        <a href="./dashboard/" aria-label="Scan dashboard" title="Scan dashboard" className={cn(buttonClass({ variant: "ghost", size: "icon" }), "ml-auto shrink-0 sm:ml-1")}><ChartColumn /></a>
+        <Button variant="ghost" size="icon" className="shrink-0" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
       </header>
       {data.meta && <Updated at={data.meta.updatedAt} className="shrink-0 border-b bg-card px-4 py-1 sm:hidden" />}
       <Notices data={data} unsaved={unsaved} />
