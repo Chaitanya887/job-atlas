@@ -1,5 +1,6 @@
 /** Step 3: combine shards with yesterday's data, attach sponsor evidence, publish. */
 import { readFileSync } from "node:fs";
+import { continentOf } from "../shared/countries.ts";
 import { boardKey, type Job } from "../shared/types.ts";
 import { ADAPTERS, FEEDS } from "./adapters/index.ts";
 import { csvObjects } from "./csv.ts";
@@ -23,16 +24,18 @@ function log(stopped?: string) {
   const source = (key: string) => key.split(":")[0]!;
   const tally = (jobs: Job[], by: (j: Job) => string[]) => jobs.reduce<Record<string, number>>((m, j) => { for (const k of new Set(by(j))) m[k] = (m[k] ?? 0) + 1; return m; }, {});
   const was = tally(prev, (j) => [source(j.board)]), is = tally(now, (j) => [source(j.board)]), countries = (jobs: Job[]) => tally(jobs, (j) => j.places.map((p) => p.cc));
+  const had = new Set(prev.map((j) => j.id)), has = new Set(now.map((j) => j.id)), fresh = now.filter((j) => !had.has(j.id)), gone = prev.filter((j) => !has.has(j.id));
+  const added = tally(fresh, (j) => [source(j.board)]), removed = tally(gone, (j) => [source(j.board)]);
   record(store.logs, {
     at: new Date().toISOString(), ...runInfo(), full: shards.some((s) => s.stats?.full), published: !stopped, ...(stopped && { stopped }),
-    jobsBefore: prev.length, jobsAfter: now.length, companies: companyCount, countriesBefore: countries(prev), countries: countries(now), boardsAdded: addedBoards, prepare, damaged,
+    jobsBefore: prev.length, jobsAfter: now.length, added: fresh.length, removed: gone.length, continents: tally(now, (j) => j.places.map((p) => continentOf(p.cc) ?? "Remote")), companies: companyCount, countriesBefore: countries(prev), countries: countries(now), boardsAdded: addedBoards, prepare, damaged,
     // A run by hand may cover a few sources on purpose; the daily scan and scan-all.sh set EXPECT_ALL.
     missing: process.env.EXPECT_ALL ? Object.keys(ADAPTERS).filter((k) => !shards.some((s) => s.ats === k) && !damaged.some((d) => d.startsWith(`${k}-`))) : [],
     sources: [...Map.groupBy(shards, (s) => s.ats)].map(([ats, parts]) => {
       const rs = results.filter((r) => source(r.key) === ats), bad = rs.filter((r) => !r.ok), sum = (get: (s: NonNullable<Shard["stats"]>) => number) => parts.reduce((n, p) => n + (p.stats ? get(p.stats) : 0), 0);
       const due = sum((x) => x.due) || rs.length, crash = parts.find((p) => p.stats?.crash)?.stats!.crash;
       return { source: ats, due, read: rs.length, failed: bad.length, missed: due - rs.length, withJobs: sum((x) => x.withJobs), withJobsMissed: sum((x) => x.withJobsMissed), found: rs.reduce((n, r) => n + r.jobs.length, 0),
-        siteBefore: was[ats] ?? 0, siteAfter: is[ats] ?? 0, minutes: sum((x) => x.minutes), finished: parts.every((p) => p.stats?.finished ?? true), texts: sum((x) => x.texts), textsFailed: sum((x) => x.textsFailed), ...(crash && { crash }), errors: groupErrors(bad) };
+        siteBefore: was[ats] ?? 0, siteAfter: is[ats] ?? 0, added: added[ats] ?? 0, removed: removed[ats] ?? 0, minutes: sum((x) => x.minutes), finished: parts.every((p) => p.stats?.finished ?? true), texts: sum((x) => x.texts), textsFailed: sum((x) => x.textsFailed), ...(crash && { crash }), errors: groupErrors(bad) };
     }),
   });
   store.clearPrepareReport();

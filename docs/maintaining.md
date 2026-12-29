@@ -85,6 +85,12 @@ Add a company to [well-known.txt](../data/well-known.txt) to keep it out.
 
 ## When something breaks
 
+### Look back over older scans
+
+The [scan history](../history/README.md) has one line for every scan: jobs added and removed, the total, and the total per continent. Below that, the last 30 scans are shown site by site, with any errors. [scans.csv](../history/scans.csv) has all of it, for Excel or for a program.
+
+Each scan updates it with a commit to `main`, so run `git pull` before you push your own changes. If the update fails, the next scan adds what is missing, as long as the daily logs still exist (14 days).
+
 ### Start with the day's log
 
 Open the [logs folder](https://github.com/Chaitanya887/job-atlas/tree/data/logs) on the `data` branch, or use "Scan logs" on the Coverage page. It lists the last 14 days, each marked **OK** or **Needs a look**. Open a day to see:

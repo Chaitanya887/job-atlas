@@ -73,6 +73,8 @@ There is no database. [store.ts](../scraper/store.ts) is the only file that know
 | `meta.json` | Totals, last update and results per source |
 | `logs/` | One log per day for the last 14 days |
 
+The [scan history](../history/README.md) is different: it is on `main`, is never deleted, and gets one commit per scan. [history.ts](../scraper/history.ts) copies it from the daily logs.
+
 The `data` branch always holds a single commit, which keeps the repository small but means it has no history. Backups cover that: about once a week the run saves a zip under [Releases](https://github.com/Chaitanya887/job-atlas/releases) and keeps the last eight. Full ad texts are not stored, only the sentences used as evidence.
 
 ## The website

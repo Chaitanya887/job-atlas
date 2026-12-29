@@ -1,0 +1,225 @@
+date,time_utc,run,result,scope,name,added,removed,total,problem
+2026-12-24,00:27,51463028148-1,Needs a look,all,All jobs,,,68959,"TokyoDev couldn't be refreshed, so the previous entries were kept. Cause: The site refused us (HTTP 403)"
+2026-12-24,00:27,51463028148-1,Needs a look,continent,Europe,,,23045,
+2026-12-24,00:27,51463028148-1,Needs a look,continent,Asia,,,6931,
+2026-12-24,00:27,51463028148-1,Needs a look,continent,Australia & New Zealand,,,851,
+2026-12-24,00:27,51463028148-1,Needs a look,continent,North America,,,35655,
+2026-12-24,00:27,51463028148-1,Needs a look,continent,Africa,,,333,
+2026-12-24,00:27,51463028148-1,Needs a look,continent,Remote,,,3155,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Amazon,,,724,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Arbeitnow,,,426,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Ashby,,,13432,"Page not found (HTTP 404): 893 of 4,497 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,BambooHR,,,1664,"The answer had a new format: 25 of 6,646 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Breezy,,,1202,"Page not found (HTTP 404): 2 of 1,771 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Czech labour office,,,280,
+2026-12-24,00:27,51463028148-1,Needs a look,site,4dayweek.io,,,2347,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Greenhouse,,,20038,"Page not found (HTTP 404): 3,447 of 9,796 pages; The site asked us to slow down (HTTP 429): 14 of 9,796 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Hacker News,,,93,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Himalayas,,,480,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Jobicy,,,67,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Lever,,,5268,"Page not found (HTTP 404): 2,602 of 4,466 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Personio,,,1490,"The site asked us to slow down (HTTP 429): 24 of 2,975 pages; Page not found (HTTP 404): 11 of 2,975 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Pinpoint,,,244,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Platsbanken,,,893,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Python.org,,,13,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Recruitee,,,1706,"Page not found (HTTP 404): 51 of 2,135 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Remoteok,,,15,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Rippling,,,1236,"Page not found (HTTP 404): 4 of 1,568 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,SmartRecruiters,,,12000,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Teamtailor,,,1608,"Page not found (HTTP 404): 11 of 2,191 pages; The answer had a new format: 1 of 2,191 pages"
+2026-12-24,00:27,51463028148-1,Needs a look,site,We Work Remotely,,,227,
+2026-12-24,00:27,51463028148-1,Needs a look,site,Workable,,,3342,"The site asked us to slow down (HTTP 429): 66 of 3,416 pages; Page not found (HTTP 404): 2 of 3,416 pages; Out of time: 2,863 pages left for later"
+2026-12-24,00:27,51463028148-1,Needs a look,site,Workday,,,153,The site asked us to slow down (HTTP 429): 11 of 13 pages
+2026-12-24,00:27,51463028148-1,Needs a look,site,Working Nomads,,,11,
+2026-12-25,07:54,51742592662-1,Needs a look,all,All jobs,3239,1050,71133,"Deel: 2 of 2 boards didn't load. Main cause: The site itself had a fault (HTTP 503); Lever: 75% of boards didn't load. Main cause: Page not found, usually a closed or moved board (HTTP 404)"
+2026-12-25,07:54,51742592662-1,Needs a look,continent,Europe,,,23259,
+2026-12-25,07:54,51742592662-1,Needs a look,continent,Asia,,,6938,
+2026-12-25,07:54,51742592662-1,Needs a look,continent,Australia & New Zealand,,,858,
+2026-12-25,07:54,51742592662-1,Needs a look,continent,North America,,,35860,
+2026-12-25,07:54,51742592662-1,Needs a look,continent,Africa,,,344,
+2026-12-25,07:54,51742592662-1,Needs a look,continent,Remote,,,4955,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Amazon,65,57,732,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Arbeitnow,65,92,399,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Ashby,171,39,13564,"Page not found (HTTP 404): 896 of 3,441 pages"
+2026-12-25,07:54,51742592662-1,Needs a look,site,Atlassian,40,0,40,
+2026-12-25,07:54,51742592662-1,Needs a look,site,BambooHR,13,6,1671,"The answer had a new format: 25 of 1,544 pages"
+2026-12-25,07:54,51742592662-1,Needs a look,site,Breezy,4,3,1203,Page not found (HTTP 404): 2 of 556 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,Czech labour office,0,0,280,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Deel,0,0,0,The site itself had a fault (HTTP 503): 2 of 2 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,4dayweek.io,168,193,2322,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Greenhouse,149,99,20088,"Page not found (HTTP 404): 3,448 of 6,359 pages; The site asked us to slow down (HTTP 429): 11 of 6,359 pages"
+2026-12-25,07:54,51742592662-1,Needs a look,site,Hacker News,1,0,94,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Himalayas,1814,22,2272,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Jobicy,2,20,49,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Lever,79,148,5199,"Page not found (HTTP 404): 2,605 of 3,462 pages"
+2026-12-25,07:54,51742592662-1,Needs a look,site,Personio,2,3,1489,Page not found (HTTP 404): 11 of 970 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,Pinpoint,0,0,244,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Platsbanken,4,33,864,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Python.org,0,1,12,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Recruitee,13,76,1643,Page not found (HTTP 404): 51 of 727 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,Rippling,4,6,1234,Page not found (HTTP 404): 4 of 559 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,SmartRecruiters,119,198,11921,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Teamtailor,44,24,1628,Page not found (HTTP 404): 11 of 733 pages; The answer had a new format: 1 of 733 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,We Work Remotely,2,16,213,
+2026-12-25,07:54,51742592662-1,Needs a look,site,Workable,469,11,3800,"The site asked us to slow down (HTTP 429): 39 of 3,163 pages; Page not found (HTTP 404): 4 of 3,163 pages; Out of time: 2,676 pages left for later"
+2026-12-25,07:54,51742592662-1,Needs a look,site,Workday,11,3,161,The site asked us to slow down (HTTP 429): 12 of 15 pages
+2026-12-25,07:54,51742592662-1,Needs a look,site,Working Nomads,0,0,11,
+2026-12-25,10:54,51765946968-1,OK,all,All jobs,,,71301,
+2026-12-25,10:54,51765946968-1,OK,site,Amazon,,,725,
+2026-12-25,10:54,51765946968-1,OK,site,Arbeitnow,,,398,
+2026-12-25,10:54,51765946968-1,OK,site,Ashby,,,13566,"Page not found (HTTP 404): 38 of 2,578 pages"
+2026-12-25,10:54,51765946968-1,OK,site,Atlassian,,,40,
+2026-12-25,10:54,51765946968-1,OK,site,BambooHR,,,1671,"The answer had a new format: 20 of 1,540 pages"
+2026-12-25,10:54,51765946968-1,OK,site,Breezy,,,1205,
+2026-12-25,10:54,51765946968-1,OK,site,Czech labour office,,,280,
+2026-12-25,10:54,51765946968-1,OK,site,Deel,,,39,
+2026-12-25,10:54,51765946968-1,OK,site,4dayweek.io,,,2299,
+2026-12-25,10:54,51765946968-1,OK,site,Greenhouse,,,20089,"Page not found (HTTP 404): 3,390 of 6,292 pages; The site asked us to slow down (HTTP 429): 10 of 6,292 pages"
+2026-12-25,10:54,51765946968-1,OK,site,Hacker News,,,94,
+2026-12-25,10:54,51765946968-1,OK,site,Himalayas,,,2273,
+2026-12-25,10:54,51765946968-1,OK,site,Jobicy,,,50,
+2026-12-25,10:54,51765946968-1,OK,site,Lever,,,5199,"Page not found (HTTP 404): 1,888 of 2,741 pages"
+2026-12-25,10:54,51765946968-1,OK,site,Personio,,,1488,Page not found (HTTP 404): 9 of 960 pages
+2026-12-25,10:54,51765946968-1,OK,site,Pinpoint,,,245,
+2026-12-25,10:54,51765946968-1,OK,site,Platsbanken,,,866,
+2026-12-25,10:54,51765946968-1,OK,site,Python.org,,,12,
+2026-12-25,10:54,51765946968-1,OK,site,Recruitee,,,1643,Page not found (HTTP 404): 36 of 711 pages; The site refused us (HTTP 403): 1 of 711 pages
+2026-12-25,10:54,51765946968-1,OK,site,Rippling,,,1234,Page not found (HTTP 404): 1 of 554 pages
+2026-12-25,10:54,51765946968-1,OK,site,SmartRecruiters,,,11900,
+2026-12-25,10:54,51765946968-1,OK,site,Teamtailor,,,1632,Page not found (HTTP 404): 7 of 726 pages
+2026-12-25,10:54,51765946968-1,OK,site,We Work Remotely,,,215,
+2026-12-25,10:54,51765946968-1,OK,site,Workable,,,3966,"The site asked us to slow down (HTTP 429): 39 of 3,090 pages; Page not found (HTTP 404): 2 of 3,090 pages; Out of time: 2,630 pages left for later"
+2026-12-25,10:54,51765946968-1,OK,site,Workday,,,161,The site asked us to slow down (HTTP 429): 12 of 15 pages
+2026-12-25,10:54,51765946968-1,OK,site,Working Nomads,,,11,
+2026-12-26,01:34,51871126684-1,OK,all,All jobs,368,371,71298,
+2026-12-26,01:34,51871126684-1,OK,continent,Europe,,,23331,
+2026-12-26,01:34,51871126684-1,OK,continent,Asia,,,6977,
+2026-12-26,01:34,51871126684-1,OK,continent,Australia & New Zealand,,,868,
+2026-12-26,01:34,51871126684-1,OK,continent,North America,,,35922,
+2026-12-26,01:34,51871126684-1,OK,continent,Africa,,,369,
+2026-12-26,01:34,51871126684-1,OK,continent,Remote,,,4929,
+2026-12-26,01:34,51871126684-1,OK,site,Amazon,83,70,738,
+2026-12-26,01:34,51871126684-1,OK,site,Arbeitnow,19,54,363,
+2026-12-26,01:34,51871126684-1,OK,site,Ashby,16,29,13553,"Page not found (HTTP 404): 40 of 2,566 pages"
+2026-12-26,01:34,51871126684-1,OK,site,Atlassian,0,0,40,
+2026-12-26,01:34,51871126684-1,OK,site,BambooHR,1,0,1672,"The answer had a new format: 1 of 1,562 pages"
+2026-12-26,01:34,51871126684-1,OK,site,Breezy,0,0,1205,
+2026-12-26,01:34,51871126684-1,OK,site,Czech labour office,0,0,280,
+2026-12-26,01:34,51871126684-1,OK,site,Deel,0,0,39,
+2026-12-26,01:34,51871126684-1,OK,site,4dayweek.io,60,29,2330,
+2026-12-26,01:34,51871126684-1,OK,site,Greenhouse,5,11,20083,"Page not found (HTTP 404): 113 of 3,058 pages; The site asked us to slow down (HTTP 429): 4 of 3,058 pages"
+2026-12-26,01:34,51871126684-1,OK,site,Hacker News,0,0,94,
+2026-12-26,01:34,51871126684-1,OK,site,Himalayas,15,24,2264,
+2026-12-26,01:34,51871126684-1,OK,site,Jobicy,3,5,48,
+2026-12-26,01:34,51871126684-1,OK,site,Lever,1,101,5099,Page not found (HTTP 404): 95 of 947 pages
+2026-12-26,01:34,51871126684-1,OK,site,Personio,0,4,1484,
+2026-12-26,01:34,51871126684-1,OK,site,Pinpoint,0,0,245,
+2026-12-26,01:34,51871126684-1,OK,site,Platsbanken,1,9,858,
+2026-12-26,01:34,51871126684-1,OK,site,Python.org,0,0,12,
+2026-12-26,01:34,51871126684-1,OK,site,Recruitee,0,0,1643,Page not found (HTTP 404): 2 of 679 pages; The site refused us (HTTP 403): 1 of 679 pages
+2026-12-26,01:34,51871126684-1,OK,site,Rippling,0,0,1234,
+2026-12-26,01:34,51871126684-1,OK,site,SmartRecruiters,11,20,11891,
+2026-12-26,01:34,51871126684-1,OK,site,Teamtailor,23,4,1651,Page not found (HTTP 404): 1 of 730 pages
+2026-12-26,01:34,51871126684-1,OK,site,We Work Remotely,0,5,210,
+2026-12-26,01:34,51871126684-1,OK,site,Workable,130,5,4091,"The site asked us to slow down (HTTP 429): 48 of 3,064 pages; Page not found (HTTP 404): 3 of 3,064 pages; Out of time: 2,570 pages left for later"
+2026-12-26,01:34,51871126684-1,OK,site,Workday,0,0,161,The site asked us to slow down (HTTP 429): 1 of 4 pages
+2026-12-26,01:34,51871126684-1,OK,site,Working Nomads,0,1,10,
+2026-12-27,01:33,52031780009-1,OK,all,All jobs,241,242,71297,
+2026-12-27,01:33,52031780009-1,OK,continent,Europe,,,23306,
+2026-12-27,01:33,52031780009-1,OK,continent,Asia,,,7003,
+2026-12-27,01:33,52031780009-1,OK,continent,Australia & New Zealand,,,870,
+2026-12-27,01:33,52031780009-1,OK,continent,North America,,,35946,
+2026-12-27,01:33,52031780009-1,OK,continent,Africa,,,369,
+2026-12-27,01:33,52031780009-1,OK,continent,Remote,,,4894,
+2026-12-27,01:33,52031780009-1,OK,site,Amazon,22,28,732,
+2026-12-27,01:33,52031780009-1,OK,site,Arbeitnow,16,47,332,
+2026-12-27,01:33,52031780009-1,OK,site,Ashby,13,19,13547,"Page not found (HTTP 404): 43 of 2,571 pages"
+2026-12-27,01:33,52031780009-1,OK,site,Atlassian,0,0,40,
+2026-12-27,01:33,52031780009-1,OK,site,BambooHR,1,3,1670,"The answer had a new format: 4 of 1,523 pages"
+2026-12-27,01:33,52031780009-1,OK,site,Breezy,0,0,1205,
+2026-12-27,01:33,52031780009-1,OK,site,Czech labour office,0,2,278,
+2026-12-27,01:33,52031780009-1,OK,site,Deel,0,0,39,
+2026-12-27,01:33,52031780009-1,OK,site,4dayweek.io,25,26,2329,
+2026-12-27,01:33,52031780009-1,OK,site,Greenhouse,7,15,20075,"Page not found (HTTP 404): 127 of 3,063 pages"
+2026-12-27,01:33,52031780009-1,OK,site,Hacker News,0,0,94,
+2026-12-27,01:33,52031780009-1,OK,site,Himalayas,24,40,2248,
+2026-12-27,01:33,52031780009-1,OK,site,Jobicy,9,10,47,
+2026-12-27,01:33,52031780009-1,OK,site,Lever,0,11,5088,Page not found (HTTP 404): 97 of 953 pages
+2026-12-27,01:33,52031780009-1,OK,site,Personio,0,0,1484,Page not found (HTTP 404): 1 of 954 pages
+2026-12-27,01:33,52031780009-1,OK,site,Pinpoint,0,0,245,
+2026-12-27,01:33,52031780009-1,OK,site,Platsbanken,0,11,847,
+2026-12-27,01:33,52031780009-1,OK,site,Python.org,0,0,12,
+2026-12-27,01:33,52031780009-1,OK,site,Recruitee,64,1,1706,Page not found (HTTP 404): 2 of 669 pages; The site refused us (HTTP 403): 1 of 669 pages
+2026-12-27,01:33,52031780009-1,OK,site,Rippling,0,0,1234,Page not found (HTTP 404): 1 of 558 pages
+2026-12-27,01:33,52031780009-1,OK,site,SmartRecruiters,6,22,11875,
+2026-12-27,01:33,52031780009-1,OK,site,Teamtailor,1,0,1652,Page not found (HTTP 404): 1 of 746 pages
+2026-12-27,01:33,52031780009-1,OK,site,We Work Remotely,2,3,209,
+2026-12-27,01:33,52031780009-1,OK,site,Workable,51,4,4138,"The site asked us to slow down (HTTP 429): 48 of 3,022 pages; Page not found (HTTP 404): 1 of 3,022 pages; Out of time: 2,540 pages left for later"
+2026-12-27,01:33,52031780009-1,OK,site,Workday,0,0,161,
+2026-12-27,01:33,52031780009-1,OK,site,Working Nomads,0,0,10,
+2026-12-28,01:33,52195372366-1,OK,all,All jobs,194,204,71287,
+2026-12-28,01:33,52195372366-1,OK,continent,Europe,,,23302,
+2026-12-28,01:33,52195372366-1,OK,continent,Asia,,,7025,
+2026-12-28,01:33,52195372366-1,OK,continent,Australia & New Zealand,,,873,
+2026-12-28,01:33,52195372366-1,OK,continent,North America,,,35932,
+2026-12-28,01:33,52195372366-1,OK,continent,Africa,,,370,
+2026-12-28,01:33,52195372366-1,OK,continent,Remote,,,4873,
+2026-12-28,01:33,52195372366-1,OK,site,Amazon,0,4,728,
+2026-12-28,01:33,52195372366-1,OK,site,Arbeitnow,42,37,337,
+2026-12-28,01:33,52195372366-1,OK,site,Ashby,20,21,13546,"Page not found (HTTP 404): 42 of 2,566 pages"
+2026-12-28,01:33,52195372366-1,OK,site,Atlassian,0,0,40,
+2026-12-28,01:33,52195372366-1,OK,site,BambooHR,2,1,1671,"The answer had a new format: 2 of 1,528 pages"
+2026-12-28,01:33,52195372366-1,OK,site,Breezy,0,6,1199,
+2026-12-28,01:33,52195372366-1,OK,site,Czech labour office,0,0,278,
+2026-12-28,01:33,52195372366-1,OK,site,Deel,0,0,39,
+2026-12-28,01:33,52195372366-1,OK,site,4dayweek.io,7,12,2324,
+2026-12-28,01:33,52195372366-1,OK,site,Greenhouse,20,30,20065,"Page not found (HTTP 404): 133 of 3,070 pages; The site asked us to slow down (HTTP 429): 9 of 3,070 pages"
+2026-12-28,01:33,52195372366-1,OK,site,Hacker News,0,0,94,
+2026-12-28,01:33,52195372366-1,OK,site,Himalayas,15,25,2238,
+2026-12-28,01:33,52195372366-1,OK,site,Jobicy,4,5,46,
+2026-12-28,01:33,52195372366-1,OK,site,Lever,3,24,5067,Page not found (HTTP 404): 99 of 965 pages
+2026-12-28,01:33,52195372366-1,OK,site,Personio,1,0,1485,Page not found (HTTP 404): 1 of 943 pages
+2026-12-28,01:33,52195372366-1,OK,site,Pinpoint,0,0,245,
+2026-12-28,01:33,52195372366-1,OK,site,Platsbanken,6,10,843,
+2026-12-28,01:33,52195372366-1,OK,site,Python.org,0,0,12,
+2026-12-28,01:33,52195372366-1,OK,site,Recruitee,1,0,1707,Page not found (HTTP 404): 6 of 717 pages
+2026-12-28,01:33,52195372366-1,OK,site,Rippling,5,0,1239,
+2026-12-28,01:33,52195372366-1,OK,site,SmartRecruiters,8,11,11872,
+2026-12-28,01:33,52195372366-1,OK,site,Teamtailor,4,7,1649,
+2026-12-28,01:33,52195372366-1,OK,site,We Work Remotely,1,8,202,
+2026-12-28,01:33,52195372366-1,OK,site,Workable,55,2,4191,"The site asked us to slow down (HTTP 429): 44 of 3,004 pages; Page not found (HTTP 404): 1 of 3,004 pages; Out of time: 2,528 pages left for later"
+2026-12-28,01:33,52195372366-1,OK,site,Workday,0,0,161,The site asked us to slow down (HTTP 429): 2 of 4 pages
+2026-12-28,01:33,52195372366-1,OK,site,Working Nomads,0,1,9,
+2026-12-29,01:34,52417398476-1,OK,all,All jobs,661,1134,70814,
+2026-12-29,01:34,52417398476-1,OK,continent,Europe,,,23067,
+2026-12-29,01:34,52417398476-1,OK,continent,Asia,,,6953,
+2026-12-29,01:34,52417398476-1,OK,continent,Australia & New Zealand,,,876,
+2026-12-29,01:34,52417398476-1,OK,continent,North America,,,35804,
+2026-12-29,01:34,52417398476-1,OK,continent,Africa,,,368,
+2026-12-29,01:34,52417398476-1,OK,continent,Remote,,,4830,
+2026-12-29,01:34,52417398476-1,OK,site,Amazon,7,6,729,
+2026-12-29,01:34,52417398476-1,OK,site,Arbeitnow,24,67,294,
+2026-12-29,01:34,52417398476-1,OK,site,Ashby,108,98,13556,"Page not found (HTTP 404): 43 of 2,570 pages"
+2026-12-29,01:34,52417398476-1,OK,site,Atlassian,0,0,40,
+2026-12-29,01:34,52417398476-1,OK,site,BambooHR,4,18,1657,"The answer had a new format: 3 of 1,479 pages"
+2026-12-29,01:34,52417398476-1,OK,site,Breezy,2,12,1189,Page not found (HTTP 404): 1 of 557 pages
+2026-12-29,01:34,52417398476-1,OK,site,Czech labour office,0,2,276,
+2026-12-29,01:34,52417398476-1,OK,site,Deel,0,0,39,
+2026-12-29,01:34,52417398476-1,OK,site,4dayweek.io,12,78,2258,
+2026-12-29,01:34,52417398476-1,OK,site,Greenhouse,133,239,19959,"Page not found (HTTP 404): 152 of 3,079 pages; The site asked us to slow down (HTTP 429): 3 of 3,079 pages"
+2026-12-29,01:34,52417398476-1,OK,site,Hacker News,0,0,94,
+2026-12-29,01:34,52417398476-1,OK,site,Himalayas,28,38,2228,
+2026-12-29,01:34,52417398476-1,OK,site,Jobicy,4,9,41,
+2026-12-29,01:34,52417398476-1,OK,site,Lever,49,159,4957,Page not found (HTTP 404): 95 of 942 pages
+2026-12-29,01:34,52417398476-1,OK,site,Personio,2,4,1483,
+2026-12-29,01:34,52417398476-1,OK,site,Pinpoint,0,1,244,
+2026-12-29,01:34,52417398476-1,OK,site,Platsbanken,24,36,831,
+2026-12-29,01:34,52417398476-1,OK,site,Python.org,0,0,12,
+2026-12-29,01:34,52417398476-1,OK,site,Recruitee,5,11,1701,Page not found (HTTP 404): 2 of 673 pages
+2026-12-29,01:34,52417398476-1,OK,site,Rippling,6,8,1237,
+2026-12-29,01:34,52417398476-1,OK,site,SmartRecruiters,98,169,11801,
+2026-12-29,01:34,52417398476-1,OK,site,Teamtailor,29,36,1642,
+2026-12-29,01:34,52417398476-1,OK,site,We Work Remotely,5,8,199,
+2026-12-29,01:34,52417398476-1,OK,site,Workable,118,127,4182,"The site asked us to slow down (HTTP 429): 71 of 3,008 pages; Page not found (HTTP 404): 1 of 3,008 pages; Out of time: 2,508 pages left for later"
+2026-12-29,01:34,52417398476-1,OK,site,Workday,3,8,156,The site asked us to slow down (HTTP 429): 1 of 4 pages
+2026-12-29,01:34,52417398476-1,OK,site,Working Nomads,0,0,9,

@@ -83,6 +83,24 @@ jobs:
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data
           rm -rf .git
         env: { GH_TOKEN: "${{ github.token }}" }
+      - &history
+        name: Update the scan history on main
+        id: history
+        continue-on-error: true # the data is safe; the next scan adds whatever is missing
+        run: |
+          for try in 1 2 3; do
+            # A fresh copy each time, in case main changed in the meantime.
+            copy="$RUNNER_TEMP/history-$try"
+            git clone -q --depth 1 --branch main "https://github.com/$GITHUB_REPOSITORY" "$copy"
+            node --experimental-strip-types scraper/history.ts state/logs "$copy/history"
+            cd "$copy" && git add history
+            if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Scan history $(date -u +%F)"
+            if git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -q origin HEAD:main; then exit 0; fi
+            cd "$GITHUB_WORKSPACE"; sleep $((try * 5))
+          done
+          echo "::error::Couldn't save the scan history"; exit 1
+        env: { GH_TOKEN: "${{ github.token }}" }
       - name: Weekly backup, last 8 kept
         id: backup
         continue-on-error: true # the website matters more than one backup
@@ -146,3 +164,4 @@ jobs:
           cd state && git init -q -b data && git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Log $(date -u +%F)"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" data
+      - *history

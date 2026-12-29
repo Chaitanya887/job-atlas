@@ -136,6 +136,7 @@ The browser tests need job data first (see above) and a browser: run `npx playwr
 - [How ads are read](docs/reading-ads.md): the rules and where they fail
 - [Maintaining it](docs/maintaining.md): scans, changes and fixing problems
 - [Decisions](docs/decisions.md): what was chosen, and why
+- [Scan history](history/README.md): jobs added and removed by every scan, per site, with errors and totals per continent
 
 ## Credits
 

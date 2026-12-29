@@ -29,11 +29,11 @@ export interface Step { name: string; ok: boolean; seconds: number; result?: str
 export interface PrepareReport { at: string; steps: Step[]; boardsBefore: number; boardsAfter: number; finder?: { visited: number; found: number }; fatal?: string }
 /** What run.ts knows about one source, kept beside its results. */
 export interface ScanStats { due: number; withJobs: number; withJobsMissed: number; minutes: number; full: boolean; finished: boolean; crash?: string; /** descriptions that needed their own download, and how many of those failed */ texts: number; textsFailed: number }
-export interface SourceLog { source: string; due: number; read: number; failed: number; missed: number; withJobs: number; withJobsMissed: number; found: number; siteBefore: number; siteAfter: number; minutes: number; finished: boolean; crash?: string; texts?: number; textsFailed?: number; errors: { error: string; count: number; examples: string[] }[] }
+export interface SourceLog { source: string; due: number; read: number; failed: number; missed: number; withJobs: number; withJobsMissed: number; found: number; siteBefore: number; siteAfter: number; /** jobs that were not on the site before, and jobs that left it */ added?: number; removed?: number; minutes: number; finished: boolean; crash?: string; texts?: number; textsFailed?: number; errors: { error: string; count: number; examples: string[] }[] }
 export interface Reason { key: string; text: string; since?: string }
 export interface RunLog {
   at: string; id?: string; url?: string; full: boolean; published: boolean; /** why nothing was published */ stopped?: string; /** the data was stored, only the website is behind */ saved?: boolean;
-  jobsBefore: number; jobsAfter: number; companies: number; countriesBefore: Record<string, number>; countries: Record<string, number>;
+  jobsBefore: number; jobsAfter: number; added?: number; removed?: number; /** a job open in several countries counts once per continent */ continents?: Record<string, number>; companies: number; countriesBefore: Record<string, number>; countries: Record<string, number>;
   sources: SourceLog[]; missing: string[]; /** result files that could not be read */ damaged?: string[]; prepare?: PrepareReport; boardsAdded: number; reasons: Reason[]; notes: string[];
 }
 type Facts = Omit<RunLog, "reasons" | "notes">;
@@ -47,7 +47,7 @@ export function clean(s: unknown, max = 160): string {
     .replace(/(?:file:\/\/\/?)?\b[A-Za-z]:[\\/](?![\\/])[^\s"')]+/g, "(path)").replace(/(^|[\s"'(])(?:file:\/\/)?\/(?:home|Users|root|tmp|var|opt|mnt)\/[^\s"')]+/g, "$1(path)").trim();
   return t.length > max ? t.slice(0, max - 1) + "…" : t;
 }
-const cell = (s: unknown, max?: number) => clean(s, max).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\/g, "\\\\").replace(/([|`*_[\]])/g, "\\$1");
+export const cell = (s: unknown, max?: number) => clean(s, max).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\/g, "\\\\").replace(/([|`*_[\]])/g, "\\$1");
 
 /** An error in words, with the original beside it. */
 export function plain(error: string): string {
@@ -135,8 +135,8 @@ export function judge(f: Facts, history: RunLog[] = []): { reasons: Reason[]; no
 }
 
 /* ---------- writing it down ---------- */
-const table = (head: string[], rows: (string | number)[][]) => (rows.length ? `| ${head.join(" | ")} |\n|${head.map((_, i) => (rows.every((r) => /^[+−]?[\d.,]+$/.test(String(r[i]))) ? " ---: |" : " --- |")).join("")}\n${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n` : "");
-const change = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : "0");
+export const table = (head: string[], rows: (string | number)[][]) => (rows.length ? `| ${head.join(" | ")} |\n|${head.map((_, i) => (rows.every((r) => /^(?:[+−]?[\d.,]+|–)$/.test(String(r[i]))) ? " ---: |" : " --- |")).join("")}\n${rows.map((r) => `| ${r.join(" | ")} |`).join("\n")}\n` : "");
+export const change = (d: number) => (d > 0 ? `+${n(d)}` : d < 0 ? `−${n(-d)}` : "0");
 const verdict = (r: RunLog) => (r.reasons.length ? "⚠️ Needs a look" : "✅ OK");
 
 export function render(r: RunLog): string {
@@ -145,14 +145,15 @@ export function render(r: RunLog): string {
   out.push(r.reasons.length ? r.reasons.map((x) => `- ${cell(x.text, 400)}${x.since ? ` **(since ${x.since})**` : ""}`).join("\n") : "Nothing unusual.");
   if (r.notes.length) out.push("For information:\n\n" + r.notes.map((x) => `- ${cell(x, 300)}`).join("\n"));
   if (r.sources.length || r.jobsAfter) {
-    out.push(`### Totals\n\n${table(["", "Before", r.published || r.saved ? "Now" : "Would have been", "Change"], [["Jobs", n(r.jobsBefore), n(r.jobsAfter), change(r.jobsAfter - r.jobsBefore)]])}${r.companies ? `\n${n(r.companies)} companies. ` : "\n"}${n(r.boardsAdded)} hiring boards added from links in ads.`);
+    out.push(`### Totals\n\n${table(["", "Before", r.published || r.saved ? "Now" : "Would have been", ...(r.added === undefined ? [] : ["Added", "Removed"]), "Change"], [["Jobs", n(r.jobsBefore), n(r.jobsAfter), ...(r.added === undefined ? [] : [n(r.added), n(r.removed ?? 0)]), change(r.jobsAfter - r.jobsBefore)]])}${r.companies ? `\n${n(r.companies)} companies. ` : "\n"}${n(r.boardsAdded)} hiring boards added from links in ads.`);
     const cs = [...new Set([...Object.keys(r.countriesBefore), ...Object.keys(r.countries)])].map((cc) => ({ cc, now: r.countries[cc] ?? 0, d: (r.countries[cc] ?? 0) - (r.countriesBefore[cc] ?? 0) }));
     const row = (c: (typeof cs)[number]) => [cell(countryName(c.cc)), n(c.now), change(c.d)];
     const moved = cs.filter((c) => c.d).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 10);
     out.push(`### Countries that changed most\n\n${table(["Country", "Jobs", "Change"], moved.map(row)) || "None changed.\n"}\n<details><summary>All countries, fewest jobs first</summary>\n\n${table(["Country", "Jobs", "Change"], cs.sort((a, b) => a.now - b.now).map(row))}\n</details>`);
   }
   if (r.sources.length) {
-    out.push(`### Sources\n\n${table(["Source", "Boards due", "Read", "Didn't load", "Not reached", "Jobs found", "Jobs on site", "Change", "Minutes"], [...r.sources].sort((a, b) => b.siteAfter - a.siteAfter).map((s) => [cell(sourceName(s.source)), n(s.due), n(s.read), n(s.failed), n(s.missed), n(s.found), n(s.siteAfter), change(s.siteAfter - s.siteBefore), s.minutes.toFixed(1)]))}\n"Jobs found" is what this run read. "Jobs on site" also counts jobs kept from boards not due today, and leaves out duplicates.`);
+    const split = r.sources.some((s) => s.added !== undefined);
+    out.push(`### Sources\n\n${table(["Source", "Boards due", "Read", "Didn't load", "Not reached", "Jobs found", "Jobs on site", ...(split ? ["Added", "Removed"] : []), "Change", "Minutes"], [...r.sources].sort((a, b) => b.siteAfter - a.siteAfter).map((s) => [cell(sourceName(s.source)), n(s.due), n(s.read), n(s.failed), n(s.missed), n(s.found), n(s.siteAfter), ...(split ? [n(s.added ?? 0), n(s.removed ?? 0)] : []), change(s.siteAfter - s.siteBefore), s.minutes.toFixed(1)]))}\n"Jobs found" is what this run read. "Jobs on site" also counts jobs kept from boards not due today, and leaves out duplicates.${split ? ' "Change" is added minus removed.' : ""}`);
     const errs = r.sources.flatMap((s) => s.errors.map((e) => [cell(sourceName(s.source)), cell(e.error), n(e.count), cell(e.examples.join(", "), 200)]));
     if (errs.length) out.push(`### Why boards didn't load\n\n${table(["Source", "Cause", "Boards", "For example"], errs)}`);
   }
