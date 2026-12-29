@@ -7,7 +7,7 @@ import { ADAPTERS, FEEDS, valid } from "./adapters/index.ts";
 import { classifyLocations } from "./classify/location.ts";
 import { classifyExperience } from "./classify/experience.ts";
 import { classifyRemote } from "./classify/remote.ts";
-import { classifyRole, classifySeniority, classifyTech } from "./classify/role.ts";
+import { classifyRole, classifySeniority, classifyTech, isLooseLead, leadsTech } from "./classify/role.ts";
 import { classifyLanguage } from "./classify/language.ts";
 import { describeCompany, findWebsite, nameFromText } from "./classify/company.ts";
 import { prettySlug, htmlToText } from "./classify/text.ts";
@@ -57,9 +57,12 @@ async function scan(b: Board) {
     const found = new Map<string, NonNullable<ShardResult["found"]>[number]>();
     const about: NonNullable<ShardResult["about"]> = {};
     for (const { r, role, places } of picked) {
-      const id = `${key}:${r.id}`, old = known.get(id), current = old?.read && old.v === CLASSIFIER;
+      const id = `${key}:${r.id}`, old = known.get(id), loose = isLooseLead(r.title);
+      // A loose "technical lead" without skills is read again, because only its ad tells what it leads.
+      const current = old?.read && old.v === CLASSIFIER && !(loose && !old.tech.length);
       if (r.description === undefined && adapter!.detail && !current && Date.now() < deadline) { texts++; r.description = await adapter!.detail(b, r).catch(() => { textsFailed++; return undefined; }); }
       const text = r.description === undefined ? undefined : htmlToText(r.description);
+      if (loose && text !== undefined && !leadsTech(r.title, text)) continue;
       const company = (FEEDS.has(ats) && clean(r.companyName)) || boardName;
       if (text && !(company in about)) about[company] = { about: describeCompany(company, text), website: site(r.website) ?? findWebsite(company, r.description!) };
       if (FEEDS.has(ats)) for (const s of discover(`${r.apply ?? ""} ${r.website ?? ""} ${r.description ?? ""}`, company).slice(0, 2)) found.set(`${s.ats}:${s.slug}`, s);

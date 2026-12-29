@@ -4,9 +4,11 @@ Ads are read by written rules, not AI. The same ad always gives the same answer,
 
 ## Role
 
-[role.ts](../scraper/classify/role.ts) looks at the job title only. It covers software, full-stack, frontend, backend, mobile, DevOps and cloud, systems, embedded, data engineering, data science, machine learning, security, testing and engineering management.
+[role.ts](../scraper/classify/role.ts) looks at the job title. It covers software, full-stack, frontend, backend, mobile, DevOps and cloud, systems, embedded, data engineering, data science, machine learning, security, testing and engineering management.
 
 Sales, design, product management, and mechanical, electrical or civil engineering are left out. An unusual title can be missed.
+
+**"Technical Lead"** is also a title in road building, pharmacy and other trades. When nothing else in the title says which, the ad decides: it stays if it mentions programming, databases, cloud or similar.
 
 ## Location
 

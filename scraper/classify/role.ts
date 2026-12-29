@@ -59,3 +59,17 @@ const TECH: [string, RegExp][] = ([
   ["PyTorch", "pytorch"], ["TensorFlow", "tensorflow"], ["LLMs", "llms?"],
 ] as [string, string][]).map(([n, p]) => [n, new RegExp(`(?<![\\w.])(?:${p})(?![\\w+#])`, "i")]);
 export const classifyTech = (text: string) => TECH.filter(([, r]) => r.test(text)).map(([n]) => n).slice(0, 10);
+
+const LEAD = /\btech(?:nical)? lead\b/;
+/** Titles that are a tech job only because of the words "technical lead", which other trades use too. */
+export const isLooseLead = (title: string) => { const t = fold(title); return LEAD.test(t) && !classifyRole(t.replace(new RegExp(LEAD, "g"), " ")); };
+const OTHER_TRADE = /\b(regulat\w*|cmc|pharm\w*|bio\w*|flowcytometry|clean ?room|blast|rail\w*|transit|transport\w*|highway|roadway|coastal|landfills?|sewer|substation|transmission|turbo\w*|mechani\w*|moulds?|molds?|electroni\w*|electrical|high voltage|power (generation|electronics)|heat pump|e-drives|vehicle assembly|service technician|service tech|hardware|package design|memory layout|baseband|radio|satellite|scada|plc|plantations|protection|document management|ppm|photonics|laser|chief engineer|game night|structures)\b/;
+const IT_TITLE = /\b(software|platform|cloud|data|ai|digital|web|apps?|api|network\w*|security|cyber\w*|automation|banking|systems?|analytics|informati\w+|iam|uam|robotics|microsoft|dynamics|oracle|sap|salesforce|servicenow)\b/;
+const IT_WORDS = ["software (develop|engineer|architect|solution|design|product|deliver|application|system|team|project)\\w*|software ?entwickl\\w*|ohjelmisto\\w*", "(web|mobile|cloud|enterprise|business) app(lication)?s?\\b", "programming", "coding|source code|code review|clean code|codebase", "back-?end|front-?end|full-?stack", "microservices?", "\\bapis?\\b", "devops|ci/cd|continuous integration", "\\bgit(hub|lab)?\\b", "databases?|\\bsql\\b|data ?warehouse|\\betl\\b|data (platform|pipeline|model|engineer|scien|architect)\\w*", "machine learning|artificial intelligence|\\bllms?\\b", "information technology|\\bit (services|consult|infrastructure|system|department|project)\\w*", "computer science|informati(k|que|ca)\\b", "saas", "salesforce|servicenow|\\bsap\\b|oracle|microsoft dynamics|dynamics 365|outsystems|mainframe|cobol", "cyber ?security"].map((w) => new RegExp(w, "i"));
+/** Reads the ad of such a job, so a technical lead for road building doesn't count as software. Without a text there is nothing to judge, so it stays. */
+export function leadsTech(title: string, text: string): boolean {
+  if (text.trim().length < 200) return true;
+  const t = fold(title), signs = IT_WORDS.filter((w) => w.test(text)).length;
+  if (OTHER_TRADE.test(t)) return signs > 1;
+  return signs > 0 || !/\btechnical lead\b/.test(t) || IT_TITLE.test(t) || classifyTech(text).length > 0;
+}

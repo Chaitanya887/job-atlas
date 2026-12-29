@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyLocations } from "../scraper/classify/location.ts";
-import { classifyRole, classifySeniority } from "../scraper/classify/role.ts";
+import { classifyRole, classifySeniority, isLooseLead, leadsTech } from "../scraper/classify/role.ts";
 import { htmlToText, looseName, normName } from "../scraper/classify/text.ts";
 import { findWebsite, nameFromText } from "../scraper/classify/company.ts";
 import { classifyVisa } from "../scraper/classify/visa.ts";
@@ -65,6 +65,13 @@ describe("role", () => {
     "Sales Engineer", "Technical Recruiter", "Mechanical Engineer", "Business Developer", "Product Manager", "Account Manager", "Civil Engineer", "Security Guard",
     "Software Sales Executive", "Real Estate Developer", "Nurse", "Data Entry Clerk", "Barista", "HVAC Systems Engineer", "Business Development Manager - FMCG", "Marketplace Development Manager Spain", "QA Compliance Specialist", "Assistant Engineering Manager", "Quality Manager", "Head Of Data Protection & DPO", "Staff Supplier Quality Engineer", "Backend Retail Assistant/Runner", "Technical Product Manager",
   ])("rejects %s", (t) => expect(classifyRole(t)).toBeNull());
+  it("asks the ad when a title says only technical lead", () => {
+    expect(["Technical Lead", "Blast Technical Lead", "Tech Lead (m/w/d)"].map(isLooseLead)).toEqual([true, true, true]);
+    expect(["Senior Java Developer / Technical Lead", "Software Engineer"].map(isLooseLead)).toEqual([false, false]);
+    const road = "You will prepare drawings for highway projects and lead a team of civil engineers on site. ".repeat(4), it = "You will review code, design microservices and look after our databases and CI/CD. ".repeat(4);
+    expect([leadsTech("Technical Lead", road), leadsTech("Blast Technical Lead", road), leadsTech("Technical Lead, Cleanroom Certification", road + " Knowledge of SQL is a plus.")]).toEqual([false, false, false]);
+    expect([leadsTech("Technical Lead", it), leadsTech("Salesforce Technical Lead", road), leadsTech("Tech Lead", road), leadsTech("Technical Lead", "")]).toEqual([true, true, true, true]);
+  });
   it("reads seniority", () => {
     expect(["Senior Engineer", "Junior Dev", "Staff Engineer", "Software Intern", "Engineer"].map(classifySeniority)).toEqual(["senior", "junior", "lead", "intern", "mid"]);
   });
