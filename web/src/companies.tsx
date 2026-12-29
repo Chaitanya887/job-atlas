@@ -81,7 +81,7 @@ export function CompaniesPage({ data, params }: { data: Data; params: URLSearchP
   );
 }
 
-export function CompanyPage({ data, id, keepUS }: { data: Data; id: string; keepUS: (on: boolean) => void }) {
+export function CompanyPage({ data, id, showUS }: { data: Data; id: string; showUS: () => void }) {
   const c = data.companies.find((x) => x.id === id);
   const jobs = useMemo(() => data.jobs.filter((j) => j.cid === id).sort((a, b) => dateOf(b).localeCompare(dateOf(a))), [data.jobs, id]);
   if (!c && data.rest === "loading") return <Empty title="Loading company…" />;
@@ -104,8 +104,8 @@ export function CompanyPage({ data, id, keepUS }: { data: Data; id: string; keep
       </div>
       <h2 className="mt-8 mb-2 text-lg font-semibold">{jobs.length ? `${fmt(jobs.length)} open tech ${jobs.length === 1 ? "job" : "jobs"}` : usHidden ? "Open tech jobs" : c.unread ? "Its jobs aren't listed here" : "No matching tech jobs open today"}</h2>
       {c.unread && <p className="mb-3 max-w-[65ch] text-muted">It may well be hiring. Use the button above to look on its own site.</p>}
-      {usHidden > 0 && <p className="mb-3 flex flex-wrap items-center gap-3 text-muted">{jobs.length ? "Another " : ""}{fmt(usHidden)} in the US {usHidden === 1 ? "is" : "are"} not shown.<Button size="sm" disabled={data.us === "loading"} onClick={() => keepUS(true)}>{data.us === "loading" ? "Loading US jobs…" : "Include US jobs"}</Button></p>}
-      <ul className={cn("divide-y rounded-lg bg-card", jobs.length > 0 && "border")}>{jobs.slice(0, 300).map((j) => <li key={j.id}><a href={`#/jobs?q=${encodeURIComponent(c.name)}&job=${encodeURIComponent(j.id)}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-soft"><span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{j.title}</span><span className="text-muted">{[...place(j).slice(0, 3), languageNote(j), isOld(j) && "Old ad", j.task && "Paid online task"].filter(Boolean).join(" · ")}</span></span><VisaBadge visa={j.visa} /><span className="w-24 text-right text-muted">{ago(dateOf(j))}</span></a></li>)}</ul>
+      {usHidden > 0 && <p className="mb-3 flex flex-wrap items-center gap-3 text-muted">{jobs.length ? "Another " : ""}{fmt(usHidden)} in the US {usHidden === 1 ? "is" : "are"} not shown.<Button size="sm" disabled={data.us === "loading"} onClick={showUS}>{data.us === "loading" ? "Loading US jobs…" : "Show US jobs"}</Button></p>}
+      <ul className={cn("divide-y rounded-lg bg-card", jobs.length > 0 && "border")}>{jobs.slice(0, 300).map((j) => <li key={j.id}><a href={`#/jobs?q=${encodeURIComponent(c.name)}&job=${encodeURIComponent(j.id)}${j.places[0]!.cc === "US" ? "&country=US" : ""}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-soft"><span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{j.title}</span><span className="text-muted">{[...place(j).slice(0, 3), languageNote(j), isOld(j) && "Old ad", j.task && "Paid online task"].filter(Boolean).join(" · ")}</span></span><VisaBadge visa={j.visa} /><span className="w-24 text-right text-muted">{ago(dateOf(j))}</span></a></li>)}</ul>
       {jobs.length > 300 && <p className="mt-2 text-muted">Showing the newest 300. <a className="text-accent underline" href={`#/jobs?q=${encodeURIComponent(c.name)}`}>See all in Jobs</a></p>}
     </div></main>
   );

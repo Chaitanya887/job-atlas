@@ -21,7 +21,7 @@ export const VISA: Record<VisaStatus, { label: string; help: string; tone: strin
   none: { label: "No sponsorship", help: "The ad says the company will not sponsor.", tone: "bg-no-soft text-no" },
 };
 /** An ad older than this may be left up permanently rather than be a live opening. */
-export const OLD_DAYS = 100;
+export const OLD_DAYS = 90;
 export const isOld = (j: Job) => daysAgo(dateOf(j)) > OLD_DAYS;
 export const needsLanguage = (j: Job) => j.lang?.s === "needed";
 export const languageNote = (j: Job) => (j.lang?.s === "needed" ? `${j.lang.l?.join(" and ")} needed` : j.lang?.s === "plus" ? `${j.lang.l?.join(" or ")} a plus` : "");
@@ -160,12 +160,13 @@ export function keep(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { dispatchEvent(new Event(NOT_SAVED)); }
 }
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-const US_KEY = "ja.us";
-export function useWantUS(params: URLSearchParams) {
-  const [kept, set] = useState(() => { try { return localStorage.getItem(US_KEY) === "1"; } catch { return false; } });
-  const save = useCallback((on: boolean) => { set(on); keep(US_KEY, on ? "1" : "0"); }, []);
-  return [kept || params.get("us") === "1" || list(params, "country").includes("US"), save] as const;
-}
+/** Lists you made yourself. They show everything in them, whatever the filters say. */
+export const OWN_LISTS = ["saved", "applied", "hidden"] as const;
+/** The US is in once it is chosen as a country. Your own lists need it too, because a saved job can be there. */
+export const needsUS = (path: string, params: URLSearchParams, marks: Record<Mark, Set<string>>) => {
+  const own = OWN_LISTS.find((v) => path === "jobs" && v === params.get("view"));
+  return list(params, "country").includes("US") || (!!own && marks[own].size > 0);
+};
 
 /* ---------- address bar holds the page and every filter, so any view can be shared ---------- */
 const subscribe = (f: () => void) => { addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); };

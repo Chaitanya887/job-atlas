@@ -29,8 +29,8 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
 }
 
 export interface Option { value: string; label: string; count: number; group?: string; help?: string; /** shown in place of the count, and keeps the option visible */ note?: string }
-type FacetProps = { title: string; options: Option[]; selected: string[]; onChange: (v: string[]) => void; searchable?: boolean; open?: boolean; find?: string; /** makes a tree: each group's name and count. Options without a group follow at the end */ groups?: [string, number | string][] };
-export function Facet({ title, options, selected, onChange, searchable, open: initial = true, find = "Find a country", groups }: FacetProps) {
+type FacetProps = { title: string; options: Option[]; selected: string[]; onChange: (v: string[]) => void; searchable?: boolean; open?: boolean; find?: string; /** a line under the title */ note?: string; /** makes a tree: each group's name and count. Options without a group follow at the end */ groups?: [string, number | string][] };
+export function Facet({ title, options, selected, onChange, searchable, open: initial = true, find = "Find a country", note, groups }: FacetProps) {
   const [open, setOpen] = useState(initial);
   const [q, setQ] = useState("");
   // Groups start closed unless something in them is already chosen.
@@ -49,6 +49,7 @@ export function Facet({ title, options, selected, onChange, searchable, open: in
       </button>
       {open && (
         <div className="mt-2">
+          {note && <p className="-mt-1 mb-2 text-xs text-muted">{note}</p>}
           {searchable && <input aria-label={`Find in ${title}`} placeholder={find} value={q} onChange={(e) => setQ(e.target.value)} className="mb-2 h-8 w-full rounded-md border bg-card px-2.5 text-[13px] placeholder:text-muted" />}
           <div role="group" aria-label={title} className={cn(searchable && "max-h-80 overflow-y-auto pr-1")}>
             {groups?.map(([g, count], i) => {

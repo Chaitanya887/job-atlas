@@ -50,11 +50,10 @@ test("US jobs failing keeps the others and can be retried", async ({ page }) => 
   await page.route(/\/meta\.json/, async (r) => { const m = await (await r.fetch()).json(); m.files["united-states"] = "United States"; await r.fulfill({ json: m }); });
   await page.route(/companies-us\.json/, (r) => r.fulfill({ json: [] }));
   await page.route(/united-states\.json/, (r) => (down ? r.fulfill({ status: 500 }) : r.fulfill({ json: [{ id: "us:1", title: "Test Engineer", company: "Yank", cid: "yank", src: "lever", places: [{ cc: "US", name: "Austin" }], role: "software", seniority: "mid", remote: false, firstSeen: "2026-12-23", url: "https://example.com", visa: { s: "unknown" }, lang: { s: "english" }, tech: [], read: true }] })));
-  await page.goto("./#/jobs");
-  const before = await count(page);
-  await page.goto("./#/jobs?us=1");
+  await page.goto("./#/jobs?country=DE,US");
   await expect(page.getByText(/^Couldn't load: US jobs\./)).toBeVisible();
-  expect(await count(page)).toBe(before);
+  const before = await count(page); // German jobs, and those open in both countries
+  expect(before).toBeGreaterThan(500);
   down = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect.poll(() => count(page)).toBe(before + 1);

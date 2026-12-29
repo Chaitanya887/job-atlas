@@ -41,7 +41,7 @@ test("filters jobs by visa label and country, and keeps them in the address", as
   await expect.poll(() => count(page, "jobs")).toBe(all);
 });
 
-test("hides jobs that need another language until asked, and old ads too", async ({ page }) => {
+test("hides jobs that need another language until asked", async ({ page }) => {
   await page.goto("./#/jobs");
   const start = await count(page, "jobs");
   const flip = async (name: RegExp) => {
@@ -52,10 +52,6 @@ test("hides jobs that need another language until asked, and old ads too", async
   await flip(/English is enough/);
   await expect(page).toHaveURL(/lang=any/);
   await expect.poll(() => count(page, "jobs")).toBeGreaterThan(start);
-  const all = await count(page, "jobs");
-  await flip(/Hide old ads/);
-  await expect(page).toHaveURL(/old=1/); // on until switched off
-  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(all);
 });
 
 const flip = async (page: Page, name: RegExp) => {
@@ -108,20 +104,47 @@ test("picking North America downloads the US jobs", async ({ page }) => {
   await expect.poll(() => count(page, "jobs")).toBeGreaterThan(0);
 });
 
-test("downloads US jobs only when asked, and remembers the choice", async ({ page }) => {
+test("one age filter, from a day to any age, starting at three months", async ({ page }) => {
+  await page.goto("./#/jobs?group=off");
+  const start = await count(page, "jobs"), seen: number[] = [];
+  const choose = async (name: string) => {
+    if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
+    const b = page.getByRole("group", { name: "Posted within" }).getByRole("button", { name, exact: true });
+    await b.click(); await expect(b).toHaveAttribute("aria-pressed", "true");
+    if (phone(page)) await page.getByRole("button", { name: /^Show / }).click();
+    return count(page, "jobs");
+  };
+  for (const name of ["24 hours", "1 week", "2 weeks", "1 month", "2 months", "3 months", "Any age"]) seen.push(await choose(name));
+  expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  expect(seen[5]).toBe(start); expect(seen[6]).toBeGreaterThan(start);
+  await expect(page).toHaveURL(/days=any/);
+  await page.getByRole("button", { name: "Clear filters" }).first().click();
+  await expect(page).not.toHaveURL(/days=/);
+});
+
+test("US jobs come with the US as a country, not with a switch", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (r) => { if (/united-states|companies-us/.test(r.url())) asked.push(r.url()); });
+  await page.addInitScript(() => localStorage.setItem("ja.us", "1")); // left over from the old switch
   await page.goto("./#/jobs");
   const before = await count(page, "jobs");
   expect(asked).toEqual([]);
-  await flip(page, /Include US jobs/);
-  await expect(page).toHaveURL(/us=1/);
-  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(before);
+  const tickUS = () => inContinent(page, "North America", () => page.locator("label").filter({ hasText: /^United States/ }).click());
+  await expect(page.getByRole("switch", { name: /US jobs/ })).toHaveCount(0);
+  await tickUS();
+  await expect(page).toHaveURL(/country=US/);
+  await expect.poll(() => count(page, "jobs"), { timeout: 30_000 }).toBeGreaterThan(before / 2);
   expect(asked.length).toBeGreaterThan(0);
-  await page.goto("./#/jobs"); await page.reload();
-  await expect.poll(() => count(page, "jobs")).toBeGreaterThan(before);
-  await flip(page, /Include US jobs/);
+  await tickUS();
   await expect.poll(() => count(page, "jobs")).toBe(before);
+});
+
+test("a saved US job shows in your own list", async ({ page }) => {
+  await page.goto("./#/jobs?country=US");
+  await page.getByRole("row").nth(phone(page) ? 0 : 1).getByRole("button").first().click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.goto("./#/jobs?view=saved"); await page.reload();
+  await expect(page.getByText(/^1 jobs$/)).toBeVisible({ timeout: 30_000 });
 });
 
 test("doesn't show a US number before its jobs are loaded", async ({ page }) => {
@@ -131,8 +154,8 @@ test("doesn't show a US number before its jobs are loaded", async ({ page }) => 
     await expect(page.locator("label").filter({ hasText: /^United States/ })).toHaveText(/not loaded/);
     await expect(page.locator("label").filter({ hasText: /^North America/ })).toHaveText(/North America[\d,]+\+$/);
   });
-  await flip(page, /Include US jobs/);
-  await inContinent(page, "North America", async () => { await expect(page.locator("label").filter({ hasText: /^United States/ })).toHaveText(/United States[\d,]+$/); });
+  await page.goto("./#/jobs?country=US"); await page.reload();
+  await inContinent(page, "North America", async () => { await expect(page.locator("label").filter({ hasText: /^United States/ })).toHaveText(/United States[\d,]+$/, { timeout: 30_000 }); });
 });
 
 test("hides paid online tasks until asked, and says what they are", async ({ page }) => {
@@ -336,7 +359,7 @@ test("your own lists don't offer switches that do nothing there", async ({ page 
   await page.goto("./#/jobs?view=saved");
   if (phone(page)) await page.getByRole("button", { name: /^Filters/ }).click();
   await expect(page.getByText(/^Your own lists show every job/)).toBeVisible();
-  await expect(page.getByRole("switch", { name: /^Hide old ads/ })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Posted within" })).toHaveCount(0);
 });
 
 test("lists companies with nothing open, below the ones that are hiring", async ({ page }) => {
@@ -356,8 +379,10 @@ test("lists companies with nothing open, below the ones that are hiring", async 
 test("a company hiring only in the US says so, and shows its jobs on request", async ({ page }) => {
   const res = await page.request.get("./data/companies-us.json"), list = (await res.json()) as { id: string; us: number }[];
   await page.goto(`./#/company/${encodeURIComponent(list[0]!.id)}`);
-  await page.getByRole("button", { name: "Include US jobs" }).click();
+  await page.getByRole("button", { name: "Show US jobs" }).click();
   await expect(page.getByRole("heading", { name: /^[\d,]+ open tech jobs?$/ })).toBeVisible();
+  await page.locator("a[href*='job=']").first().click();
+  await expect(page.getByRole("link", { name: /^View / }).first()).toBeVisible(); // the job opens, though US jobs are off by default
 });
 
 test("a company we can't read is listed with a link to its own site", async ({ page }) => {
