@@ -82,13 +82,14 @@ const DAY = 864e5, AGAIN = 90, SOON = 7, MOVED = 30;
 const dayAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
 export async function findBoards(state: FinderState, more: Entry[], jobsIn: Record<string, number>, limit: number, minutes = 8, moved: Entry[] = []) {
   const today = new Date().toISOString().slice(0, 10), end = Date.now() + minutes * 60_000;
-  if (!state.listed || Date.now() - +new Date(state.listed) > 14 * DAY) {
+  // The lists only keep covered countries, so a new country needs a new reading.
+  if (!state.listed || state.countries !== COUNTRIES.length || Date.now() - +new Date(state.listed) > 14 * DAY) {
     const lists = await Promise.allSettled([wikidata(), yc()]);
     const ok = lists.flatMap((l) => (l.status === "fulfilled" ? l.value : []));
     lists.forEach((l) => l.status === "rejected" && console.warn("finder list failed:", String(l.reason)));
     // A list that failed keeps its previous entries.
     const failed = ["Wikidata", "YC"].filter((_, i) => lists[i]!.status === "rejected");
-    if (ok.length) { state.companies = [...ok, ...state.companies.filter((c) => failed.includes(c.from))]; if (lists.every((l) => l.status === "fulfilled")) state.listed = today; }
+    if (ok.length) { state.companies = [...ok, ...state.companies.filter((c) => failed.includes(c.from))]; if (lists.every((l) => l.status === "fulfilled")) { state.listed = today; state.countries = COUNTRIES.length; } }
   }
   for (const [h, d] of Object.entries(state.checked)) if (Date.now() - +new Date(d) > AGAIN * DAY) delete state.checked[h];
   const seen = new Set<string>();

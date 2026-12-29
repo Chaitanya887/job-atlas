@@ -107,6 +107,39 @@ export async function ie(): Promise<Sponsors[string]> {
   enough(names.size, 1_000, "Irish permits");
   return { source: `Irish government list: got work permits in ${years.sort().join(" or ")}`, url, names: [...names].sort(), fetched: today() };
 }
+
+/** Tech jobs in Canada's occupation list: IT managers, data, software and web, engineers, IT support, and electronics. */
+const TECH_NOC = /^(?:20012|212[123]\d|213[123]\d|222[12]\d|22310)\b/;
+/**
+ * Canadian employers allowed to hire someone from abroad for a tech job in the last two years. Farms, kitchens and building sites,
+ * which are most of the list, are left out, unless they used the stream for tech talent.
+ * The files change four times a year and the site asks for 20 seconds between requests, so a list younger than a week is kept.
+ */
+export async function ca(prev?: Sponsors[string], pause = 20_000): Promise<Sponsors[string]> {
+  if (prev && Date.now() - +new Date(prev.fetched) < 7 * 864e5) return prev;
+  const url = "https://open.canada.ca/data/en/dataset/90fed587-1364-4f33-a9ee-208181dc0b97";
+  const files = [...new Map([...(await getText(url)).matchAll(/https:\/\/[^\s"<>]+tfwp_(\d{4}q\d)_pos_en\.xlsx/g)].map((m) => [m[1]!, m[0]])).entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 8);
+  if (!files.length) throw new Error("Canada: no file link");
+  const names = new Set<string>();
+  for (const [, file] of files) {
+    await new Promise((r) => setTimeout(r, pause));
+    for (const n of lmia(sheet(await getBytes(file, { timeout: 60_000 }, 2)))) names.add(n);
+  }
+  enough(names.size, 1_000, "Canadian employers");
+  return { source: `Canadian government list: allowed to hire from abroad for tech jobs, ${files.at(-1)![0].slice(0, 4)} to ${files[0]![0].slice(0, 4)}`, url, names: [...names].sort(), fetched: today() };
+}
+/** Columns are found by their heading, because their order has changed between years. */
+export function lmia(rows: string[][]): string[] {
+  const top = rows.findIndex((r) => r.includes("Employer")), col = (re: RegExp) => rows[top]?.findIndex((c) => re.test(c)) ?? -1;
+  const stream = col(/stream/i), employer = col(/^employer/i), job = col(/occupation/i);
+  if (top < 0 || stream < 0 || job < 0) throw new Error("Canada: the columns have changed");
+  const names = rows.slice(top + 1).filter((r) => r[employer]?.trim() && (/global talent/i.test(r[stream] ?? "") || TECH_NOC.test((r[job] ?? "").trim())))
+    // "1234567 Ontario Inc. o/a Widget" is known as Widget.
+    .flatMap((r) => r[employer]!.split(/\bo\/a\b|\bt\/a\b|\bd\/?b\/?a\b|\boperating as\b/i)).filter((n) => n.trim() && !/^\W*\d+ (?:canada|ontario|b\.?c|alberta)\b/i.test(n))
+    // "Airbnb Canada ULC" hires as Airbnb.
+    .flatMap((n) => { const full = normName(n), short = full.replace(/(?: (?:of canada|canada|ulc|ltee|limitee))+$/, ""); return short.length > 3 ? [full, short] : [full]; }).filter(Boolean);
+  return [...new Set(names)];
+}
 /** Rows of the first sheet of an Excel file, as text. */
 export function sheet(file: Uint8Array): string[][] {
   const z = unzipSync(file, { filter: (f) => /sharedStrings\.xml$|worksheets\/sheet1\.xml$/.test(f.name) }), text = (re: RegExp) => { const k = Object.keys(z).find((n) => re.test(n)); return k ? strFromU8(z[k]!) : ""; };

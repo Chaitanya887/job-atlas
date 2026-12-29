@@ -12,6 +12,7 @@ export function Elsewhere({ countries, query }: { countries: string[]; query: st
     <div className="border-b px-4 py-2 text-xs text-muted">
       <p>More jobs in {countryName(c)}, on sites we can't include: {elsewhere(c, countryName(c), query).map(([n, u], i) => <span key={n}>{i > 0 && ", "}<a className={link} href={u} target="_blank" rel="noreferrer">{n}</a></span>)}</p>
       {c === "NZ" && <p className="mt-1">New Zealand employers must be accredited to hire on a work visa. <a className={link} href={NZ_CHECK} target="_blank" rel="noreferrer">Check a company</a></p>}
+      {c === "CA" && <p className="mt-1"><a className={link} href="#/overview">How Canadian work permits work</a></p>}
       {c === "US" && <p className="mt-1"><a className={link} href="#/overview">How US work visas work</a></p>}
     </div>
   );

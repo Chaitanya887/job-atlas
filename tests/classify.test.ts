@@ -9,10 +9,10 @@ import { COUNTRIES } from "../shared/countries.ts";
 const loc = (text: string, countryCode?: string) => classifyLocations([{ text, countryCode }]).map((p) => p.cc).join(",");
 
 describe("countries", () => {
-  it("has the 68 agreed countries and none of the excluded ones", () => {
-    expect(COUNTRIES).toHaveLength(68);
+  it("has the 69 agreed countries and none of the excluded ones", () => {
+    expect(COUNTRIES).toHaveLength(69);
     expect(COUNTRIES.map((c) => c.code)).toEqual(expect.not.arrayContaining(["IN", "BD", "LK", "PK", "NP", "RU"]));
-    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(68);
+    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(69);
   });
 });
 
@@ -24,15 +24,25 @@ describe("location", () => {
     ["Paris, France; Bengaluru, India", "FR"], ["London or New York", "GB,US"], ["New York, London", "GB,US"], ["Warsaw, PL", "PL"], ["Israel, Yokneam", "IL"],
   ])("keeps %s", (t, cc) => expect(loc(t)).toBe(cc));
   it.each([
-    "Bengaluru, India", "Hyderabad", "Dhaka, Bangladesh", "Colombo, Sri Lanka", "London, Ontario", "Hamilton, Ontario", "Mumbai, IN", "Toronto, ON", "Toronto, CA",
-    "Chennai, TN", "Bogota, CO", "Vancouver, BC", "Vancouver, CA", "Buenos Aires, AR", "Remote, Canada", "Remote - Brazil", "Victoria, BC", "HQ",
+    "Bengaluru, India", "Hyderabad", "Dhaka, Bangladesh", "Colombo, Sri Lanka", "Mumbai, IN", "Lima, PE", "Tijuana, BC",
+    "Chennai, TN", "Bogota, CO", "Buenos Aires, AR", "Remote - Brazil", "HQ",
   ])("drops %s", (t) => expect(loc(t)).toBe(""));
   it.each([
     "Atlanta, Georgia", "Georgia", "Cambridge, MA", "Paris, Texas", "Birmingham, AL", "Dublin, OH", "Dublin, CA", "Vienna, VA", "Athens, GA", "Lebanon, New Hampshire", "Wilmington, DE", "Chicago, IL",
     "New York", "Remote - US", "Manchester, NH", "Melbourne, FL", "Vancouver, WA", "United States", "San Francisco", "Washington, DC", "Washington, D.C.", "Wellington, FL", "Brisbane, CA", "New York, NY 10001",
   ])("%s is in the US", (t) => expect(loc(t)).toBe("US"));
   it.each([["Hamilton, NZ", "NZ"], ["Cambridge, New Zealand", "NZ"], ["Cambridge, NZ", "NZ"], ["Auckland", "NZ"], ["Perth, WA", "AU"], ["Adelaide, SA", "AU"], ["Newcastle, NSW", "AU"], ["Richmond VIC", "AU"], ["Sydney, New South Wales, Australia", "AU"], ["Melbourne, Victoria", "AU"], ["Sydney NSW 2000", "AU"], ["Perth, Scotland", "GB"], ["Cambridge, UK", "GB"]])("%s -> %s", (t, cc) => expect(loc(t)).toBe(cc));
+  it.each([
+    "London, Ontario", "Hamilton, Ontario", "Toronto, ON", "Toronto, CA", "Vancouver, BC", "Vancouver, CA", "Vancouver", "Remote, Canada", "Victoria, BC", "Cambridge, ON, CA", "Toronto, ON M5V 2T6", "Toronto, CAN",
+    "Montréal", "Québec", "Sydney, NS", "Regina, SK", "St. John's, NL", "Charlottetown, PE", "Fredericton, New Brunswick", "Hybrid (Burnaby, British Columbia, CA)", "Greater Toronto Area", "Halifax, NS",
+  ])("%s is in Canada", (t) => expect(loc(t)).toBe("CA"));
+  it.each([
+    ["Ontario, CA", "US"], ["Ontario, California", "US"], ["New Brunswick, NJ", "US"], ["Vancouver, Washington", "US"], ["Waterloo, IA", "US"], ["Toronto, OH", "US"], ["San Jose, CA", "US"], ["Windsor, CT", "US"],
+    ["Waterloo, Belgium", "BE"], ["London, Waterloo", "GB"], ["Halifax, UK", "GB"], ["Utrecht, NL", "NL"], ["Nitra, SK", "SK"], ["Sydney, NSW", "AU"],
+    ["United States and Canada", "CA,US"], ["Remote - North America", "CA,US"], ["Toronto, ON, New York, NY", "CA,US"], ["San Francisco, CA, Toronto", "CA,US"], ["Seattle, Washington, Vancouver, British Columbia", "CA,US"], ["Berlin; Montréal", "DE,CA"],
+  ])("does not mistake a Canadian name: %s -> %s", (t, cc) => expect(loc(t)).toBe(cc));
   it("names the city", () => {
+    expect(classifyLocations([{ text: "London, Ontario, Canada" }])).toEqual([{ cc: "CA", name: "London" }]);
     expect(classifyLocations([{ text: "Hoboken, NJ, United States" }])).toEqual([{ cc: "US", name: "Hoboken" }]);
     expect(classifyLocations([{ text: "Remote, US" }])).toEqual([{ cc: "US", name: "" }]);
   });
@@ -42,7 +52,7 @@ describe("location", () => {
     expect(rem("Bengaluru, India")).toEqual([{ cc: "RM", name: "India" }]);
     expect(rem("Pune", "IN")).toEqual([{ cc: "RM", name: "India" }]);
     expect(rem("Remote")).toEqual([{ cc: "RM", name: "Remote" }]); expect(rem("Anywhere")).toEqual([{ cc: "RM", name: "Worldwide" }]);
-    expect(rem("Toronto, Canada")).toEqual([]);
+    expect(rem("Bogota, Colombia")).toEqual([]);
     expect(loc("Bengaluru, India")).toBe(""); expect(loc("Bengaluru, India (Hybrid remote)")).toBe("");
   });
   it("trusts a country code over the text", () => {

@@ -19,6 +19,8 @@ Sales, design, product management, and mechanical, electrical or civil engineeri
 - "Dublin, Ohio" is in the US, not Ireland.
 - "Georgia" alone is read as the US state. The country needs Tbilisi, Batumi or a country code.
 - "Cambridge, NZ" is in New Zealand.
+- "London, Ontario" and "Vancouver, BC" are in Canada. "Vancouver, WA" and "Ontario, CA" are in the US.
+- "North America" counts as both Canada and the US.
 - Hamilton, Newcastle and Victoria don't count without a country or state beside them.
 
 On-site and hybrid jobs outside the covered countries are dropped. Remote jobs open to India are kept, under "Remote, no country".

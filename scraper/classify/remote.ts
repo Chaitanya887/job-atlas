@@ -26,7 +26,7 @@ const asia = (s: string) => /\b(?:apac|asia(?:[- ]pacific)?|south asia|asian cou
 /** Names the places in a phrase, or nothing when it holds none we know. */
 function where(s: string): string {
   const known = classifyLocations([{ text: s.replace(/\b(?:and|as well as)\b|\+/g, ";").replace(/,/g, ";") }]).map((p) => (p.cc === REMOTE_CODE ? p.name : countryName(p.cc)));
-  const other = s.match(/\b(?:Canada|Mexico|Brazil|Argentina|Colombia|Chile|LATAM|Latin America|South America|North America|Americas|South Africa|Nigeria|Kenya|Africa|Pakistan|Bangladesh|Sri Lanka)\b/g) ?? [];
+  const other = s.match(/\b(?:Mexico|Brazil|Argentina|Colombia|Chile|LATAM|Latin America|South America|Americas|South Africa|Nigeria|Kenya|Africa|Pakistan|Bangladesh|Sri Lanka)\b/g) ?? [];
   return [...new Set([...known, ...other])].filter((x) => !/^(?:remote|worldwide)$/i.test(x)).slice(0, 6).join(", ");
 }
 

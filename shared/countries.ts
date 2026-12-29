@@ -87,7 +87,10 @@ export const COUNTRIES: Country[] = [
   c("AU", "Australia", "Oceania", "new south wales,queensland,tasmania,nsw,qld", "sydney,melbourne,brisbane,perth,adelaide,canberra,gold coast,hobart,parramatta,geelong,wollongong,north sydney"),
   c("NZ", "New Zealand", "Oceania", "aotearoa", "auckland,wellington,christchurch,dunedin,tauranga,queenstown,palmerston north"),
 
-  // Downloaded by the site only when asked for. US_ONLY in the site and "US last" in location.ts rely on this code.
+  // Victoria, Hamilton, Windsor, Richmond and Surrey are left out: they count only with a province or the country beside them.
+  c("CA", "Canada", "Canada", "kanada,ontario,quebec,british columbia,alberta,manitoba,saskatchewan,nova scotia,new brunswick,newfoundland and labrador,newfoundland,prince edward island,yukon,nunavut,northwest territories,greater toronto area", "toronto,montreal,vancouver,north vancouver,calgary,ottawa,edmonton,winnipeg,quebec city,kitchener,waterloo,mississauga,markham,brampton,burnaby,laval,gatineau,kanata,oakville,etobicoke,north york,richmond hill,guelph,saskatoon,regina,halifax,fredericton,moncton,charlottetown,st. john's,saint john's,kelowna,nanaimo,longueuil,brossard,sherbrooke,saguenay,trois-rivieres,thunder bay,oshawa,lethbridge,whitehorse"),
+
+  // Its file is the biggest, so the site loads it last. US_ONLY in the site and "US last" in location.ts rely on this code.
   c("US", "United States", "United States", "usa,us,u.s.,u.s.a.,united states of america,the united states", "new york,new york city,nyc,manhattan,brooklyn,san francisco,south san francisco,sf bay area,bay area,seattle,boston,chicago,los angeles,austin,denver,dallas,houston,atlanta,miami,san diego,san jose,palo alto,mountain view,menlo park,sunnyvale,santa clara,redwood city,cupertino,san mateo,foster city,oakland,berkeley,santa monica,culver city,irvine,philadelphia,pittsburgh,washington dc,washington d.c.,phoenix,scottsdale,salt lake city,lehi,minneapolis,detroit,nashville,raleigh,charlotte,tampa,orlando,boulder,bellevue,kirkland,redmond,las vegas,portland"),
 ];
 
@@ -102,7 +105,7 @@ export const CONTINENTS = ["Europe", "Asia", "Australia & New Zealand", "North A
 export type Continent = (typeof CONTINENTS)[number];
 const CONTINENT: Record<Region, Continent | undefined> = {
   "Western Europe": "Europe", Nordics: "Europe", "Southern Europe": "Europe", "Central Europe & Baltics": "Europe", "Rest of Europe": "Europe",
-  "East Asia": "Asia", "Southeast Asia": "Asia", "Middle East": "Asia", Oceania: "Australia & New Zealand", "United States": "North America", Remote: undefined,
+  "East Asia": "Asia", "Southeast Asia": "Asia", "Middle East": "Asia", Oceania: "Australia & New Zealand", Canada: "North America", "United States": "North America", Remote: undefined,
 };
 /** Undefined for remote jobs that name no country. */
 export const continentOf = (code: string): Continent | undefined => (code === "EG" ? "Africa" : CONTINENT[regionOf(code)]);

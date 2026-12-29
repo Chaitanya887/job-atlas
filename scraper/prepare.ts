@@ -7,7 +7,7 @@ import { csvObjects } from "./csv.ts";
 import { aggregator, storesignal } from "./sources/seeds.ts";
 import { clean, type PrepareReport, type Step } from "./log.ts";
 import { findBoards, movedBoards } from "./sources/finder.ts";
-import { community, ie, japanDev, nl, tokyoDev, uk, us } from "./sources/sponsors.ts";
+import { ca, community, ie, japanDev, nl, tokyoDev, uk, us } from "./sources/sponsors.ts";
 import { companyId } from "./identity.ts";
 import { store, type Curated } from "./store.ts";
 
@@ -34,13 +34,14 @@ const direct = new Set(store.jobs().filter((j) => !FEEDS.has(j.board.split(":")[
 const feedOnly = store.companies().filter((c) => c.website && c.open > 0 && !direct.has(companyId(c.name))).map((c) => ({ name: c.name, website: c.website!, country: c.countries[0] ?? "US", from: "feeds" }));
 const jobsIn = Object.fromEntries(Object.entries(store.meta()?.byCountry ?? {}).map(([k, v]) => [k, v.jobs]));
 
-const [finder, usa, irl, gb, ned, jd, td, com, s1, s2] = await Promise.all([
-  attempt("Company finder", () => findBoards(store.finder(), feedOnly, jobsIn, Number(process.env.FINDER_LIMIT ?? 300), 8, movedBoards([...boards.values()])), BOARDS), attempt("US H-1B data", us, oldList("US"), names), attempt("Irish permits", ie, oldList("IE"), names),
+const [finder, can, usa, irl, gb, ned, jd, td, com, s1, s2] = await Promise.all([
+  attempt("Company finder", () => findBoards(store.finder(), feedOnly, jobsIn, Number(process.env.FINDER_LIMIT ?? 300), 8, movedBoards([...boards.values()])), BOARDS), attempt("Canadian work permit list", () => ca(sponsors.CA), oldList("CA"), names), attempt("US H-1B data", us, oldList("US"), names), attempt("Irish permits", ie, oldList("IE"), names),
   attempt("UK register", uk, oldList("GB"), names), attempt("Dutch register", nl, oldList("NL"), names), attempt("Japan Dev", () => japanDev(prevCurated, Number(process.env.JAPAN_LIMIT ?? 500)), KEPT, (v) => count(v.curated)),
   attempt("TokyoDev", tokyoDev, KEPT, count), attempt("Community list", community, KEPT, (v) => count(v.curated)), attempt("Board directory", storesignal, BOARDS, count), attempt("Extra boards list", aggregator, BOARDS, count),
 ]);
 if (gb) sponsors.GB = gb;
 if (ned) sponsors.NL = ned;
+if (can) sponsors.CA = can;
 if (usa) sponsors.US = usa;
 if (irl) sponsors.IE = irl;
 if (finder) {

@@ -21,7 +21,7 @@ export type Sponsors = Record<string, { source: string; url: string; names: stri
 export interface Curated { name: string; country: string; source: string; url: string; certain: boolean; website?: string; fetched?: string }
 
 /** Companies whose own sites are searched for a hiring board, and when each site was last visited. */
-export interface FinderState { listed: string; companies: { name: string; website: string; country: string; from: string }[]; checked: Record<string, string> }
+export interface FinderState { listed: string; /** how many countries were covered when the lists were read */ countries?: number; companies: { name: string; website: string; country: string; from: string }[]; checked: Record<string, string> }
 
 export interface ShardResult {
   key: string; ok: boolean; error?: string; total: number; jobs: Job[];

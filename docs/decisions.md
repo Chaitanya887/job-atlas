@@ -10,7 +10,9 @@ Version 2 adds the US, Australia and New Zealand, eight more feeds, the company 
 
 > **US visa background.** H-1B places are drawn in a yearly lottery that favours higher pay, with the next registration expected around March 2027. A $100,000 fee on new petitions for people abroad was extended to September 2027 but is blocked in court for now. This comes from law firm summaries read in December 2026, not from government pages. Check [USCIS](https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations) before relying on it.
 
-**Past approvals have their own label.** The US and Irish lists show who got approvals in earlier years, not who holds a licence today. Calling those companies "Known sponsor" would promise too much.
+**Canada was added on 29 December 2026.** It had been left out only because nobody asked for it, and its places were recognised and dropped. A sample of about 1,900 hiring pages pointed to roughly 5,000 Canadian tech jobs. It has an official list of employers allowed to hire from abroad, and its work permits for tech jobs need no lottery.
+
+**Past approvals have their own label.** The US, Irish and Canadian lists show who got approvals in earlier years, not who holds a licence today. Calling those companies "Known sponsor" would promise too much.
 
 **The experience filter is off until you set it.** Nothing is assumed about the visitor. Jobs that don't state a number stay visible.
 

@@ -67,7 +67,7 @@ export function updateBoards(boards: Board[], results: ShardResult[], jobs: Job[
 
 type Evidence = Company["evidence"][number];
 /** These lists show who got approvals in earlier years, not who holds a licence today. */
-const PAST = new Set(["US", "IE"]);
+const PAST = new Set(["US", "IE", "CA"]);
 export class SponsorIndex {
   #exact = new Map<string, Set<string>>();
   #loose = new Map<string, Set<string>>();

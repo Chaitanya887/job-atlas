@@ -1,4 +1,5 @@
 /** What the scanner does when a source answers badly. */
+import { COUNTRIES } from "../shared/countries.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ADAPTERS, each } from "../scraper/adapters/index.ts";
 import { resolveCompanies } from "../scraper/identity.ts";
@@ -60,7 +61,7 @@ describe("company finder", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     answer((u) => (/down/.test(u) ? new Response("", { status: 503 }) : board));
     const today = new Date().toISOString().slice(0, 10);
-    const { state } = await findBoards({ listed: today, companies: [c, { ...c, website: "https://down.com" }], checked: {} }, [], {}, 10);
+    const { state } = await findBoards({ listed: today, countries: COUNTRIES.length, companies: [c, { ...c, website: "https://down.com" }], checked: {} }, [], {}, 10);
     expect(state.checked["acme.com"]).toBe(today);
     const age = Math.round((+new Date(today) - +new Date(state.checked["down.com"]!)) / 864e5);
     expect(age).toBe(83);
@@ -72,7 +73,7 @@ describe("company finder", () => {
     const today = new Date().toISOString().slice(0, 10), b = (slug: string, more = {}) => ({ ats: "greenhouse", slug, name: "", url: "", fails: 2, ...more });
     const moved = movedBoards([b("gone-co"), b("fine", { fails: 1 }), b("known", { website: "https://known.org", lastOk: "2026-01-01" }), b("recent")]);
     expect(moved.map((m) => m.website)).toEqual(["https://known.org", "https://goneco.com", "https://recent.com"]);
-    const { boards } = await findBoards({ listed: today, companies: [], checked: { "known.org": "2026-01-01", "recent.com": today } }, [], {}, 9, 8, moved);
+    const { boards } = await findBoards({ listed: today, countries: COUNTRIES.length, companies: [], checked: { "known.org": "2026-01-01", "recent.com": today } }, [], {}, 9, 8, moved);
     expect(new Set(asked)).toEqual(new Set(["known.org", "goneco.com"]));
     expect(boards).toHaveLength(2);
   });

@@ -8,7 +8,7 @@ describe("continents", () => {
     for (const k of CONTINENTS) expect(COUNTRIES.some((c) => continentOf(c.code) === k), k).toBe(true);
     expect(continentOf("RM")).toBeUndefined();
   });
-  it.each([["DE", "Europe"], ["SE", "Europe"], ["GE", "Europe"], ["JP", "Asia"], ["AE", "Asia"], ["TR", "Asia"], ["EG", "Africa"], ["AU", "Australia & New Zealand"], ["US", "North America"]])("%s is in %s", (c, k) => expect(continentOf(c)).toBe(k));
+  it.each([["DE", "Europe"], ["SE", "Europe"], ["GE", "Europe"], ["JP", "Asia"], ["AE", "Asia"], ["TR", "Asia"], ["EG", "Africa"], ["AU", "Australia & New Zealand"], ["US", "North America"], ["CA", "North America"]])("%s is in %s", (c, k) => expect(continentOf(c)).toBe(k));
   it("count a job in several countries once", () => { expect(withContinents(["DE", "FR", "JP", "RM"]).sort()).toEqual(["Asia", "DE", "Europe", "FR", "JP", "RM"]); });
   it("list the busiest country first", () => { expect(countryOptions(["FR", "DE", "FR"], { FR: 1, DE: 2 }).options.map((o) => o.value)).toEqual(["DE", "FR"]); });
   it("count as one choice when picked whole", () => {

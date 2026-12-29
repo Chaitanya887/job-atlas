@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ADAPTERS, FEEDS, parseHiring, valid } from "../scraper/adapters/index.ts";
 import { allowed } from "../scraper/sources/finder.ts";
-import { sheet } from "../scraper/sources/sponsors.ts";
+import { lmia, sheet } from "../scraper/sources/sponsors.ts";
 import { discover } from "../scraper/sources/seeds.ts";
 import { elsewhere } from "../shared/elsewhere.ts";
 import { COUNTRIES } from "../shared/countries.ts";
@@ -69,4 +69,13 @@ it("reads rows from an Excel file", () => {
 
 it("builds a valid link for every country and any search", () => {
   for (const c of COUNTRIES) for (const q of ["", "C++ / Go", "エンジニア"]) for (const [name, url] of elsewhere(c.code, c.name, q)) { expect(() => new URL(url), `${c.code} ${name}`).not.toThrow(); expect(url).not.toMatch(/\{[qd]\}|\/\/-|undefined/); }
+});
+
+it("keeps only Canadian employers approved for tech jobs", () => {
+  const top = ["Province/Territory", "Program Stream", "Employer", "Address", "Occupation", "Approved Positions"], row = (stream: string, employer: string, job: string) => ["Ontario   ", stream, employer, "Toronto, ON", job, "1"];
+  expect(lmia([["Employers Who Were Issued a Positive LMIA"], top,
+    row("High Wage   ", "Acme Canada Inc.", "21232-Software developers and programmers"), row("Low Wage", "Tasty Farms Ltd.", "85100-Livestock labourers"), row("Low Wage", "Grill House", "63200-Cooks"),
+    row("Global Talent Stream  ", "Pixel Studio Ltd.", "51120-Producers, directors"), row("High Wage", "1234567 Ontario Inc. o/a Widgetry", "21231-Software engineers and designers"), ["Notes: numbers are rounded"],
+  ])).toEqual(["acme canada", "acme", "pixel studio", "widgetry"]);
+  expect(() => lmia([["Something", "else"]])).toThrow(/columns/);
 });

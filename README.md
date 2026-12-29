@@ -26,7 +26,7 @@ It is free, needs no account, and updates daily. Every job links back to the ori
 | Asia | Japan, China, Hong Kong, Taiwan, South Korea, Singapore, Vietnam, Thailand, Malaysia, Indonesia, Philippines, United Arab Emirates, Saudi Arabia, Qatar, Bahrain, Kuwait, Oman, Israel, Jordan, Lebanon, Turkey |
 | Africa | Egypt |
 | Australia & New Zealand | Both |
-| North America | United States, loaded only when you ask for it |
+| North America | United States, Canada |
 | Remote, no country | Remote jobs that name no single country |
 
 The full list is in [shared/countries.ts](shared/countries.ts).
@@ -37,7 +37,7 @@ The full list is in [shared/countries.ts](shared/countries.ts).
 |---|---|
 | Visa in ad | The ad itself offers visa support. |
 | Known sponsor | The company is a confirmed sponsor in the job's country. This job may still not be sponsored. |
-| Sponsored before | Government records show approvals in an earlier year (Ireland, US). It may not sponsor now. |
+| Sponsored before | Government records show approvals in an earlier year (Ireland, Canada, US). It may not sponsor now. |
 | Relocation help | The ad offers relocation help but doesn't mention a visa. |
 | Possible sponsor | A similar name is on a register, or the source is less certain. Check it. |
 | Unknown | No evidence either way. |
@@ -124,7 +124,7 @@ The browser tests need job data first (see above) and a browser: run `npx playwr
 ## Limits
 
 - Jobs posted only on sites that can't be read are missing. Mainland China, Taiwan, Vietnam and Thailand are thinner for this reason.
-- Official sponsor lists are matched for the UK, the Netherlands, Ireland and the US only. Elsewhere, evidence comes mostly from the ads.
+- Official sponsor lists are matched for the UK, the Netherlands, Ireland, Canada and the US only. Elsewhere, evidence comes mostly from the ads.
 - H-1B and Irish permit data show past approvals, not a promise.
 - "English is enough" means the ad asks for no other language. The team may still use one.
 - Company logos load from DuckDuckGo's icon service, so your browser contacts it. Your saved jobs and preferences are not sent anywhere.

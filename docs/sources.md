@@ -20,7 +20,7 @@ Each feed is named on the site, and its jobs link back to it.
 | Feed | Covers | Notes |
 |---|---|---|
 | [Arbeitnow](https://www.arbeitnow.com) | Mostly Germany and Europe | |
-| [Himalayas](https://himalayas.app) | Remote | Every remote tech job open to India, plus the first pages for selected countries in Asia, the Middle East, Egypt, Australia and New Zealand. Ads open to more than eight countries are shown for India only |
+| [Himalayas](https://himalayas.app) | Remote | Every remote tech job open to India, plus the first pages for selected countries in Asia, the Middle East, Egypt, Australia, New Zealand and Canada. Ads open to more than eight countries are shown for India only |
 | [4dayweek.io](https://4dayweek.io) | Worldwide | Lists ordinary jobs too. Asks for a link back |
 | [Platsbanken](https://arbetsformedlingen.se/platsbanken) | Sweden | Public employment service, CC0. Many ads are in Swedish |
 | [Czech labour office](https://data.mpsv.cz) | Czechia | Open data. Employers mark jobs open to work-permit or Blue Card holders. Very few ads are in English |
@@ -38,6 +38,7 @@ Each feed is named on the site, and its jobs link back to it.
 | [IND register of recognised sponsors](https://ind.nl/en/public-register-recognised-sponsors) | Netherlands | Known sponsor |
 | [Employment permit statistics](https://enterprise.gov.ie/en/publications/employment-permit-statistics-2025.html) | Ireland | Sponsored before |
 | [USCIS H-1B employer data](https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub) | US | Sponsored before. The newest file found covers 2023 |
+| [LMIA employers list](https://open.canada.ca/data/en/dataset/90fed587-1364-4f33-a9ee-208181dc0b97) | Canada | Sponsored before. The last eight quarters, only employers approved for tech jobs or through the Global Talent Stream. Open Government Licence – Canada |
 | [Japan Dev](https://japan-dev.com) company pages | Japan | Known sponsor, when the page says so |
 | [TokyoDev](https://www.tokyodev.com) | Japan | Possible sponsor |
 | [Community relocation list](https://github.com/kaf-lamed-beyt/orgs-sponsoring-relocation) (2024) | Several | Possible sponsor |
@@ -46,6 +47,8 @@ Each feed is named on the site, and its jobs link back to it.
 An exact name match gives the full label. A near match, or a very common name, only gives "Possible sponsor".
 
 New Zealand has an official [accredited employer checker](https://immigration.govt.nz/work/requirements-for-work-visas/approved-employers/accredited-employer-list) but no download was found, so the site links to it.
+
+Canada's list is read from its public page once a week, with 20 seconds between files, as the site's `robots.txt` asks. Hires that need no LMIA, such as some company transfers, aren't in it. Canada's Job Bank publishes its ads as monthly files, but without employer names or links, so the site links to Job Bank instead.
 
 ## Company finder
 

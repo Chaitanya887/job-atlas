@@ -213,6 +213,7 @@ test("shows hidden gems and a company page", async ({ page }) => {
 test("coverage lists all regions and no excluded country", async ({ page }) => {
   await page.goto("./#/overview");
   for (const r of ["Europe", "Asia", "Australia & New Zealand", "North America", "Africa"]) await expect(page.getByRole("heading", { name: r, exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Canada", exact: true })).toBeVisible();
   for (const c of ["India", "Bangladesh", "Sri Lanka", "Pakistan"]) await expect(page.getByRole("cell", { name: c, exact: true })).toHaveCount(0);
 });
 

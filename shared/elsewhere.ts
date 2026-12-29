@@ -33,6 +33,7 @@ const SITES: Record<string, Site[]> = {
   AE: [bayt("uae"), ...gulf], SA: [bayt("saudi-arabia"), ...gulf], QA: [bayt("qatar"), ...gulf], BH: [bayt("bahrain"), ...gulf], KW: [bayt("kuwait"), ...gulf], OM: [bayt("oman"), ...gulf],
   JO: [bayt("jordan"), ["Akhtaboot", "https://www.akhtaboot.com/"]], LB: [bayt("lebanon")], EG: [["Wuzzuf", "https://wuzzuf.net/search/jobs/?q={q}"], bayt("egypt")], IL: [["Drushim", "https://www.drushim.co.il/"]], TR: [["Kariyer.net", "https://www.kariyer.net/is-ilanlari?kw={q}"], indeed("tr")],
   AU: [["Seek", "https://www.seek.com.au/{d}-jobs"], indeed("au")], NZ: [["Seek", "https://nz.seek.com/{d}-jobs"], ["Trade Me Jobs", "https://www.trademe.co.nz/a/jobs"], indeed("nz")],
+  CA: [["Job Bank", "https://www.jobbank.gc.ca/jobsearch/jobsearch?searchstring={q}"], indeed("ca"), ["Talent.com", "https://ca.talent.com/jobs?k={q}&l=Canada"]],
   US: [indeed("www"), ["Dice", "https://www.dice.com/jobs?q={q}"], ["Wellfound", "https://wellfound.com/jobs"], ["Y Combinator", "https://www.ycombinator.com/jobs"]],
 };
 
