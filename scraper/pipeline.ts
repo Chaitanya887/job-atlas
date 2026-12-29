@@ -1,5 +1,4 @@
 import type { Board, Company, Job, Role, Visa } from "../shared/types.ts";
-import { US } from "../shared/countries.ts";
 import { boardKey } from "../shared/types.ts";
 import { fold, looseName, normName, prettySlug } from "./classify/text.ts";
 import { FEEDS } from "./adapters/index.ts";
@@ -162,9 +161,7 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
   // Remember what was learned on earlier days, when descriptions were read.
   const known = new Set(famous.map(normName));
   const out: Company[] = [];
-  for (const [id, every] of Map.groupBy(jobs, (j) => who(j.company).id)) {
-    // US jobs are counted apart, because the site leaves them out until asked.
-    const abroad = every.filter((j) => j.places[0]!.cc !== US), js = abroad.length ? abroad : every;
+  for (const [id, js] of Map.groupBy(jobs, (j) => who(j.company).id)) {
     const board = js.map((j) => boardBy.get(j.board)).find((b) => b && !FEEDS.has(b.ats));
     const i = info.get(id);
     if (board) { board.about ??= i?.about; board.website ??= i?.website; }
@@ -181,7 +178,7 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
     out.push({
       id, name, website: board?.website ?? i?.website, about: board?.about ?? i?.about, careers: board?.url ?? js[0]!.url, evidence,
       countries: top(js.flatMap((j) => [...new Set(j.places.map((p) => p.cc))]), 30), roles: top(js.map((j) => j.role), 14) as Role[], tech: top(js.flatMap((j) => j.tech), 8),
-      open: abroad.length, ...(every.length > abroad.length && { us: every.length - abroad.length }), newWeek, statedJobs: stated, gem,
+      open: js.length, newWeek, statedJobs: stated, gem,
     });
   }
   // Known visa sponsors with no matching opening today are still worth knowing about.
@@ -191,5 +188,5 @@ export function buildCompanies(jobs: Job[], boards: Board[], index: SponsorIndex
     out.push({ id, name: cs[0]!.name, website: cs[0]!.website, careers: cs[0]!.website || cs[0]!.url, evidence: index.evidence(cs[0]!.name), countries: [...new Set(cs.map((c) => c.country))], roles: [], tech: [], open: 0, newWeek: 0, statedJobs: 0, gem: 0 });
   }
   if (new Set(out.map((c) => c.id)).size !== out.length) throw new Error("duplicate company ids");
-  return out.sort((a, b) => b.open - a.open || (b.us ?? 0) - (a.us ?? 0));
+  return out.sort((a, b) => b.open - a.open);
 }

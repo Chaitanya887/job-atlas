@@ -29,9 +29,7 @@ export function publish(jobs: Job[], companies: Company[], boards: Board[], resu
   const sources = results.length ? scanned : previous?.sources ?? [];
   const updatedAt = results.length || !previous ? new Date().toISOString() : previous.updatedAt;
   const meta: Meta = { updatedAt, jobs: jobs.length, companies: companies.length, boardsTracked: boards.length, byCountry, sources };
-  const usOnly = (c: Company) => !c.open && !!c.us;
-  write(`${OUT}/companies.json`, companies.filter((c) => !usOnly(c)));
-  write(`${OUT}/companies-us.json`, companies.filter(usOnly));
+  write(`${OUT}/companies.json`, companies);
   write(`${OUT}/companies-quiet.json`, quiet);
   write(`${OUT}/meta.json`, { ...meta, files });
   return meta;

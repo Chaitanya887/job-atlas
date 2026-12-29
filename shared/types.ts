@@ -104,10 +104,7 @@ export interface Company {
   countries: string[];
   roles: Role[];
   tech: string[];
-  /** open jobs outside the US */
   open: number;
-  /** open jobs in the US only */
-  us?: number;
   newWeek: number;
   /** jobs whose ad offers visa sponsorship */
   statedJobs: number;

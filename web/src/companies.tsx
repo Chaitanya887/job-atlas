@@ -81,12 +81,12 @@ export function CompaniesPage({ data, params }: { data: Data; params: URLSearchP
   );
 }
 
-export function CompanyPage({ data, id, showUS }: { data: Data; id: string; showUS: () => void }) {
+export function CompanyPage({ data, id }: { data: Data; id: string }) {
   const c = data.companies.find((x) => x.id === id);
   const jobs = useMemo(() => data.jobs.filter((j) => j.cid === id).sort((a, b) => dateOf(b).localeCompare(dateOf(a))), [data.jobs, id]);
   if (!c && data.rest === "loading") return <Empty title="Loading company…" />;
   if (!c) return <Empty title="Company not found"><p>It may have no open tech jobs any more.</p><a className={buttonClass({ className: "mt-3" })} href="#/companies">All companies</a></Empty>;
-  const usHidden = data.us === "on" ? 0 : c.us ?? 0;
+  const waiting = data.us === "loading" && jobs.length < c.open;
   return (
     <main className="h-full overflow-y-auto"><div className="mx-auto max-w-4xl px-4 py-6">
       <button type="button" onClick={() => (history.length > 1 ? history.back() : (location.hash = "#/companies"))} className="mb-5 inline-flex items-center gap-1.5 text-muted hover:text-accent"><ArrowLeft className="size-4" />Back</button>
@@ -102,10 +102,10 @@ export function CompanyPage({ data, id, showUS }: { data: Data; id: string; show
             {!c.statedJobs && !c.evidence.length && <li className="text-muted">None found yet. Public lists only cover the UK, the Netherlands, Ireland and the US, so ask the company directly.</li>}{c.countries.includes("NZ") && <li><a className="underline hover:text-accent" href={NZ_CHECK} target="_blank" rel="noreferrer">Check whether it is accredited in New Zealand</a></li>}</ul></section>
         <section><h2 className="mb-2 font-semibold">Hiring in</h2><p>{c.countries.map(countryName).join(", ") || <span className="text-muted">{c.unread ? "Not known, because its jobs are on a site we can't read yet." : "No matching tech job open today. Its careers page may list other jobs."}</span>}</p>{c.tech.length > 0 && <><h2 className="mt-4 mb-2 font-semibold">Skills they ask for</h2><div className="flex flex-wrap gap-1.5">{c.tech.map((t) => <Badge key={t} className="bg-soft">{t}</Badge>)}</div></>}</section>
       </div>
-      <h2 className="mt-8 mb-2 text-lg font-semibold">{jobs.length ? `${fmt(jobs.length)} open tech ${jobs.length === 1 ? "job" : "jobs"}` : usHidden ? "Open tech jobs" : c.unread ? "Its jobs aren't listed here" : "No matching tech jobs open today"}</h2>
+      <h2 className="mt-8 mb-2 text-lg font-semibold">{jobs.length ? `${fmt(jobs.length)} open tech ${jobs.length === 1 ? "job" : "jobs"}` : c.open ? "Open tech jobs" : c.unread ? "Its jobs aren't listed here" : "No matching tech jobs open today"}</h2>
       {c.unread && <p className="mb-3 max-w-[65ch] text-muted">It may well be hiring. Use the button above to look on its own site.</p>}
-      {usHidden > 0 && <p className="mb-3 flex flex-wrap items-center gap-3 text-muted">{jobs.length ? "Another " : ""}{fmt(usHidden)} in the US {usHidden === 1 ? "is" : "are"} not shown.<Button size="sm" disabled={data.us === "loading"} onClick={showUS}>{data.us === "loading" ? "Loading US jobs…" : "Show US jobs"}</Button></p>}
-      <ul className={cn("divide-y rounded-lg bg-card", jobs.length > 0 && "border")}>{jobs.slice(0, 300).map((j) => <li key={j.id}><a href={`#/jobs?q=${encodeURIComponent(c.name)}&job=${encodeURIComponent(j.id)}${j.places[0]!.cc === "US" ? "&country=US" : ""}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-soft"><span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{j.title}</span><span className="text-muted">{[...place(j).slice(0, 3), languageNote(j), isOld(j) && "Old ad", j.task && "Paid online task"].filter(Boolean).join(" · ")}</span></span><VisaBadge visa={j.visa} /><span className="w-24 text-right text-muted">{ago(dateOf(j))}</span></a></li>)}</ul>
+      {waiting && <p role="status" className="mb-3 text-muted">Loading US jobs…</p>}
+      <ul className={cn("divide-y rounded-lg bg-card", jobs.length > 0 && "border")}>{jobs.slice(0, 300).map((j) => <li key={j.id}><a href={`#/jobs?q=${encodeURIComponent(c.name)}&job=${encodeURIComponent(j.id)}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-soft"><span className="min-w-0 flex-1 basis-60"><span className="block font-medium">{j.title}</span><span className="text-muted">{[...place(j).slice(0, 3), languageNote(j), isOld(j) && "Old ad", j.task && "Paid online task"].filter(Boolean).join(" · ")}</span></span><VisaBadge visa={j.visa} /><span className="w-24 text-right text-muted">{ago(dateOf(j))}</span></a></li>)}</ul>
       {jobs.length > 300 && <p className="mt-2 text-muted">Showing the newest 300. <a className="text-accent underline" href={`#/jobs?q=${encodeURIComponent(c.name)}`}>See all in Jobs</a></p>}
     </div></main>
   );

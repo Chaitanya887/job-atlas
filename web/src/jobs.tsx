@@ -3,7 +3,7 @@ import { Bookmark, Building2, Check, EyeOff, ExternalLink, SlidersHorizontal, Sp
 import MiniSearch from "minisearch";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Company, Role, Seniority, VisaStatus } from "../../shared/types.ts";
-import { ago, cn, countPicks, countryName, countryOptions, dateOf, daysAgo, fmt, fromIndia, isOld, languageNote, lastVisit, LEVEL, list, needsLanguage, OLD_DAYS, OWN_LISTS, place, REMOTE, years, ROLE, setParams, useMedia, usePrefs, useSearchText, VISA, VISA_ORDER, withContinents, yearsIn, type Data, type Job, type MarkApi } from "./lib.ts";
+import { ago, cn, countPicks, countryName, countryOptions, dateOf, daysAgo, fmt, fromIndia, isOld, languageNote, lastVisit, LEVEL, list, needsLanguage, OLD_DAYS, place, REMOTE, years, ROLE, setParams, useMedia, usePrefs, useSearchText, VISA, VISA_ORDER, withContinents, yearsIn, type Data, type Job, type MarkApi } from "./lib.ts";
 import { Elsewhere } from "./elsewhere.tsx";
 import { PrefsPanel, YearsSlider } from "./prefs.tsx";
 import { SOURCE } from "../../shared/sources.ts";
@@ -51,13 +51,13 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
   const sel = { country: list(params, "country"), role: list(params, "role"), level: list(params, "level"), visa: list(params, "visa") };
   const age = AGES.find(([v]) => v === params.get("days"))?.[0] ?? AGE, remote = params.get("remote") === "1", view = params.get("view") ?? "";
   // On unless switched off. Your own lists always show everything you put in them.
-  const ownList = OWN_LISTS.some((v) => v === view), usPicked = sel.country.includes("US");
+  const ownList = view === "saved" || view === "applied" || view === "hidden";
   const tooOld = (j: Job) => age !== "any" && daysAgo(dateOf(j)) > Number(age);
   const english = params.get("lang") !== "any";
   const grouped = params.get("group") !== "off" && !ownList;
   const india = view === "india", unstated = params.get("unstated") === "1", tasks = params.get("tasks") === "1";
   const exp = yearsIn(params.get("exp"));
-  const filterKey = [exp, unstated, tasks, data.us, query, ...Object.values(sel).map(String), age, remote, view, english].join("|");
+  const filterKey = [exp, unstated, tasks, query, ...Object.values(sel).map(String), age, remote, view, english].join("|");
 
   const { rows, counts, other, old, senior, unsure, paid } = useMemo(() => {
     let base = jobs;
@@ -86,14 +86,13 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
     return { rows, counts, other, old, senior, unsure, paid };
   }, [jobs, index, filterKey, marks]);
 
-  const usPending = data.us === "on" ? 0 : data.meta?.byCountry.US?.jobs ?? 0;
+  const usMissing = data.us !== "on" && !!data.meta?.files["united-states"];
   const options = useMemo(() => ({
-    // Picking the US here also downloads its jobs, so it is offered before they are loaded.
-    country: withUS(countryOptions([...jobs.flatMap(values.country), ...(data.meta?.files["united-states"] ? ["US"] : [])], counts.country), usPending),
+    country: withUS(countryOptions([...jobs.flatMap(values.country), ...(usMissing ? ["US"] : [])], counts.country), usMissing ? data.us === "failed" ? "not loaded" : "loading…" : undefined),
     role: (Object.keys(ROLE) as Role[]).map((r): Option => ({ value: r, label: ROLE[r], count: counts.role[r] ?? 0 })),
     level: (Object.keys(LEVEL) as Seniority[]).map((r): Option => ({ value: r, label: LEVEL[r], count: counts.level[r] ?? 0 })),
     visa: VISA_ORDER.map((r): Option => ({ value: r, label: VISA[r].label, help: VISA[r].help, count: counts.visa[r] ?? 0 })),
-  }), [jobs, counts, data.meta, usPending]);
+  }), [jobs, counts, usMissing, data.us]);
 
   const active = Object.values({ ...sel, country: [] }).flat().length + countPicks(sel.country, options.country.options) + (!ownList && age !== AGE ? 1 : 0) + (remote ? 1 : 0) + (exp !== null ? 1 : 0);
   const clear = () => { setQ(""); setParams("jobs", new URLSearchParams(params.get("sort") ? { sort: params.get("sort")! } : {})); };
@@ -111,7 +110,7 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
       {!ownList && <section className="border-b"><YearsSlider label="Your experience" value={exp} onChange={(v) => put("exp", v === null ? null : String(v))} />
         <p className="-mt-1 pb-3 text-xs text-muted">{exp === null ? "Move it to hide jobs that ask for more years than you have." : `Hiding ${fmt(senior)} that ask for more. Jobs that don't say stay visible.`}</p></section>}
       <Facet title="Visa support" options={options.visa} selected={sel.visa} onChange={(v) => put("visa", v)} />
-      <Facet title="Country" options={options.country.options} groups={options.country.groups} selected={sel.country} onChange={(v) => put("country", v)} searchable note={ownList || !data.meta?.files["united-states"] ? undefined : !usPicked ? "US jobs are left out until you choose United States, under North America." : data.us === "loading" ? "Loading US jobs…" : "Most US work visas depend on a yearly lottery."} />
+      <Facet title="Country" options={options.country.options} groups={options.country.groups} selected={sel.country} onChange={(v) => put("country", v)} searchable />
       <Facet title="Role" options={options.role} selected={sel.role} onChange={(v) => put("role", v)} />
       <section className="border-b py-3"><Button size="sm" variant={remote ? "on" : "outline"} aria-pressed={remote} onClick={() => put("remote", remote ? null : "1")}>Remote only</Button></section>
       <Facet title="Seniority" options={options.level} selected={sel.level} onChange={(v) => put("level", v)} />
@@ -138,10 +137,10 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
   const jobId = params.get("job");
   const job = useMemo(() => (jobId ? jobs.find((j) => j.id === jobId) : undefined), [jobs, jobId]);
   // Only certain once every part has loaded.
-  const whole = !data.missing.length && (data.us === "on" || data.us === "off");
+  const whole = !data.missing.length && data.us === "on";
   const lostJob = whole && !!jobId && !job;
   const lost = useMemo(() => { if (!whole || !ownList) return 0; const ids = new Set(jobs.map((j) => j.id)); return [...marks[view as "saved"]].filter((id) => !ids.has(id)).length; }, [whole, ownList, view, jobs, marks]);
-  const [newCount, indiaCount] = useMemo(() => { const js = jobs.filter((j) => !(english && needsLanguage(j)) && !tooOld(j) && (usPicked || j.places[0]!.cc !== "US") && (tasks || !j.task) && !marks.hidden.has(j.id)); return [js.filter(isNew).length, js.filter(fromIndia).length]; }, [jobs, english, age, usPicked, tasks, marks]);
+  const [newCount, indiaCount] = useMemo(() => { const js = jobs.filter((j) => !(english && needsLanguage(j)) && !tooOld(j) && (tasks || !j.task) && !marks.hidden.has(j.id)); return [js.filter(isNew).length, js.filter(fromIndia).length]; }, [jobs, english, age, tasks, marks]);
   const views = [["", "All"], ...(indiaCount ? [["india", `Remote from India (${fmt(indiaCount)})`]] : []), ...(newCount ? [["new", `New since last visit (${fmt(newCount)})`]] : []), ["saved", `Saved (${marks.saved.size})`], ["applied", `Applied (${marks.applied.size})`], ...(marks.hidden.size ? [["hidden", `Hidden (${marks.hidden.size})`]] : [])] as [string, string][];
 
   return (
@@ -160,11 +159,11 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
               {mineSet && <Button size="sm" variant="ghost" onClick={() => setPrefsOpen(true)}>Edit what suits you</Button>}
               {mineSet && <Button size="sm" variant={sort === "-posted" ? "on" : "ghost"} aria-pressed={sort === "-posted"} onClick={() => put("sort", "-posted")}>Newest</Button>}
             </div>
-            <p aria-live="polite" className="ml-auto text-muted tabular-nums">{fmt(rows.length)} jobs</p>
+            <p aria-live="polite" className="ml-auto text-muted tabular-nums">{fmt(rows.length)} jobs{usMissing && data.us === "loading" && ", loading US jobs…"}</p>
             {(active > 0 || q) && <button type="button" onClick={clear} className="font-medium text-accent hover:underline">Clear filters</button>}
           </div>
         </div>
-        {(lost > 0 || lostJob) && <p role="status" className="flex flex-wrap items-center gap-x-3 border-b px-4 py-2 text-muted"><span>{lostJob ? "This job is no longer listed. It may have been filled or closed." : `${fmt(lost)} ${lost === 1 ? "job" : "jobs"} you marked ${lost === 1 ? "is" : "are"} no longer listed, probably filled or closed.`}{data.us === "off" && ' US jobs show only once you choose United States under Country.'}</span>{lostJob && <button type="button" className="font-medium text-accent hover:underline" onClick={() => put("job", null)}>OK</button>}</p>}
+        {(lost > 0 || lostJob) && <p role="status" className="flex flex-wrap items-center gap-x-3 border-b px-4 py-2 text-muted"><span>{lostJob ? "This job is no longer listed. It may have been filled or closed." : `${fmt(lost)} ${lost === 1 ? "job" : "jobs"} you marked ${lost === 1 ? "is" : "are"} no longer listed, probably filled or closed.`}</span>{lostJob && <button type="button" className="font-medium text-accent hover:underline" onClick={() => put("job", null)}>OK</button>}</p>}
         <Elsewhere countries={sel.country} query={query} />
         <div className="min-h-0 flex-1">
           {rows.length
@@ -181,10 +180,10 @@ export function JobsPage({ data, params, marks }: { data: Data; params: URLSearc
   );
 }
 
-/** Until its jobs are loaded, the US has no count that fits the other filters, so it says so instead. */
-function withUS({ options, groups }: ReturnType<typeof countryOptions>, pending: number) {
-  if (!pending) return { options, groups };
-  return { options: options.map((o): Option => (o.value === "US" ? { ...o, note: "not loaded", help: "Choosing it loads the US jobs" } : o)), groups: groups.map(([g, n]): [string, number | string] => [g, g === "North America" ? `${fmt(n)}+` : n]) };
+/** Until the US jobs are in, the US and its continent have no full count, so they say so. */
+function withUS({ options, groups }: ReturnType<typeof countryOptions>, note?: string) {
+  if (!note) return { options, groups };
+  return { options: options.map((o): Option => (o.value === "US" ? { ...o, note } : o)), groups: groups.map(([g, n]): [string, number | string] => [g, g === "North America" ? `${fmt(n)}+` : n]) };
 }
 
 const Why = ({ list }: { list?: string[] }) => <p className="truncate text-xs text-accent">{list?.slice(0, 5).join(" · ") || "No match on what you chose"}</p>;

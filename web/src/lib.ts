@@ -69,7 +69,7 @@ export const fmt = (n: number) => n.toLocaleString("en");
 
 /* ---------- data ---------- */
 const US_FILE = "united-states";
-export interface Data { meta?: SiteMeta; jobs: Job[]; companies: Company[]; loading: boolean; error?: string; /** parts that didn't load, in words */ missing: string[]; retrying: boolean; retry: () => void; /** off, or how far the US download is */ us: "off" | "loading" | "on" | "failed"; /** companies hiring only in the US, and those with no matching job now */ rest: "off" | "loading" | "on" | "failed" }
+export interface Data { meta?: SiteMeta; jobs: Job[]; companies: Company[]; loading: boolean; error?: string; /** parts that didn't load, in words */ missing: string[]; retrying: boolean; retry: () => void; /** how far the US jobs are, which come last */ us: "loading" | "on" | "failed"; /** companies with no matching job now */ rest: "off" | "loading" | "on" | "failed" }
 /** Tries twice, because most failures on a phone are a short loss of signal. */
 const get = <T,>(p: string) => fetchJson<T>(`./data/${p}`);
 export async function fetchJson<T>(url: string, again = true): Promise<T> {
@@ -108,11 +108,11 @@ async function load(attempt: number): Promise<Loaded> {
   if (regions.length && missing.filter((m) => m !== "company details").length === regions.length) throw new Error("no job file loaded");
   return { meta, companies, jobs: usableJobs(parts.flat()), loading: false, missing };
 }
-/** US jobs are a large separate download, fetched the first time they are asked for. */
-export function useData(wantUS: boolean, wantRest: boolean): Data {
+/** US jobs are half of all jobs. They load right after the rest, so the page opens without waiting for them. */
+export function useData(wantRest: boolean): Data {
   const [d, set] = useState<Loaded>({ jobs: [], companies: [], loading: true, missing: [] });
-  const [usa, setUsa] = useState<{ jobs: Job[]; companies: Company[] } | "failed">();
-  const [rest, setRest] = useState<{ us: Company[]; quiet: Company[] } | "failed">();
+  const [usa, setUsa] = useState<Job[] | "failed">();
+  const [rest, setRest] = useState<Company[] | "failed">();
   const [attempt, setAttempt] = useState(0), [retrying, setRetrying] = useState(false);
   const v = d.meta && `?v=${encodeURIComponent(d.meta.updatedAt)}`;
   const retry = useCallback(() => { setUsa((u) => (u === "failed" ? undefined : u)); setRest((x) => (x === "failed" ? undefined : x)); setRetrying(true); setAttempt((n) => n + 1); }, []);
@@ -123,29 +123,26 @@ export function useData(wantUS: boolean, wantRest: boolean): Data {
     return () => { live = false; };
   }, [attempt]);
   useEffect(() => {
-    if (!wantUS || !v || usa) return;
+    if (!v || usa) return;
     let live = true;
-    (d.meta!.files[US_FILE] ? Promise.all([get(`jobs/${US_FILE}.json${v}`).then(usableJobs), get(`companies-us.json${v}`).then(usableCompanies)]) : Promise.resolve([[], []] as [Job[], Company[]]))
-      .then(([jobs, companies]) => live && setUsa({ jobs, companies })).catch((e) => { console.error("Didn't load: US jobs", e); if (live) setUsa("failed"); });
+    (d.meta!.files[US_FILE] ? get(`jobs/${US_FILE}.json${v}`).then(usableJobs) : Promise.resolve<Job[]>([]))
+      .then((jobs) => live && setUsa(jobs)).catch((e) => { console.error("Didn't load: US jobs", e); if (live) setUsa("failed"); });
     return () => { live = false; };
-  }, [wantUS, v, usa]);
+  }, [v, usa]);
   useEffect(() => {
     if (!wantRest || !v || rest) return;
     let live = true;
-    Promise.all([get(`companies-us.json${v}`).then(usableCompanies), get<Partial<Company>[]>(`companies-quiet.json${v}`).then((xs) => usableCompanies(xs.map((c) => ({ countries: [], roles: [], tech: [], open: 0, newWeek: 0, statedJobs: 0, gem: 0, ...c }))))])
-      .then(([us, quiet]) => live && setRest({ us, quiet })).catch((e) => { console.error("Didn't load: companies without jobs", e); if (live) setRest("failed"); });
+    get<Partial<Company>[]>(`companies-quiet.json${v}`).then((xs) => usableCompanies(xs.map((c) => ({ countries: [], roles: [], tech: [], open: 0, newWeek: 0, statedJobs: 0, gem: 0, ...c }))))
+      .then((quiet) => live && setRest(quiet)).catch((e) => { console.error("Didn't load: companies without jobs", e); if (live) setRest("failed"); });
     return () => { live = false; };
   }, [wantRest, v, rest]);
-  const broken = !!d.error || d.missing.length > 0 || (wantUS && usa === "failed") || (wantRest && rest === "failed");
+  const broken = !!d.error || d.missing.length > 0 || usa === "failed" || (wantRest && rest === "failed");
   useEffect(() => { if (broken) { addEventListener("online", retry); return () => removeEventListener("online", retry); } }, [broken, retry]);
   const all = useMemo(() => {
-    const us = !wantUS ? "off" as const : !usa ? "loading" as const : usa === "failed" ? "failed" as const : "on" as const;
+    const us = !usa ? "loading" as const : usa === "failed" ? "failed" as const : "on" as const;
     const more = !wantRest ? "off" as const : !rest ? "loading" as const : rest === "failed" ? "failed" as const : "on" as const;
-    const usOnly = more === "on" ? (rest as { us: Company[] }).us : us === "on" ? (usa as { companies: Company[] }).companies : undefined;
-    // Company figures include the US whenever its companies are listed.
-    const companies = usOnly ? [...d.companies.map((c) => (c.us ? { ...c, open: c.open + c.us, countries: [...c.countries, "US"] } : c)), ...usOnly.map((c) => ({ ...c, open: c.us ?? 0 }))].sort((a, b) => b.open - a.open) : d.companies;
-    return { ...d, us, rest: more, jobs: us === "on" ? usableJobs([...d.jobs, ...(usa as { jobs: Job[] }).jobs]) : d.jobs, companies: more === "on" ? [...companies, ...(rest as { quiet: Company[] }).quiet] : companies };
-  }, [d, usa, wantUS, rest, wantRest]);
+    return { ...d, us, rest: more, jobs: Array.isArray(usa) ? usableJobs([...d.jobs, ...usa]) : d.jobs, companies: more === "on" ? [...d.companies, ...(rest as Company[])] : d.companies };
+  }, [d, usa, rest, wantRest]);
   return useMemo(() => ({ ...all, retrying, retry }), [all, retrying, retry]);
 }
 
@@ -160,13 +157,6 @@ export function keep(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { dispatchEvent(new Event(NOT_SAVED)); }
 }
 const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-/** Lists you made yourself. They show everything in them, whatever the filters say. */
-export const OWN_LISTS = ["saved", "applied", "hidden"] as const;
-/** The US is in once it is chosen as a country. Your own lists need it too, because a saved job can be there. */
-export const needsUS = (path: string, params: URLSearchParams, marks: Record<Mark, Set<string>>) => {
-  const own = OWN_LISTS.find((v) => path === "jobs" && v === params.get("view"));
-  return list(params, "country").includes("US") || (!!own && marks[own].size > 0);
-};
 
 /* ---------- address bar holds the page and every filter, so any view can be shared ---------- */
 const subscribe = (f: () => void) => { addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); };

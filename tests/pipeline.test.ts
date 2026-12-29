@@ -86,10 +86,10 @@ describe("US jobs", () => {
   const us = { cc: "US", name: "Austin" };
   const jobs = [job("a"), job("b", { places: [us] }), job("c", { company: "Yank", board: "lever:yank", places: [us] })];
   const register: Sponsors = { US: { source: "H-1B 2023", url: "https://x.co", names: ["yank"], fetched: T } };
-  it("are counted apart from the rest", () => {
+  it("count like any others", () => {
     const cs = buildCompanies(jobs, [], new SponsorIndex({}, []), [], [], [], T);
-    expect(cs.find((c) => c.id === "acme")).toMatchObject({ open: 1, us: 1, countries: ["GB"] });
-    expect(cs.find((c) => c.id === "yank")).toMatchObject({ open: 0, us: 1, countries: ["US"] });
+    expect(cs.find((c) => c.id === "acme")).toMatchObject({ open: 2, countries: ["GB", "US"] });
+    expect(cs.find((c) => c.id === "yank")).toMatchObject({ open: 1, countries: ["US"] });
   });
   it("show earlier approvals as past, never as a known sponsor", () => {
     const v = new SponsorIndex(register, []).label(jobs[2]!);

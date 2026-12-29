@@ -31,7 +31,7 @@ const KEPT = "so the previous entries were kept", BOARDS = "so no new boards cam
 
 // Companies that so far appear only in a feed, but whose website is known.
 const direct = new Set(store.jobs().filter((j) => !FEEDS.has(j.board.split(":")[0]!)).map((j) => companyId(j.company)));
-const feedOnly = store.companies().filter((c) => c.website && c.open + (c.us ?? 0) > 0 && !direct.has(companyId(c.name))).map((c) => ({ name: c.name, website: c.website!, country: c.countries[0] ?? "US", from: "feeds" }));
+const feedOnly = store.companies().filter((c) => c.website && c.open > 0 && !direct.has(companyId(c.name))).map((c) => ({ name: c.name, website: c.website!, country: c.countries[0] ?? "US", from: "feeds" }));
 const jobsIn = Object.fromEntries(Object.entries(store.meta()?.byCountry ?? {}).map(([k, v]) => [k, v.jobs]));
 
 const [finder, usa, irl, gb, ned, jd, td, com, s1, s2] = await Promise.all([

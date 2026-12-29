@@ -86,7 +86,7 @@ There are two pages: the job site, and the [dashboard](https://chaitanya887.gith
 
 The site is static. It loads the job files when opened and does all searching, filtering and ranking in the browser.
 
-US jobs are in a separate file. It is loaded only when someone chooses the US or North America, opens a list of their own, or asks for it on a company's page, so other visitors don't wait for it. Companies hiring only in the US, and companies with no matching job now, load with the Companies page.
+US jobs are half of all jobs. They load right after the others, so the page opens without waiting for them. Companies with no matching job now load with the Companies page.
 
 "Posted within" starts at 3 months, so older ads are hidden at first, not deleted, because the company still lists them. The starting limit is `OLD_DAYS` in [lib.ts](../web/src/lib.ts).
 

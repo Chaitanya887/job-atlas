@@ -6,7 +6,7 @@ What was chosen for Job Atlas and why, so later changes don't have to guess. New
 
 Version 2 adds the US, Australia and New Zealand, eight more feeds, the company finder, the experience filter, remote eligibility, "Best for you", one row per company, and continents. Its first full scan, on 24 December 2026, took the site from about 19,700 jobs to 69,000, of which about 34,000 are outside the US.
 
-**US jobs are off by default.** There are many of them, and most need a visa that is hard to get. They sit in a separate file so that they don't slow the site down for everyone else.
+**The US is a country like any other.** Its jobs were off by default at first, because there are many of them and most need a visa that is hard to get. Since 29 December 2026 they are always shown. They are half of the download, so they load right after the rest.
 
 > **US visa background.** H-1B places are drawn in a yearly lottery that favours higher pay, with the next registration expected around March 2027. A $100,000 fee on new petitions for people abroad was extended to September 2027 but is blocked in court for now. This comes from law firm summaries read in December 2026, not from government pages. Check [USCIS](https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations) before relying on it.
 
