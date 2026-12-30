@@ -49,6 +49,9 @@ const home = (cc: string, text: string, cities: { word: string; code: string }[]
   return { cc, name: own ? displayCity(own.word) : ["US", "CA", "AU", "NZ"].includes(cc) ? lead(text) : "" };
 };
 
+/** For a text that names several countries. "New York, US or Canada" must not make New York a Canadian city. */
+const shared = (cc: string, text: string, cities: { word: string; code: string }[]): Place => (cities.some((x) => x.code === cc) ? home(cc, text, cities) : { cc, name: "" });
+
 function classifyPiece(text: string, code?: string): Place[] {
   const cc = code?.toUpperCase() === "UK" ? "GB" : code?.toUpperCase();
   const s = fold(text).replace(/\bwashington,? d\.? ?c\b\.?|\bdistrict of columbia\b/, "washington dc")
@@ -65,11 +68,12 @@ function classifyPiece(text: string, code?: string): Place[] {
   const state = US_STATE.test(s.replace(/\bgeorgia\b/, (m) => (names.some((x) => x.code === "GE") ? " " : m)));
 
   // "Lebanon, New Hampshire" is in the US, and so is "Dublin, Ohio".
-  if (state) return OTHER.test(s) && !names.some((x) => x.code === US) ? [] : [...(names.some((x) => x.code === "CA") ? [home("CA", text, cities)] : []), home(US, text, cities)];
+  if (state) return OTHER.test(s) && !names.some((x) => x.code === US) ? [] : [...(names.some((x) => x.code === "CA") ? [shared("CA", text, cities)] : []), home(US, text, cities)];
   // "United Kingdom, Brazil" is a list, so keep the UK.
   if (OTHER.test(s) && !names.length) return [];
   if (names.some((x) => x.code === "HK" || x.code === "TW")) names = names.filter((x) => x.code !== "CN");
-  if (names.length) return [...new Set(names.map((x) => x.code))].map((k) => home(k, text, cities));
+  const codes = [...new Set(names.map((x) => x.code))];
+  if (codes.length) return codes.map((k) => (codes.length > 1 ? shared : home)(k, text, cities));
   if (tail) {
     const iso = tail === "UK" ? "GB" : tail;
     if (cities.some((x) => x.code === iso)) return [home(iso, text, cities)];
@@ -79,7 +83,7 @@ function classifyPiece(text: string, code?: string): Place[] {
       if (OTHER_CITY.test(s)) return [];
       // "Toronto, CA" and "Cambridge, ON, CA" are in Canada. "Toronto, ON, New York, NY" is in both.
       const code = IN_CANADA.test(text), ca = tail === "CA" ? canadian || code : canadian && code;
-      return ca && (tail === "CA") && !cities.some((x) => x.code === US) ? [home("CA", text, cities)] : [...(ca ? [home("CA", text, cities)] : []), home(US, text, cities)];
+      return ca && (tail === "CA") && !cities.some((x) => x.code === US) ? [home("CA", text, cities)] : [...(ca ? [shared("CA", text, cities)] : []), home(US, text, cities)];
     }
     // "Cambridge, NZ" is not the English one.
     if (BY_CODE[iso] && (!cities.length || iso === "NZ" || iso === "AU")) return [home(iso, text, cities.filter((x) => x.code === iso))];

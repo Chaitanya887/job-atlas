@@ -43,6 +43,9 @@ describe("location", () => {
   ])("does not mistake a Canadian name: %s -> %s", (t, cc) => expect(loc(t)).toBe(cc));
   it("names the city", () => {
     expect(classifyLocations([{ text: "London, Ontario, Canada" }])).toEqual([{ cc: "CA", name: "London" }]);
+    const names = (text: string) => classifyLocations([{ text }]).map((p) => `${p.cc} ${p.name}`.trim());
+    expect(names("New York, US, Canada")).toEqual(["CA", "US New York"]); expect(names("Seattle, Washington, Canada")).toEqual(["CA", "US Seattle"]);
+    expect(names("Distributed, Canada, United States")).toEqual(["CA", "US"]); expect(names("Elmira, Ontario, Canada")).toEqual(["CA Elmira"]);
     expect(classifyLocations([{ text: "Hoboken, NJ, United States" }])).toEqual([{ cc: "US", name: "Hoboken" }]);
     expect(classifyLocations([{ text: "Remote, US" }])).toEqual([{ cc: "US", name: "" }]);
   });
@@ -72,6 +75,7 @@ describe("role", () => {
     ["QA Automation Engineer", "qa"], ["QA Expert / Lead (Mobile & BLE)", "qa"], ["Software Development Manager", "management"], ["Head of Engineering", "management"], ["Software Engineer, Marketing Platform", "software"],
   ])("%s -> %s", (t, r) => expect(classifyRole(t)).toBe(r));
   it.each([
+    "CNC Programmer (Mill/5-axis)", "Laser Programmer - Operator", "Team Head Coach Senators Spring AAA Hockey Development", "Mental Health Therapist (Full-Time, Back End Day)", "Web Development Coach",
     "Sales Engineer", "Technical Recruiter", "Mechanical Engineer", "Business Developer", "Product Manager", "Account Manager", "Civil Engineer", "Security Guard",
     "Software Sales Executive", "Real Estate Developer", "Nurse", "Data Entry Clerk", "Barista", "HVAC Systems Engineer", "Business Development Manager - FMCG", "Marketplace Development Manager Spain", "QA Compliance Specialist", "Assistant Engineering Manager", "Quality Manager", "Head Of Data Protection & DPO", "Staff Supplier Quality Engineer", "Backend Retail Assistant/Runner", "Technical Product Manager",
   ])("rejects %s", (t) => expect(classifyRole(t)).toBeNull());

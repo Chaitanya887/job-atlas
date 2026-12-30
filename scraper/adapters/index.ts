@@ -480,8 +480,31 @@ const hackernews: Adapter = {
   },
 };
 
-export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, deel, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews };
-export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews"]);
+const atom = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "", parseTagValue: false });
+/** TokyoDev's own feed of its newest 20 jobs in Japan. Each entry says who may apply and how much Japanese is needed. */
+const tokyodev: Adapter = {
+  boardUrl: () => "https://www.tokyodev.com/jobs",
+  async list() {
+    const feed = atom.parse(await getText("https://www.tokyodev.com/jobs/atom.xml")).feed;
+    if (!feed) throw new Error("unexpected response: no feed");
+    return each(arr(feed.entry), (x) => {
+      const company = decode(str(x.author?.name)), full = decode(str(x.title)), end = ` at ${company}`, says = decode(str(x.summary));
+      const id = /Job\/(\d+)$/.exec(str(x.id))?.[1], url = arr(x.link).find((l) => l.href)?.href;
+      if (!id || !url || !company) throw new Error("no id, link or company");
+      const japanese = /\b(No Japanese|Basic|Conversational|Business|Fluent|Native)(?: Japanese)? required\b/i.exec(says)?.[1];
+      return { id, title: full.endsWith(end) ? full.slice(0, -end.length) : full, url, posted: date(str(x.published)), companyName: company, remote: /\bfully remote\b/i.test(says), description: "",
+        locations: [{ text: /\b(?:Tokyo|Osaka|Kyoto|Fukuoka|Nagoya)\b/.exec(full)?.[0] ?? "", countryCode: "JP" }],
+        ...(/\bapply from abroad\b/i.test(says) ? { visa: { s: "stated" as const, e: "TokyoDev says people can apply for this job from abroad, which normally means the company arranges the visa." } }
+          : /\bresiden\w+ (?:in japan )?(?:required|only)\b/i.test(says) && { visa: { s: "none" as const, e: "TokyoDev says this job is only for people who already live in Japan." } }),
+        ...(japanese && { lang: /^no/i.test(japanese) ? { s: "english" as const } : { s: "needed" as const, l: ["Japanese"], e: `TokyoDev lists the Japanese level needed as "${japanese}".` } }) };
+    });
+  },
+};
+
+export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, deel, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews, tokyodev };
+export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews", "tokyodev"]);
+/** Feeds that only show their newest jobs. A job that is pushed off the end may still be open, so it stays for this many days after posting. */
+export const NEWEST_ONLY: Record<string, number> = { tokyodev: 60 };
 
 const RawJobSchema = z.object({ id: z.string().min(1), title: z.string().trim().min(2).max(300), url: z.url({ protocol: /^https?$/ }) });
 /** Drops malformed entries so one bad job cannot break a board. */

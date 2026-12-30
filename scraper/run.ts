@@ -73,7 +73,7 @@ async function scan(b: Board) {
       jobs.push({
         id, title: r.title.replace(/\s+/g, " ").trim(), board: key, company, places, role, seniority: classifySeniority(r.title), remote,
         ...(remote && { rem: reuse && old.rem ? old.rem : classifyRemote(r.locations.map((l) => l.text).join("; "), places, text ?? "") }), ...(exp && { exp }),
-        posted: r.posted ?? old?.posted, firstSeen: old?.firstSeen ?? today, lastSeen: today, url: r.url, visa: ad, ad, lang: text !== undefined ? classifyLanguage(r.title, text) : old?.lang ?? { s: "unknown" }, v: text !== undefined ? CLASSIFIER : old?.v,
+        posted: r.posted ?? old?.posted, firstSeen: old?.firstSeen ?? today, lastSeen: today, url: r.url, visa: ad, ad, lang: r.lang ?? (text !== undefined ? classifyLanguage(r.title, text) : old?.lang ?? { s: "unknown" }), v: text !== undefined ? CLASSIFIER : old?.v,
         tech: reuse ? old.tech : classifyTech(r.title + "\n" + (text ?? "")), read: reuse || text !== undefined,
       });
     }

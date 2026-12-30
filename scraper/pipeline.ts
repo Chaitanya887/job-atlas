@@ -1,7 +1,7 @@
 import type { Board, Company, Job, Role, Visa } from "../shared/types.ts";
 import { boardKey } from "../shared/types.ts";
 import { fold, looseName, normName, prettySlug } from "./classify/text.ts";
-import { FEEDS } from "./adapters/index.ts";
+import { FEEDS, NEWEST_ONLY } from "./adapters/index.ts";
 import { companyId, type Identity } from "./identity.ts";
 import type { Curated, ShardResult, Sponsors } from "./store.ts";
 
@@ -14,6 +14,13 @@ export function mergeJobs(prev: Job[], results: ShardResult[], today: string, wh
   const failed = new Set(results.filter((r) => !r.ok).map((r) => r.key));
   const jobs = new Map<string, Job>();
   for (const j of prev) {
+    const days = NEWEST_ONLY[j.board.split(":")[0]!];
+    if (days) {
+      // Newer than the oldest one in the feed, but no longer in it: that job was taken down.
+      const oldest = results.find((r) => r.ok && r.key === j.board)?.jobs.map((x) => x.posted ?? today).sort()[0], posted = j.posted ?? j.firstSeen;
+      if (age(posted, today) <= days && !(oldest && posted > oldest)) jobs.set(j.id, j);
+      continue;
+    }
     if (loaded.has(j.board)) continue; // the board loaded, so its new list is the truth
     // Failed or not reached today: keep for up to a week, and flag only real failures.
     if (age(j.lastSeen, today) <= STALE_DAYS) jobs.set(j.id, { ...j, ...((failed.has(j.board) || j.stale) && { stale: true }) });

@@ -2,6 +2,7 @@ import type { Role, Seniority } from "../../shared/types.ts";
 import { fold } from "./text.ts";
 
 const NOT_TECH = new RegExp([
+  "\\b(hockey|football|soccer|basketball|baseball) development\\b|\\b(head|development|cyber ?security) coach\\b|\\btherapist\\b|\\b(cnc|laser) programmer\\b",
   "\\b(business|market\\w*|partner\\w*|sales|property|community) development\\b|\\bassistant engineering manager\\b|\\b(plant|site|facilit\\w+|quality|manufacturing|maintenance) (engineering )?manager\\b|\\bsupplier quality\\b",
   "\\b(sales|pre-?sales|account|marketing|recruit\\w*|talent|sourcer|customer success|customer support|partner(ship)?s?|legal|counsel|paralegal|finance|financial controller|accountant|payroll|procurement|buyer|hr|people|retail|waiter|waitress|kitchen|cook|chef|warehouse|copywriter|teacher|tutor|trainer|instructor|nurse|physician|lawyer)\\b",
   "\\b(mechanical|electrical|civil|structural|chemical|process|manufacturing|production|industrial|hvac|building|maintenance|field service|piping|geotechnical|environmental|acoustic\\w*|optical|optics|thermal|rf|analog|railway|rail|signalling|traction|automotive technician|power systems?|high voltage|hydraulic|marine|naval|aerospace structures|audiovisual|av|quality assurance (manager|specialist|officer|associate)|validation engineer|cqv|gmp)\\b",

@@ -74,7 +74,7 @@ The company is added at the next daily scan.
 ### Add a source
 
 1. Read its terms and `robots.txt` first. If they forbid this use, add it as a link instead.
-2. Write a reader in [adapters/index.ts](../scraper/adapters/index.ts) and add it to `ADAPTERS`. Make it throw an error when the response looks wrong. If it lists many companies, add it to `FEEDS` as well.
+2. Write a reader in [adapters/index.ts](../scraper/adapters/index.ts) and add it to `ADAPTERS`. Make it throw an error when the response looks wrong. If it lists many companies, add it to `FEEDS` as well, and to `NEWEST_ONLY` if it shows only its latest jobs.
 3. Add a feed's credit to [sources.ts](../shared/sources.ts). A test fails if it is missing.
 4. Add its name to the `ats` list in [daily.yml](../.github/workflows/daily.yml) and to [scan-all.sh](../scan-all.sh).
 5. Add a trimmed real response to the tests, then try it: `npm run scan -- --ats NAME --limit 20`.

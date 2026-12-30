@@ -55,6 +55,7 @@ It then writes the day's [scan log](maintaining.md#start-with-the-days-log), whi
 
 - **A board doesn't load:** its jobs stay for up to 7 days after they were last seen, marked internally as stale.
 - **A board loads without a job:** the job is removed straight away.
+- **A feed that only shows its newest jobs (TokyoDev):** a job pushed off the end stays until 60 days after it was posted. A job that vanishes while older ones are still listed was taken down, so it is removed.
 - **A feed that had 20 or more jobs suddenly has none:** that counts as a failure, so its jobs are kept for up to 7 days.
 - **A source crashes or runs out of time:** the boards it had read by then are used, and the log names the source.
 - **A site changes its format:** the reader reports a failure. It does not report "no jobs", which would delete good data.

@@ -97,6 +97,16 @@ describe("US jobs", () => {
   });
 });
 
+describe("a feed that only shows its newest jobs", () => {
+  const key = "tokyodev:feed", tk = (id: string, posted: string, over: Partial<Job> = {}) => job(id, { board: key, posted, ...over });
+  const ids = (prev: Job[], ...r: ShardResult[]) => mergeJobs(prev, r, T).map((j) => j.id).sort();
+  it("keeps a job that was pushed off the end, for 60 days", () => {
+    expect(ids([tk("old", "2026-12-01", { lastSeen: "2026-12-05" }), tk("ancient", "2026-10-20")], res(key, true, [tk("new", "2026-12-20")]))).toEqual(["new", "old"]);
+  });
+  it("drops a job that was taken down", () => { expect(ids([tk("gone", "2026-12-22")], res(key, true, [tk("a", "2026-12-20"), tk("b", "2026-12-23")]))).toEqual(["a", "b"]); });
+  it("keeps everything when it didn't load", () => { expect(ids([tk("a", "2026-12-01", { lastSeen: "2026-12-02" })], res(key, false))).toEqual(["a"]); expect(ids([tk("a", "2026-12-01", { lastSeen: "2026-12-02" })])).toEqual(["a"]); });
+});
+
 describe("a feed that suddenly has no jobs", () => {
   const many = (n: number, board: string) => Array.from({ length: n }, (_, i) => job(`${board}${i}`, { board }));
   const after = (n: number, board: string) => { const prev = many(n, board); return mergeJobs(prev, distrustEmptyFeeds(prev, [res(board, true)]), T).length; };

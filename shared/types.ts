@@ -39,6 +39,8 @@ export interface RawJob {
   apply?: string;
   /** Visa facts given as data rather than in the ad's words. */
   visa?: Visa;
+  /** The same for the language asked for. */
+  lang?: Language;
 }
 export interface RawLocation { text: string; countryCode?: string }
 

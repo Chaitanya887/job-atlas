@@ -12,6 +12,8 @@ Version 2 adds the US, Australia and New Zealand, eight more feeds, the company 
 
 **Canada was added on 29 December 2026.** It had been left out only because nobody asked for it, and its places were recognised and dropped. A sample of about 1,900 hiring pages pointed to roughly 5,000 Canadian tech jobs. It has an official list of employers allowed to hire from abroad, and its work permits for tech jobs need no lottery.
 
+**TokyoDev is read through its feed.** Its company page refuses GitHub's servers, so it failed in every scan. The site also publishes a feed for programs, which loads fine, needs no login, and says who may apply from abroad. "Apply from abroad" counts as "Visa in ad", because TokyoDev itself describes such companies as the ones that sponsor visas. "Residency in Japan required" counts as "No sponsorship".
+
 **Past approvals have their own label.** The US, Irish and Canadian lists show who got approvals in earlier years, not who holds a licence today. Calling those companies "Known sponsor" would promise too much.
 
 **The experience filter is off until you set it.** Nothing is assumed about the visitor. Jobs that don't state a number stay visible.

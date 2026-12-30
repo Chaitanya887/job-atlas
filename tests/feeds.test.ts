@@ -13,7 +13,9 @@ afterEach(() => vi.unstubAllGlobals());
 const reply = (body: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(typeof body === "string" ? body : JSON.stringify(body))));
 const rss = (item: string) => `<?xml version="1.0"?><rss><channel><title>x</title><item>${item}</item></channel></rss>`;
 
+const tokyo = (says: string, title = "Backend Engineer at Acme") => `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>TokyoDev Jobs</title><entry><id>tag:www.tokyodev.com,2005:Job/7</id><published>2026-12-20T15:11:53+09:00</published><link rel="alternate" type="text/html" href="https://www.tokyodev.com/companies/acme/jobs/backend-engineer"/><title>${title}</title><summary>${says}</summary><author><name>Acme</name></author></entry></feed>`;
 const cases: Record<string, unknown> = {
+  tokyodev: tokyo("Acme is hiring a Backend Engineer. Apply from abroad. No Japanese required. Partially remote ¥6.4M ~ ¥9.5M"),
   fourdayweek: { data: [{ id: "7", title: "Backend Engineer", url: "https://4dayweek.io/job/7", posted_at: "2026-12-20T00:00:00Z", company: { name: "Acme", website: "https://acme.com" }, work_arrangement: "remote", locations: [{ city: "Dubai", country: "United Arab Emirates" }], description: "x" }], has_more: false },
   platsbanken: { hits: [{ id: "7", headline: "Backend Engineer", webpage_url: "https://arbetsformedlingen.se/7", publication_date: "2026-12-20T10:00:00", employer: { workplace: "Acme" }, workplace_address: { municipality: "Stockholm" }, description: { text: "x" } }] },
   czechlabour: { polozky: [{ portalId: 7, pozadovanaProfese: { cs: "Backend Engineer" }, profeseCzIsco: { id: "CzIsco/25120" }, datumVlozeni: "2026-12-20", zamestnavatel: { nazev: "Acme" }, modraKarta: true, mistoVykonuPrace: { obec: { id: "Obec/554782" } } }] },
@@ -37,6 +39,14 @@ describe("version 2 feeds", () => {
   it("takes the visa mark from the Czech labour office", async () => {
     reply(cases.czechlabour);
     expect((await ADAPTERS.czechlabour!.list({ ats: "czechlabour", slug: "feed", name: "", url: "" }))[0]!.visa).toMatchObject({ s: "stated" });
+  });
+  it("reads who may apply and how much Japanese is needed from TokyoDev", async () => {
+    const read = async (...a: Parameters<typeof tokyo>) => { reply(tokyo(...a)); return (await ADAPTERS.tokyodev!.list({ ats: "tokyodev", slug: "feed", name: "", url: "" }))[0]!; };
+    const open = await read("Acme is hiring. Apply from abroad. No Japanese required. Partially remote");
+    expect(open).toMatchObject({ visa: { s: "stated" }, lang: { s: "english" }, remote: false, url: "https://www.tokyodev.com/companies/acme/jobs/backend-engineer", locations: [{ text: "", countryCode: "JP" }] });
+    expect(await read("Acme is hiring. Residency in Japan required. Business required. Fully remote", "Engineer, Tokyo at Acme")).toMatchObject({ title: "Engineer, Tokyo", visa: { s: "none" }, lang: { s: "needed", l: ["Japanese"] }, remote: true, locations: [{ text: "Tokyo", countryCode: "JP" }] });
+    const silent = await read("Acme is hiring.");
+    expect([silent.visa, silent.lang]).toEqual([undefined, undefined]);
   });
   it("credits every feed", () => { for (const f of FEEDS) expect(SOURCE[f], f).toBeDefined(); });
 });

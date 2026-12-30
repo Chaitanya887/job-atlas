@@ -54,19 +54,6 @@ export async function japanDev(prev: Curated[], limit: number) {
   return { curated: [...out.values()], boards };
 }
 
-/** TokyoDev lists companies that hire international developers. That is a hint, not proof of sponsorship. */
-export async function tokyoDev(): Promise<Curated[]> {
-  const url = "https://www.tokyodev.com/companies";
-  const page = await getText(url);
-  const out = new Map<string, Curated>();
-  for (const m of page.matchAll(/<a[^>]*href="\/companies\/([a-z0-9-]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
-    const name = htmlToText(m[2]!).split("\n")[0]!.trim();
-    if (name && name.length < 60 && !out.has(m[1]!)) out.set(m[1]!, { name, country: "JP", source: "TokyoDev (hires international developers)", url: `${url}/${m[1]}`, certain: false });
-  }
-  enough(out.size, 40, "TokyoDev");
-  return [...out.values()];
-}
-
 /** Community list, last updated in 2024, so it only ever counts as "possible". */
 export async function community() {
   const url = "https://github.com/kaf-lamed-beyt/orgs-sponsoring-relocation";

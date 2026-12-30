@@ -29,6 +29,7 @@ Each feed is named on the site, and its jobs link back to it.
 | [Working Nomads](https://www.workingnomads.com) | Remote | Small |
 | [Python.org](https://www.python.org/jobs/) | Worldwide | Small. Gives no posting date |
 | [Hacker News](https://news.ycombinator.com/submitted?id=whoishiring) | Worldwide | Monthly "Who is hiring" posts, read through the Algolia search service |
+| [TokyoDev](https://www.tokyodev.com/jobs) | Japan | The site's own feed, with its newest 20 jobs. Each entry says whether people can apply from abroad and how much Japanese is needed. Jobs that leave the feed stay for 60 days after posting |
 
 ## Visa evidence
 
@@ -40,7 +41,7 @@ Each feed is named on the site, and its jobs link back to it.
 | [USCIS H-1B employer data](https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub) | US | Sponsored before. The newest file found covers 2023 |
 | [LMIA employers list](https://open.canada.ca/data/en/dataset/90fed587-1364-4f33-a9ee-208181dc0b97) | Canada | Sponsored before. The last eight quarters, only employers approved for tech jobs or through the Global Talent Stream. Open Government Licence – Canada |
 | [Japan Dev](https://japan-dev.com) company pages | Japan | Known sponsor, when the page says so |
-| [TokyoDev](https://www.tokyodev.com) | Japan | Possible sponsor |
+| [TokyoDev](https://www.tokyodev.com) | Japan | Possible sponsor. 40 companies saved in December 2026 and no longer refreshed, because the page refuses GitHub's servers |
 | [Community relocation list](https://github.com/kaf-lamed-beyt/orgs-sponsoring-relocation) (2024) | Several | Possible sponsor |
 | [companies.extra.csv](../data/companies.extra.csv) | Any | Known sponsor, added by hand with proof |
 
