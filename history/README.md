@@ -13,6 +13,7 @@ Every scan since 2026-12-24, newest first. Each scan updates this page by itself
 
 | Scan (UTC) | Result | Added | Removed | Total | Europe | Asia | Australia & New Zealand | North America | Africa | Remote | What stood out |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 2026-12-30 01:35 | ✅ OK | +3,080 | −1,185 | 72,709 | 23,051 | 6,984 | 898 | 37,786 | 358 | 4,784 |  |
 | 2026-12-29 01:34 | ✅ OK | +661 | −1,134 | 70,814 | 23,067 | 6,953 | 876 | 35,804 | 368 | 4,830 |  |
 | 2026-12-28 01:33 | ✅ OK | +194 | −204 | 71,287 | 23,302 | 7,025 | 873 | 35,932 | 370 | 4,873 |  |
 | 2026-12-27 01:33 | ✅ OK | +241 | −242 | 71,297 | 23,306 | 7,003 | 870 | 35,946 | 369 | 4,894 |  |
@@ -26,7 +27,40 @@ Every scan since 2026-12-24, newest first. Each scan updates this page by itself
 
 The last 30 scans. Open one to see its sites.
 
-<details open><summary>2026-12-29 01:34 UTC · ✅ OK · +661 added, −1,134 removed, 70,814 in total</summary>
+<details open><summary>2026-12-30 01:35 UTC · ✅ OK · +3,080 added, −1,185 removed, 72,709 in total</summary>
+
+| Site | Added | Removed | Total | Problems |
+| --- | ---: | ---: | ---: | --- |
+| Greenhouse | +854 | −238 | 20,575 | Page not found (HTTP 404): 118 of 3,017 pages; The site asked us to slow down (HTTP 429): 4 of 3,017 pages |
+| Ashby | +384 | −89 | 13,851 | Page not found (HTTP 404): 33 of 2,587 pages |
+| SmartRecruiters | +455 | −204 | 12,052 |  |
+| Lever | +233 | −145 | 5,045 | Page not found (HTTP 404): 93 of 931 pages |
+| Workable | +401 | −70 | 4,513 | The site asked us to slow down (HTTP 429): 48 of 2,769 pages; Page not found (HTTP 404): 2 of 2,769 pages; Out of time: 2,077 pages left for later |
+| 4dayweek.io | +160 | −86 | 2,332 |  |
+| Himalayas | +114 | −67 | 2,275 |  |
+| BambooHR | +111 | −25 | 1,743 | The account is closed or its page is private: 2 of 1,536 pages |
+| Recruitee | +34 | −17 | 1,718 | Page not found (HTTP 404): 2 of 665 pages |
+| Teamtailor | +13 | −16 | 1,639 | Page not found (HTTP 404): 1 of 703 pages |
+| Personio | +4 | −2 | 1,485 |  |
+| Rippling | +54 | −15 | 1,276 |  |
+| Breezy | +25 | −22 | 1,192 |  |
+| Amazon | +128 | −30 | 827 |  |
+| Platsbanken | +15 | −58 | 788 |  |
+| Czech labour office | +6 | −3 | 279 |  |
+| Arbeitnow | +42 | −67 | 269 |  |
+| Pinpoint | +7 | −5 | 246 |  |
+| We Work Remotely | +2 | −9 | 192 |  |
+| Workday | +5 | −3 | 158 |  |
+| Hacker News | +4 | 0 | 98 |  |
+| Jobicy | +18 | −13 | 46 |  |
+| Deel | +7 | −1 | 45 |  |
+| Atlassian | +3 | 0 | 43 |  |
+| Python.org | 0 | 0 | 12 |  |
+| Working Nomads | +1 | 0 | 10 |  |
+
+</details>
+
+<details><summary>2026-12-29 01:34 UTC · ✅ OK · +661 added, −1,134 removed, 70,814 in total</summary>
 
 | Site | Added | Removed | Total | Problems |
 | --- | ---: | ---: | ---: | --- |

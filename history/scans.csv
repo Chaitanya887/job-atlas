@@ -223,3 +223,36 @@ date,time_utc,run,result,scope,name,added,removed,total,problem
 2026-12-29,01:34,52417398476-1,OK,site,Workable,118,127,4182,"The site asked us to slow down (HTTP 429): 71 of 3,008 pages; Page not found (HTTP 404): 1 of 3,008 pages; Out of time: 2,508 pages left for later"
 2026-12-29,01:34,52417398476-1,OK,site,Workday,3,8,156,The site asked us to slow down (HTTP 429): 1 of 4 pages
 2026-12-29,01:34,52417398476-1,OK,site,Working Nomads,0,0,9,
+2026-12-30,01:35,52646330798-1,OK,all,All jobs,3080,1185,72709,
+2026-12-30,01:35,52646330798-1,OK,continent,Europe,,,23051,
+2026-12-30,01:35,52646330798-1,OK,continent,Asia,,,6984,
+2026-12-30,01:35,52646330798-1,OK,continent,Australia & New Zealand,,,898,
+2026-12-30,01:35,52646330798-1,OK,continent,North America,,,37786,
+2026-12-30,01:35,52646330798-1,OK,continent,Africa,,,358,
+2026-12-30,01:35,52646330798-1,OK,continent,Remote,,,4784,
+2026-12-30,01:35,52646330798-1,OK,site,Amazon,128,30,827,
+2026-12-30,01:35,52646330798-1,OK,site,Arbeitnow,42,67,269,
+2026-12-30,01:35,52646330798-1,OK,site,Ashby,384,89,13851,"Page not found (HTTP 404): 33 of 2,587 pages"
+2026-12-30,01:35,52646330798-1,OK,site,Atlassian,3,0,43,
+2026-12-30,01:35,52646330798-1,OK,site,BambooHR,111,25,1743,"The account is closed or its page is private: 2 of 1,536 pages"
+2026-12-30,01:35,52646330798-1,OK,site,Breezy,25,22,1192,
+2026-12-30,01:35,52646330798-1,OK,site,Czech labour office,6,3,279,
+2026-12-30,01:35,52646330798-1,OK,site,Deel,7,1,45,
+2026-12-30,01:35,52646330798-1,OK,site,4dayweek.io,160,86,2332,
+2026-12-30,01:35,52646330798-1,OK,site,Greenhouse,854,238,20575,"Page not found (HTTP 404): 118 of 3,017 pages; The site asked us to slow down (HTTP 429): 4 of 3,017 pages"
+2026-12-30,01:35,52646330798-1,OK,site,Hacker News,4,0,98,
+2026-12-30,01:35,52646330798-1,OK,site,Himalayas,114,67,2275,
+2026-12-30,01:35,52646330798-1,OK,site,Jobicy,18,13,46,
+2026-12-30,01:35,52646330798-1,OK,site,Lever,233,145,5045,Page not found (HTTP 404): 93 of 931 pages
+2026-12-30,01:35,52646330798-1,OK,site,Personio,4,2,1485,
+2026-12-30,01:35,52646330798-1,OK,site,Pinpoint,7,5,246,
+2026-12-30,01:35,52646330798-1,OK,site,Platsbanken,15,58,788,
+2026-12-30,01:35,52646330798-1,OK,site,Python.org,0,0,12,
+2026-12-30,01:35,52646330798-1,OK,site,Recruitee,34,17,1718,Page not found (HTTP 404): 2 of 665 pages
+2026-12-30,01:35,52646330798-1,OK,site,Rippling,54,15,1276,
+2026-12-30,01:35,52646330798-1,OK,site,SmartRecruiters,455,204,12052,
+2026-12-30,01:35,52646330798-1,OK,site,Teamtailor,13,16,1639,Page not found (HTTP 404): 1 of 703 pages
+2026-12-30,01:35,52646330798-1,OK,site,We Work Remotely,2,9,192,
+2026-12-30,01:35,52646330798-1,OK,site,Workable,401,70,4513,"The site asked us to slow down (HTTP 429): 48 of 2,769 pages; Page not found (HTTP 404): 2 of 2,769 pages; Out of time: 2,077 pages left for later"
+2026-12-30,01:35,52646330798-1,OK,site,Workday,5,3,158,
+2026-12-30,01:35,52646330798-1,OK,site,Working Nomads,1,0,10,
