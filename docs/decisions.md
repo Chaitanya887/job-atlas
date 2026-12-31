@@ -14,6 +14,8 @@ Version 2 adds the US, Australia and New Zealand, eight more feeds, the company 
 
 **TokyoDev is read through its feed.** Its company page refuses GitHub's servers, so it failed in every scan. The site also publishes a feed for programs, which loads fine, needs no login, and says who may apply from abroad. "Apply from abroad" counts as "Visa in ad", because TokyoDev itself describes such companies as the ones that sponsor visas. "Residency in Japan required" counts as "No sponsorship".
 
+**South Africa was added on 31 December 2026.** English is the usual work language, and software, data and security jobs are on its critical skills list. Its Trusted Employer Scheme would be good visa evidence, but the government statements we could read give only the number of approved companies, not their names. Latin America was left out, because many jobs there need Spanish or Portuguese.
+
 **Past approvals have their own label.** The US, Irish and Canadian lists show who got approvals in earlier years, not who holds a licence today. Calling those companies "Known sponsor" would promise too much.
 
 **The experience filter is off until you set it.** Nothing is assumed about the visitor. Jobs that don't state a number stay visible.

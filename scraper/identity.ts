@@ -12,7 +12,7 @@ const CAREER = /(?<=.{3})(careers?|jobs)$/;
 
 /** Names sharing any key are one company. ".ai" and ".io" stay, because they tell brands apart (Proton / Proton.ai). */
 function keys({ name, website }: NameInfo): string[] {
-  const plain = name.replace(/\.(com|co\.uk|de|net|org)\b/i, "");
+  const plain = name.replace(/\.(com|co\.uk|co\.za|de|net|org)\b/i, "");
   const out = [squash(normName(plain)), squash(plain)].flatMap((k) => [k, k.replace(CAREER, "")]).filter(Boolean).map((k) => "n:" + k);
   // A website only counts together with the brand word, so a parent's site does not swallow its subsidiaries.
   const norm = normName(name), first = norm.split(" ")[0]!;
@@ -58,6 +58,6 @@ function displayName(names: string[]): string {
   while (words.every((w) => w[n] && fold(w[n]!) === fold(words[0]![n]!))) n++;
   const shared = words[0]!.slice(0, n).join(" ");
   if (shared.length > 2) return names.find((x) => fold(x) === fold(shared)) ?? shared;
-  const score = (x: string) => (CAREER.test(squash(x)) ? -10 : 0) + (/\.(com|co\.uk|de|net|org)\b/i.test(x) ? -5 : 0) + (normName(x).replace(PLACES, "").trim() !== normName(x) ? -5 : 0) + x.split(/\s+/).length + (x.match(/\p{Lu}/gu)?.length ?? 0) * 0.1 - x.length * 0.01;
+  const score = (x: string) => (CAREER.test(squash(x)) ? -10 : 0) + (/\.(com|co\.uk|co\.za|de|net|org)\b/i.test(x) ? -5 : 0) + (normName(x).replace(PLACES, "").trim() !== normName(x) ? -5 : 0) + x.split(/\s+/).length + (x.match(/\p{Lu}/gu)?.length ?? 0) * 0.1 - x.length * 0.01;
   return [...names].sort((a, b) => score(b) - score(a))[0]!;
 }

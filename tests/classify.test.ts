@@ -9,10 +9,10 @@ import { COUNTRIES } from "../shared/countries.ts";
 const loc = (text: string, countryCode?: string) => classifyLocations([{ text, countryCode }]).map((p) => p.cc).join(",");
 
 describe("countries", () => {
-  it("has the 69 agreed countries and none of the excluded ones", () => {
-    expect(COUNTRIES).toHaveLength(69);
+  it("has the 70 agreed countries and none of the excluded ones", () => {
+    expect(COUNTRIES).toHaveLength(70);
     expect(COUNTRIES.map((c) => c.code)).toEqual(expect.not.arrayContaining(["IN", "BD", "LK", "PK", "NP", "RU"]));
-    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(69);
+    expect(new Set(COUNTRIES.map((c) => c.code)).size).toBe(70);
   });
 });
 
@@ -22,10 +22,12 @@ describe("location", () => {
     ["London", "GB"], ["Belfast, Northern Ireland", "GB"], ["東京都渋谷区", "JP"], ["Hong Kong, China", "HK"], ["Taipei, Taiwan, China", "TW"],
     ["Ho Chi Minh City, Vietnam", "VN"], ["Dubai", "AE"], ["Tbilisi, Georgia", "GE"], ["Remote - Europe", "RM"], ["Remote, EMEA", "RM"],
     ["Paris, France; Bengaluru, India", "FR"], ["London or New York", "GB,US"], ["New York, London", "GB,US"], ["Warsaw, PL", "PL"], ["Israel, Yokneam", "IL"],
+    ["Cape Town, South Africa", "ZA"], ["Johannesburg, Gauteng", "ZA"], ["Cape Town, WC", "ZA"], ["Johannesburg, SA", "ZA"], ["Pretoria, ZA", "ZA"], ["Durban, KZN, South Africa", "ZA"], ["Remote - South Africa", "ZA"], ["East London, South Africa", "ZA"],
+    ["Adelaide, SA", "AU"], ["Riyadh, SA", "SA"], ["London, United Kingdom; Cape Town, South Africa", "GB,ZA"],
   ])("keeps %s", (t, cc) => expect(loc(t)).toBe(cc));
   it.each([
     "Bengaluru, India", "Hyderabad", "Dhaka, Bangladesh", "Colombo, Sri Lanka", "Mumbai, IN", "Lima, PE", "Tijuana, BC",
-    "Chennai, TN", "Bogota, CO", "Buenos Aires, AR", "Remote - Brazil", "HQ",
+    "Chennai, TN", "Bogota, CO", "Buenos Aires, AR", "Remote - Brazil", "Nairobi, Kenya", "HQ",
   ])("drops %s", (t) => expect(loc(t)).toBe(""));
   it.each([
     "Atlanta, Georgia", "Georgia", "Cambridge, MA", "Paris, Texas", "Birmingham, AL", "Dublin, OH", "Dublin, CA", "Vienna, VA", "Athens, GA", "Lebanon, New Hampshire", "Wilmington, DE", "Chicago, IL",

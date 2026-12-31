@@ -20,10 +20,10 @@ const findCity = matcher(COUNTRIES.flatMap((c) => c.cities.map((a) => [a, c.code
 
 /** "New York" is treated as a city, so "New York, London" stays two places. */
 const US_STATES = "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington(?! dc)|west virginia|wisconsin|wyoming|new england";
-const OTHER_COUNTRIES = "india|bharat|bangladesh|sri lanka|pakistan|nepal|bhutan|maldives|mexico|brazil|brasil|argentina|chile|colombia|peru|uruguay|costa rica|south africa|nigeria|kenya|ghana|morocco|tunisia|algeria|ethiopia|rwanda|russia|belarus|iran|iraq|syria|yemen|kazakhstan|uzbekistan|azerbaijan|mongolia|cambodia|laos|myanmar|brunei|north korea|puerto rico|panama|ecuador|bolivia|venezuela|guatemala|dominican republic|jamaica|latam|latin america";
+const OTHER_COUNTRIES = "india|bharat|bangladesh|sri lanka|pakistan|nepal|bhutan|maldives|mexico|brazil|brasil|argentina|chile|colombia|peru|uruguay|costa rica|nigeria|kenya|ghana|morocco|tunisia|algeria|ethiopia|rwanda|russia|belarus|iran|iraq|syria|yemen|kazakhstan|uzbekistan|azerbaijan|mongolia|cambodia|laos|myanmar|brunei|north korea|puerto rico|panama|ecuador|bolivia|venezuela|guatemala|dominican republic|jamaica|latam|latin america";
 /** Their country codes are also US states: "Chennai, TN", "Bogota, CO", "Mumbai, IN". */
 const INDIAN_CITIES = "mumbai|bengaluru|bangalore|hyderabad|pune|chennai|new delhi|delhi|gurgaon|gurugram|noida|kolkata|ahmedabad|kochi|coimbatore|jaipur|indore|chandigarh|trivandrum|thiruvananthapuram|goa|nagpur|vadodara|lucknow|mysore|mysuru|visakhapatnam|bhubaneswar|mohali|surat";
-const OTHER_CITIES = `${INDIAN_CITIES}|dhaka|colombo|karachi|lahore|islamabad|bogota|medellin|cali|barranquilla|buenos aires|cordoba|rosario|casablanca|rabat|tunis|sao paulo|florianopolis|rio de janeiro|belo horizonte|curitiba|mexico city|guadalajara|monterrey|tijuana|mexicali|cape town|johannesburg|nairobi|lagos|libreville|panama city`;
+const OTHER_CITIES = `${INDIAN_CITIES}|dhaka|colombo|karachi|lahore|islamabad|bogota|medellin|cali|barranquilla|buenos aires|cordoba|rosario|casablanca|rabat|tunis|sao paulo|florianopolis|rio de janeiro|belo horizonte|curitiba|mexico city|guadalajara|monterrey|tijuana|mexicali|nairobi|lagos|libreville|panama city`;
 const word = (p: string) => new RegExp(`(?<![\\p{L}])(?:${p})(?![\\p{L}])`, "u");
 const US_STATE = word(US_STATES), OTHER = word(OTHER_COUNTRIES), OTHER_CITY = word(OTHER_CITIES), INDIA = word(`india|bharat|${INDIAN_CITIES}`);
 const US_CODES = new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MO MS MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split(" "));
@@ -31,11 +31,13 @@ const US_CODES = new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA 
 const CANADA_CODES = new Set("ON QC BC AB MB NS NB CAN".split(" ")), CANADA_CITY_CODES = new Set("SK NL PE YT NT NU".split(" "));
 const IN_CANADA = /\b(?:ON|QC|BC|AB|MB|SK|NS|NB|NL|PE)\b/;
 const AU_CODES = new Set("NSW QLD VIC TAS ACT WA SA NT".split(" ")), AU_ONLY = new Set(["NSW", "QLD", "VIC", "TAS"]);
+/** "Cape Town, WC". Some of these mean something else elsewhere, so they need a South African city beside them. */
+const ZA_CODES = new Set("WC EC NW FS GP GT KZN LP MP RSA".split(" "));
 const REMOTE_REGION = /\b(europe|european|eu|eea|emea|apac|asia|asia pacific|middle east|mena|gcc|dach|benelux|nordics?|cee)\b/;
 
 const displayCity = (word: string) =>
   word === "hcmc" || word === "hcm" || word === "ho chi minh" ? "Ho Chi Minh City"
-    : word === "nyc" ? "New York" : word.replace(/(^|[\s-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+    : word === "nyc" ? "New York" : word === "joburg" ? "Johannesburg" : word.replace(/(^|[\s-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
 
 /** "Austin, TX, United States" -> "Austin". Used where the city list is short. */
 function lead(text: string): string {
@@ -46,7 +48,7 @@ function lead(text: string): string {
 }
 const home = (cc: string, text: string, cities: { word: string; code: string }[]): Place => {
   const own = cities.find((x) => x.code === cc);
-  return { cc, name: own ? displayCity(own.word) : ["US", "CA", "AU", "NZ"].includes(cc) ? lead(text) : "" };
+  return { cc, name: own ? displayCity(own.word) : ["US", "CA", "AU", "NZ", "ZA"].includes(cc) ? lead(text) : "" };
 };
 
 /** For a text that names several countries. "New York, US or Canada" must not make New York a Canadian city. */
@@ -79,6 +81,7 @@ function classifyPiece(text: string, code?: string): Place[] {
     if (cities.some((x) => x.code === iso)) return [home(iso, text, cities)];
     if (AU_ONLY.has(tail) || (AU_CODES.has(tail) && cities.some((x) => x.code === "AU"))) return [home("AU", text, cities)];
     if (CANADA_CODES.has(tail) || (canadian && CANADA_CITY_CODES.has(tail))) return OTHER_CITY.test(s) ? [] : [home("CA", text, cities)];
+    if (ZA_CODES.has(tail) && cities.some((x) => x.code === "ZA")) return [home("ZA", text, cities)];
     if (US_CODES.has(tail)) {
       if (OTHER_CITY.test(s)) return [];
       // "Toronto, CA" and "Cambridge, ON, CA" are in Canada. "Toronto, ON, New York, NY" is in both.

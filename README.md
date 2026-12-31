@@ -24,7 +24,7 @@ It is free, needs no account, and updates daily. Every job links back to the ori
 |---|---|
 | Europe | 43 countries: the EU, the UK, Switzerland, Norway, Iceland, Ukraine, the Balkans, Georgia, Armenia and others |
 | Asia | Japan, China, Hong Kong, Taiwan, South Korea, Singapore, Vietnam, Thailand, Malaysia, Indonesia, Philippines, United Arab Emirates, Saudi Arabia, Qatar, Bahrain, Kuwait, Oman, Israel, Jordan, Lebanon, Turkey |
-| Africa | Egypt |
+| Africa | Egypt, South Africa |
 | Australia & New Zealand | Both |
 | North America | United States, Canada |
 | Remote, no country | Remote jobs that name no single country |

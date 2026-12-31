@@ -189,7 +189,7 @@ const rippling: Adapter = {
   },
 };
 
-const ISO3: Record<string, string> = { CA: "CAN", GB: "GBR", IE: "IRL", DE: "DEU", NL: "NLD", FR: "FRA", LU: "LUX", CH: "CHE", ES: "ESP", IT: "ITA", PL: "POL", RO: "ROU", SE: "SWE", JP: "JPN", CN: "CHN", TW: "TWN", KR: "KOR", SG: "SGP", AE: "ARE", SA: "SAU", IL: "ISR", JO: "JOR", EG: "EGY", TR: "TUR", CZ: "CZE", HK: "HKG", VN: "VNM", TH: "THA", MY: "MYS", ID: "IDN", PH: "PHL", BE: "BEL", AT: "AUT", GR: "GRC", FI: "FIN", DK: "DNK", BH: "BHR", AU: "AUS", NZ: "NZL", US: "USA" };
+const ISO3: Record<string, string> = { CA: "CAN", ZA: "ZAF", GB: "GBR", IE: "IRL", DE: "DEU", NL: "NLD", FR: "FRA", LU: "LUX", CH: "CHE", ES: "ESP", IT: "ITA", PL: "POL", RO: "ROU", SE: "SWE", JP: "JPN", CN: "CHN", TW: "TWN", KR: "KOR", SG: "SGP", AE: "ARE", SA: "SAU", IL: "ISR", JO: "JOR", EG: "EGY", TR: "TUR", CZ: "CZE", HK: "HKG", VN: "VNM", TH: "THA", MY: "MYS", ID: "IDN", PH: "PHL", BE: "BEL", AT: "AUT", GR: "GRC", FI: "FIN", DK: "DNK", BH: "BHR", AU: "AUS", NZ: "NZL", US: "USA" };
 const BY_ISO3 = new Map([...Object.entries(ISO3), ["IN", "IND"]].map(([cc, iso3]) => [iso3!, new Intl.DisplayNames("en", { type: "region" }).of(cc!)!]));
 /** "IND - Any Location (Remote)" is anywhere in India, not anywhere in the world. */
 export const workdayPlace = (text: string) => text.replace(/^([A-Z]{3})(?=\s)/, (code) => BY_ISO3.get(code) ?? code).replace(/(?<=\S\s*[-,]?\s*)\bany location\b/i, "").trim();
@@ -320,7 +320,7 @@ const arbeitnow: Adapter = {
   },
 };
 
-const THIN = ["JP", "KR", "TW", "HK", "CN", "SG", "VN", "TH", "MY", "ID", "PH", "AE", "SA", "QA", "IL", "TR", "EG", "AU", "NZ", "CA"];
+const THIN = ["JP", "KR", "TW", "HK", "CN", "SG", "VN", "TH", "MY", "ID", "PH", "AE", "SA", "QA", "IL", "TR", "EG", "ZA", "AU", "NZ", "CA"];
 /** India is read to the end, because remote jobs are the only ones shown there. Elsewhere the first pages are enough. */
 const HIMALAYAS: [string, string[], number][] = [["IN", ["engineer", "developer", "software", "data", "devops", "security", "machine learning", "QA"], 300], ...THIN.map((cc): [string, string[], number] => [cc, ["engineer", "developer", "data"], 4])];
 const himalayas: Adapter = {

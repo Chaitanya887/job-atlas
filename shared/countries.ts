@@ -80,8 +80,10 @@ export const COUNTRIES: Country[] = [
   c("IL", "Israel", "Middle East", "ישראל", "tel aviv,tel-aviv,jerusalem,haifa,herzliya,ramat gan,petah tikva,petach tikva,netanya,ra'anana,raanana,beer sheva,be'er sheva,yokneam,rehovot,hod hasharon,kfar saba,rosh haayin,caesarea,bnei brak"),
   c("JO", "Jordan", "Middle East", "", "amman"),
   c("LB", "Lebanon", "Middle East", "", "beirut"),
-  c("EG", "Egypt", "Middle East", "misr,مصر", "cairo,giza,alexandria egypt,new cairo,القاهرة"),
   c("TR", "Turkey", "Middle East", "turkiye,tuerkei,turkei", "istanbul,ankara,izmir,bursa,antalya,kocaeli,gebze"),
+
+  c("EG", "Egypt", "Africa", "misr,مصر", "cairo,giza,alexandria egypt,new cairo,القاهرة"),
+  c("ZA", "South Africa", "Africa", "republic of south africa,suid-afrika,gauteng,western cape,eastern cape,northern cape,kwazulu-natal,kwazulu natal,limpopo,mpumalanga", "cape town,johannesburg,joburg,pretoria,durban,sandton,stellenbosch,centurion,midrand,randburg,umhlanga,gqeberha,port elizabeth,bloemfontein,bellville,somerset west,pietermaritzburg,potchefstroom"),
 
   // Hamilton, Newcastle and Victoria are left out: alone, they are more often somewhere else.
   c("AU", "Australia", "Oceania", "new south wales,queensland,tasmania,nsw,qld", "sydney,melbourne,brisbane,perth,adelaide,canberra,gold coast,hobart,parramatta,geelong,wollongong,north sydney"),
@@ -105,7 +107,7 @@ export const CONTINENTS = ["Europe", "Asia", "Australia & New Zealand", "North A
 export type Continent = (typeof CONTINENTS)[number];
 const CONTINENT: Record<Region, Continent | undefined> = {
   "Western Europe": "Europe", Nordics: "Europe", "Southern Europe": "Europe", "Central Europe & Baltics": "Europe", "Rest of Europe": "Europe",
-  "East Asia": "Asia", "Southeast Asia": "Asia", "Middle East": "Asia", Oceania: "Australia & New Zealand", Canada: "North America", "United States": "North America", Remote: undefined,
+  "East Asia": "Asia", "Southeast Asia": "Asia", "Middle East": "Asia", Africa: "Africa", Oceania: "Australia & New Zealand", Canada: "North America", "United States": "North America", Remote: undefined,
 };
 /** Undefined for remote jobs that name no country. */
-export const continentOf = (code: string): Continent | undefined => (code === "EG" ? "Africa" : CONTINENT[regionOf(code)]);
+export const continentOf = (code: string): Continent | undefined => CONTINENT[regionOf(code)];

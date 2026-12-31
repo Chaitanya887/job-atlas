@@ -13,6 +13,7 @@ export function Elsewhere({ countries, query }: { countries: string[]; query: st
       <p>More jobs in {countryName(c)}, on other sites: {elsewhere(c, countryName(c), query).map(([n, u], i) => <span key={n}>{i > 0 && ", "}<a className={link} href={u} target="_blank" rel="noreferrer">{n}</a></span>)}</p>
       {c === "NZ" && <p className="mt-1">New Zealand employers must be accredited to hire on a work visa. <a className={link} href={NZ_CHECK} target="_blank" rel="noreferrer">Check a company</a></p>}
       {c === "CA" && <p className="mt-1"><a className={link} href="#/overview">How Canadian work permits work</a></p>}
+      {c === "ZA" && <p className="mt-1"><a className={link} href="#/overview">How South African work visas work</a></p>}
       {c === "US" && <p className="mt-1"><a className={link} href="#/overview">How US work visas work</a></p>}
     </div>
   );

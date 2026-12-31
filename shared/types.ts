@@ -1,6 +1,6 @@
 export type Region =
   | "Western Europe" | "Nordics" | "Southern Europe" | "Central Europe & Baltics" | "Rest of Europe"
-  | "East Asia" | "Southeast Asia" | "Middle East" | "Oceania" | "Canada" | "United States" | "Remote";
+  | "East Asia" | "Southeast Asia" | "Middle East" | "Africa" | "Oceania" | "Canada" | "United States" | "Remote";
 
 export type Role =
   | "software" | "fullstack" | "frontend" | "backend" | "mobile" | "devops" | "systems" | "embedded"
