@@ -352,8 +352,10 @@ test("a company hiring only in the US shows its jobs", async ({ page }) => {
 });
 
 test("a company we can't read is listed with a link to its own site", async ({ page }) => {
-  await page.goto("./#/companies?q=shopify&size=x");
-  await page.getByRole("row").filter({ has: page.getByRole("button", { name: "Shopify", exact: true }) }).getByRole("button").first().click();
+  // Picked from today's data: a fixed company leaves this list as soon as a feed has a job from it.
+  const res = await page.request.get("./data/companies-quiet.json"), pick = ((await res.json()) as { name: string; careers: string; unread?: boolean }[]).find((c) => c.unread && /^[A-Z][a-z]{6,}$/.test(c.name) && URL.canParse(c.careers))!;
+  await page.goto(`./#/companies?q=${pick.name}&size=x`);
+  await page.getByRole("row").filter({ has: page.getByRole("button", { name: pick.name, exact: true }) }).getByRole("button").first().click();
   await expect(page.getByRole("heading", { name: "Its jobs aren't listed here" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Careers page" })).toHaveAttribute("href", "https://www.shopify.com/careers");
+  await expect(page.getByRole("link", { name: "Careers page" })).toHaveAttribute("href", pick.careers);
 });
