@@ -504,7 +504,9 @@ const tokyodev: Adapter = {
 export const ADAPTERS: Record<string, Adapter> = { greenhouse, lever, ashby, workable, smartrecruiters, recruitee, personio, teamtailor, bamboohr, breezy, pinpoint, rippling, deel, workday, amazon, atlassian, arbeitnow, himalayas, fourdayweek, platsbanken, czechlabour, jobicy, weworkremotely, workingnomads, pythonorg, hackernews, tokyodev };
 export const FEEDS = new Set(["arbeitnow", "himalayas", "fourdayweek", "platsbanken", "czechlabour", "jobicy", "weworkremotely", "workingnomads", "pythonorg", "hackernews", "tokyodev"]);
 /** Feeds that only show their newest jobs. A job that is pushed off the end may still be open, so it stays for this many days after posting. */
-export const NEWEST_ONLY: Record<string, number> = { tokyodev: 60 };
+export const NEWEST_ONLY: Record<string, number> = { tokyodev: 60, arbeitnow: 30 };
+/** Of those, the sites whose page for a removed ad answers "gone", so jobs that left the feed can be checked one by one. */
+export const TELLS_GONE = new Set(["arbeitnow"]);
 
 const RawJobSchema = z.object({ id: z.string().min(1), title: z.string().trim().min(2).max(300), url: z.url({ protocol: /^https?$/ }) });
 /** Drops malformed entries so one bad job cannot break a board. */

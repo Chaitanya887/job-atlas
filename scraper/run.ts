@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import type { Board, Job, RawJob } from "../shared/types.ts";
 import { REMOTE_CODE } from "../shared/countries.ts";
 import { boardKey } from "../shared/types.ts";
-import { ADAPTERS, FEEDS, valid } from "./adapters/index.ts";
+import { ADAPTERS, FEEDS, NEWEST_ONLY, TELLS_GONE, valid } from "./adapters/index.ts";
 import { classifyLocations } from "./classify/location.ts";
 import { classifyExperience } from "./classify/experience.ts";
 import { classifyRemote } from "./classify/remote.ts";
@@ -15,6 +15,7 @@ import { CLASSIFIER, classifyVisa } from "./classify/visa.ts";
 import { due, hash, inOrder } from "./due.ts";
 import { pool } from "./http.ts";
 import { clean as safe, groupErrors } from "./log.ts";
+import { dueForCheck, findGone } from "./gone.ts";
 import { discover } from "./sources/seeds.ts";
 import { store, type ShardResult } from "./store.ts";
 
@@ -103,6 +104,11 @@ await pool(boards, CONNECTIONS, async (b) => {
   await scan(b);
   if (++done % 250 === 0) { save(); console.log(`${ats} ${done}/${boards.length} jobs=${results.reduce((n, r) => n + r.jobs.length, 0)} failed=${results.filter((r) => !r.ok).length} ${((Date.now() - start) / 60000).toFixed(1)}min`); }
 });
+if (TELLS_GONE.has(ats)) for (const r of results.filter((r) => r.ok)) {
+  const left = dueForCheck([...known.values()].filter((j) => j.board === r.key), r.jobs, NEWEST_ONLY[ats]!, today);
+  r.gone = await findGone(left, deadline);
+  console.log(`${ats}: checked ${left.length} jobs that left the feed, ${r.gone.length} were removed`);
+}
 clearInterval(saver);
 save(true);
 const failed = results.filter((r) => !r.ok);

@@ -19,7 +19,7 @@ Each feed is named on the site, and its jobs link back to it.
 
 | Feed | Covers | Notes |
 |---|---|---|
-| [Arbeitnow](https://www.arbeitnow.com) | Mostly Germany and Europe | |
+| [Arbeitnow](https://www.arbeitnow.com) | Mostly Germany and Europe | Its feed lists the last 7 days. Older jobs stay for 30 days after posting, unless their page says the ad was removed |
 | [Himalayas](https://himalayas.app) | Remote | Every remote tech job open to India, plus the first pages for selected countries in Asia, the Middle East, Egypt, Australia, New Zealand and Canada. Ads open to more than eight countries are shown for India only |
 | [4dayweek.io](https://4dayweek.io) | Worldwide | Lists ordinary jobs too. Asks for a link back |
 | [Platsbanken](https://arbetsformedlingen.se/platsbanken) | Sweden | Public employment service, CC0. Many ads are in Swedish |

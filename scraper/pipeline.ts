@@ -12,8 +12,10 @@ export const STALE_DAYS = 7;
 export function mergeJobs(prev: Job[], results: ShardResult[], today: string, who: Who = alone): Job[] {
   const loaded = new Set(results.filter((r) => r.ok).map((r) => r.key));
   const failed = new Set(results.filter((r) => !r.ok).map((r) => r.key));
+  const gone = new Set(results.flatMap((r) => r.gone ?? []));
   const jobs = new Map<string, Job>();
   for (const j of prev) {
+    if (gone.has(j.id)) continue;
     const days = NEWEST_ONLY[j.board.split(":")[0]!];
     if (days) {
       // Newer than the oldest one in the feed, but no longer in it: that job was taken down.

@@ -75,7 +75,7 @@ describe("role", () => {
     ["QA Automation Engineer", "qa"], ["QA Expert / Lead (Mobile & BLE)", "qa"], ["Software Development Manager", "management"], ["Head of Engineering", "management"], ["Software Engineer, Marketing Platform", "software"],
   ])("%s -> %s", (t, r) => expect(classifyRole(t)).toBe(r));
   it.each([
-    "CNC Programmer (Mill/5-axis)", "Laser Programmer - Operator", "Team Head Coach Senators Spring AAA Hockey Development", "Mental Health Therapist (Full-Time, Back End Day)", "Web Development Coach",
+    "CNC Programmer (Mill/5-axis)", "CNC Machinist/Programmer", "CNC - Programmierer (m/w/d)", "Senior Applications Engineer - CNC - Northeast", "Lead Machinist/Programmer", "CAM Programmer (Mastercam)", "CAM-Programmierer (w/m/d)", "CMM Programmer (m/w/d)", "Laser Programmer - Operator", "Team Head Coach Senators Spring AAA Hockey Development", "Mental Health Therapist (Full-Time, Back End Day)", "Web Development Coach",
     "Sales Engineer", "Technical Recruiter", "Mechanical Engineer", "Business Developer", "Product Manager", "Account Manager", "Civil Engineer", "Security Guard",
     "Software Sales Executive", "Real Estate Developer", "Nurse", "Data Entry Clerk", "Barista", "HVAC Systems Engineer", "Business Development Manager - FMCG", "Marketplace Development Manager Spain", "QA Compliance Specialist", "Assistant Engineering Manager", "Quality Manager", "Head Of Data Protection & DPO", "Staff Supplier Quality Engineer", "Backend Retail Assistant/Runner", "Technical Product Manager",
   ])("rejects %s", (t) => expect(classifyRole(t)).toBeNull());

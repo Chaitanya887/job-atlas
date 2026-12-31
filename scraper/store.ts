@@ -28,6 +28,8 @@ export interface ShardResult {
   name?: string; about?: Record<string, { about?: string; website?: string }>;
   /** company boards that a feed's ads link to */
   found?: { ats: string; slug: string; name: string }[];
+  /** ids of jobs that left the feed and whose page says the ad was removed */
+  gone?: string[];
 }
 export interface Shard { ats: string; results: ShardResult[]; stats?: ScanStats }
 /** One source's damaged file must not lose the others: it is skipped, and named so the log can say so. */
