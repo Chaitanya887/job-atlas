@@ -13,6 +13,7 @@ Every scan since 2026-12-24, newest first. Each scan updates this page by itself
 
 | Scan (UTC) | Result | Added | Removed | Total | Europe | Asia | Australia & New Zealand | North America | Africa | Remote | What stood out |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 2027-01-01 01:34 | ✅ OK | +1,485 | −848 | 73,884 | 23,550 | 6,952 | 908 | 38,341 | 580 | 4,756 |  |
 | 2026-12-31 01:33 | ⚠️ Needs a look | +1,255 | −1,072 | 72,892 | 23,093 | 6,958 | 904 | 37,987 | 357 | 4,747 | Arbeitnow: jobs are at 221, but usually about 337; Czech labour office: it didn't load. Main cause: Page not found, usually a closed or moved board (HTTP 404) |
 | 2026-12-30 01:35 | ✅ OK | +3,080 | −1,185 | 72,709 | 23,051 | 6,984 | 898 | 37,786 | 358 | 4,784 |  |
 | 2026-12-29 01:34 | ✅ OK | +661 | −1,134 | 70,814 | 23,067 | 6,953 | 876 | 35,804 | 368 | 4,830 |  |
@@ -28,7 +29,41 @@ Every scan since 2026-12-24, newest first. Each scan updates this page by itself
 
 The last 30 scans. Open one to see its sites.
 
-<details open><summary>2026-12-31 01:33 UTC · ⚠️ Needs a look · +1,255 added, −1,072 removed, 72,892 in total</summary>
+<details open><summary>2027-01-01 01:34 UTC · ✅ OK · +1,485 added, −848 removed, 73,884 in total</summary>
+
+| Site | Added | Removed | Total | Problems |
+| --- | ---: | ---: | ---: | --- |
+| Greenhouse | +432 | −110 | 20,891 | Page not found (HTTP 404): 137 of 3,238 pages; The site asked us to slow down (HTTP 429): 1 of 3,238 pages |
+| Ashby | +72 | −55 | 13,874 | Page not found (HTTP 404): 44 of 2,590 pages |
+| SmartRecruiters | +58 | −72 | 12,027 |  |
+| Workable | +361 | −61 | 5,188 | The site asked us to slow down (HTTP 429): 50 of 2,012 pages; Page not found (HTTP 404): 4 of 2,012 pages; Out of time: 1,270 pages left for later |
+| Lever | +80 | −94 | 4,957 | Page not found (HTTP 404): 95 of 949 pages |
+| 4dayweek.io | +144 | −86 | 2,376 |  |
+| Himalayas | +64 | −40 | 2,270 |  |
+| BambooHR | +61 | −16 | 1,829 | The account is closed or its page is private: 2 of 1,552 pages |
+| Recruitee | +9 | −86 | 1,639 | The site itself had a fault (HTTP 503): 3 of 681 pages; Page not found (HTTP 404): 3 of 681 pages |
+| Teamtailor | +18 | −50 | 1,600 |  |
+| Personio | +3 | 0 | 1,480 | The site asked us to slow down (HTTP 429): 8 of 945 pages; Page not found (HTTP 404): 1 of 945 pages |
+| Rippling | +15 | −6 | 1,285 |  |
+| Breezy | +27 | −10 | 1,199 |  |
+| Amazon | +48 | −43 | 827 |  |
+| Platsbanken | 0 | −49 | 732 |  |
+| Arbeitnow | +72 | −35 | 613 |  |
+| Czech labour office | +2 | −2 | 279 |  |
+| Pinpoint | +1 | −5 | 234 |  |
+| We Work Remotely | +3 | −17 | 166 |  |
+| Workday | +2 | −9 | 150 | The site asked us to slow down (HTTP 429): 1 of 4 pages |
+| Hacker News | 0 | 0 | 98 |  |
+| Jobicy | +12 | −2 | 48 |  |
+| Deel | 0 | 0 | 46 |  |
+| Atlassian | 0 | 0 | 43 |  |
+| Python.org | 0 | 0 | 12 |  |
+| Working Nomads | +1 | 0 | 11 |  |
+| TokyoDev | 0 | 0 | 10 |  |
+
+</details>
+
+<details><summary>2026-12-31 01:33 UTC · ⚠️ Needs a look · +1,255 added, −1,072 removed, 72,892 in total</summary>
 
 | Site | Added | Removed | Total | Problems |
 | --- | ---: | ---: | ---: | --- |
