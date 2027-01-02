@@ -3,7 +3,7 @@ import { classifyLocations } from "../scraper/classify/location.ts";
 import { classifyRole, classifySeniority, isLooseLead, isPaidTask, leadsTech } from "../scraper/classify/role.ts";
 import { htmlToText, looseName, normName } from "../scraper/classify/text.ts";
 import { findWebsite, nameFromText } from "../scraper/classify/company.ts";
-import { classifyVisa } from "../scraper/classify/visa.ts";
+import { classifyVisa, recheckVisa } from "../scraper/classify/visa.ts";
 import { COUNTRIES } from "../shared/countries.ts";
 
 const loc = (text: string, countryCode?: string) => classifyLocations([{ text, countryCode }]).map((p) => p.cc).join(",");
@@ -116,6 +116,20 @@ describe("visa", () => {
     "You will integrate Visa and Mastercard payments.", "Do you require visa sponsorship?", "We sponsor local football clubs.", "Free lunch.",
     "Will you now or in the future require sponsorship for a work visa?", "Relocation assistance is not available.", "Unfortunately, we are unable to consider candidates on a student visa.", "Residency status and nationality, which is required for visa processing.", "Benefits vary by country and may include relocation support.",
   ])("unknown: %s", (t) => expect(classifyVisa(t).s).toBe("unknown"));
+  it.each([
+    "We don’t offer visa sponsorship.", "We can’t provide visa sponsorship for this role.", "This position isNOTeligible for Visa sponsorship.", "This position is not eligible for visa support.",
+    "Visa support will not be provided.", "H1B/Visa support is not currently available for this specific position.", "Citizens only, as no work/H1B visa is provided.", "Only Permanent Residents may apply, we are not supporting Employment Visa",
+    "All candidates must be authorized to work in the US, as we are unable to sponsor or transfer Visas at this time.", "Our company is currently unable to support any application for work-related visa",
+  ])("none, also with curly apostrophes, lost spaces and other wording: %s", (t) => expect(classifyVisa(t).s).toBe("none"));
+  it.each([
+    "We will be prioritising applicants who have a current right to work in Singapore, and do not require OKX's sponsorship of a visa.", "We are prioritizing candidates who are eligible to work in Sweden without visa sponsorship.",
+  ])("neither an offer nor a refusal: %s", (t) => expect(classifyVisa(t).s).toBe("unknown"));
+  it.each(["Visa sponsorship available; relocation not available.", "We sponsor visas: you don’t need to be in the UK today, you just need to be willing to move.", "We can sponsor visas but please note we aren't able to support remote working outside of the UK at the moment"])("still an offer: %s", (t) => expect(classifyVisa(t).s).toBe("stated"));
+  it("corrects a stored offer by its quote, and leaves everything else alone", () => {
+    expect(recheckVisa({ s: "stated", e: "We don’t offer visa sponsorship." }).s).toBe("none");
+    expect(recheckVisa({ s: "stated", e: "We will be prioritising applicants who do not require sponsorship of a visa." })).toEqual({ s: "unknown" });
+    for (const v of [{ s: "stated", e: "The employer told the Czech labour office this job is open to EU Blue Card holders." }, { s: "stated" }, { s: "none", e: "TokyoDev says this job is only for people who already live in Japan." }, { s: "unknown" }] as const) expect(recheckVisa(v)).toBe(v);
+  });
   it("keeps relocation separate", () => expect(classifyVisa("We provide a relocation package.").s).toBe("relocation"));
   it("a refusal beats an offer elsewhere in the ad", () => expect(classifyVisa("Relocation support. We do not offer visa sponsorship.").s).toBe("none"));
 });

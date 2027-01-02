@@ -38,7 +38,9 @@ On-site and hybrid jobs outside the covered countries are dropped. Remote jobs o
 4. If there is no confirmed match, relocation help gives "Relocation help".
 5. A near match gives "Possible sponsor". Otherwise the label is "Unknown".
 
-Questions from application forms ("Do you require sponsorship?") are ignored, as are "Visa" the card company and "no relocation", which says nothing about visas.
+Questions from application forms ("Do you require sponsorship?") are ignored, as are "Visa" the card company and "no relocation", which says nothing about visas. "We prioritise people who don't need a visa" counts as neither an offer nor a refusal.
+
+Every scan also checks the quotes behind stored "Visa in ad" labels again, so a better rule corrects ads that aren't due to be read again.
 
 **Known limits:** unusual wording can be missed. Two companies with the same name can be confused, so check the source shown on the job.
 

@@ -4,6 +4,7 @@ import { continentOf } from "../shared/countries.ts";
 import { boardKey, type Job } from "../shared/types.ts";
 import { ADAPTERS, FEEDS } from "./adapters/index.ts";
 import { isPaidTask } from "./classify/role.ts";
+import { recheckVisa } from "./classify/visa.ts";
 import { csvObjects } from "./csv.ts";
 import { resolveCompanies } from "./identity.ts";
 import { publishHistory } from "./history.ts";
@@ -74,7 +75,7 @@ for (const s of results.flatMap((r) => r.found ?? [])) {
 addedBoards = listed.length - listedAtStart;
 const boards = updateBoards(listed, results, jobs, today);
 const index = new SponsorIndex(store.sponsors(), curated);
-for (const j of jobs) j.visa = index.label(j, who(j.company).aliases);
+for (const j of jobs) { if (j.ad) j.ad = recheckVisa(j.ad); j.visa = index.label(j, who(j.company).aliases); }
 const famous = readFileSync("data/well-known.txt", "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#"));
 const companies = buildCompanies(jobs, boards, index, curated, results, famous, today, who);
 
