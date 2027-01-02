@@ -6,6 +6,8 @@ on:
   # GitHub starts these hours late at times, so there are several. Each takes a minute or two.
   schedule: [{ cron: "23 2,5,8,11,15 * * *" }]
   workflow_dispatch:
+    inputs:
+      practise: { description: "Practise a repair: rebuild the page although it is right", type: boolean, default: false }
 concurrency: { group: check, cancel-in-progress: false }
 permissions: { contents: read, actions: write } # actions: to start a scan or a rebuild
 defaults: { run: { shell: bash } }
@@ -33,5 +35,5 @@ jobs:
         run: npx tsx scraper/check-page.ts
         env: { PW_CHANNEL: chrome } # already on GitHub's machines
       - name: Rebuild the page if it was wrong
-        if: steps.page.outcome == 'failure'
+        if: steps.page.outcome == 'failure' || inputs.practise
         run: node --experimental-strip-types scraper/watch.ts state/logs --repair

@@ -24,7 +24,7 @@ It sends `POST https://api.github.com/repos/Chaitanya887/job-atlas/actions/workf
 1. **Is today's scan there?** [watch.ts](../scraper/watch.ts) starts one if the timer didn't, or once more if it failed. Two scans a day is the limit, so job sites aren't read over and over.
 2. **Is the page right?** [check-page.ts](../scraper/check-page.ts) opens the published report in a browser. It counts the jobs again from the stored data: in total, by country, by site and by age, and looks up every recommended job. If anything differs, the site is rebuilt and checked again, at most three times a day.
 
-If the page is still wrong after that, the run fails with a list of what differs, and someone has to look. To run it on your computer: `STATE_DIR=<stored data> PW_CHANNEL=msedge npx tsx scraper/check-page.ts`.
+If the page is still wrong after that, the run fails with a list of what differs, and someone has to look. To see a repair work, start the check by hand with **Practise a repair** ticked. To run it on your computer: `STATE_DIR=<stored data> PW_CHANNEL=msedge npx tsx scraper/check-page.ts`.
 
 GitHub starts its own timed runs hours late at times, so a scan started as a backup can come in the afternoon.
 
