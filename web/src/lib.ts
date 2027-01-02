@@ -64,7 +64,7 @@ export const ago = (d: string) => { const n = daysAgo(d); return n === 0 ? "Toda
 export const when = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
 /** Scans start at the same time every day and take about an hour, so a normal day never gets this old. */
 export const overdue = (d: string) => Date.now() - +new Date(d) > 32 * 36e5;
-export const place = (j: Job) => j.places.map((p) => (p.cc === "RM" ? p.name || "Remote" : p.name && p.name !== countryName(p.cc) ? `${p.name}, ${countryName(p.cc)}` : countryName(p.cc)));
+export const place = (j: Pick<Job, "places">) => j.places.map((p) => (p.cc === "RM" ? p.name || "Remote" : p.name && p.name !== countryName(p.cc) ? `${p.name}, ${countryName(p.cc)}` : countryName(p.cc)));
 export const fmt = (n: number) => n.toLocaleString("en");
 
 /* ---------- data ---------- */
@@ -162,9 +162,9 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string =>
 const subscribe = (f: () => void) => { addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); };
 /** A mistyped "%" in the address must not break the page. */
 const decoded = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
-export function useRoute() {
+export function useRoute(home = "jobs") {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
-  return useMemo(() => { const [path = "", q = ""] = hash.replace(/^#\/?/, "").split("?"); return { path: decoded(path) || "jobs", params: new URLSearchParams(q) }; }, [hash]);
+  return useMemo(() => { const [path = "", q = ""] = hash.replace(/^#\/?/, "").split("?"); return { path: decoded(path) || home, params: new URLSearchParams(q) }; }, [hash, home]);
 }
 export function setParams(path: string, params: URLSearchParams, push = false) {
   const q = params.toString();

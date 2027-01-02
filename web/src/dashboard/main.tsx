@@ -1,7 +1,6 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, MapPin, Moon, Sun } from "lucide-react";
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { sourceName } from "../../../shared/sources.ts";
 import { live, SCAN_FORMAT, total, type ScanCounts, type ScanEntry, type ScanIndex } from "../../../shared/scans.ts";
 import "../index.css";
 import { cn, continentOf, CONTINENTS, countPicks, countryName, countryOptions, fetchJson, fmt, keep, list, overdue, setParams, useRoute, when } from "../lib.ts";
@@ -9,10 +8,11 @@ import { Button, Empty, Facet, Sheet } from "../ui.tsx";
 import { shortDay } from "./charts.tsx";
 import { HealthTab, Outcome } from "./health-tab.tsx";
 import { JobsTab, type Details } from "./jobs-tab.tsx";
-import { byCountry, dayOf, duration, inRange, minutesOf, nextScan, problems, usable } from "./model.ts";
-import { link, Safe, Section } from "./parts.tsx";
+import { byCountry, dayOf, duration, inRange, minutesOf, nextScan, usable } from "./model.ts";
+import { Attention, link, REPO, Safe, ScanLinks, Section } from "./parts.tsx";
+import { ReportTab } from "./report-tab.tsx";
 
-const REPO = "https://github.com/Chaitanya887/job-atlas", RANGES = [7, 30, 90];
+const RANGES = [7, 30, 90];
 const clock = (d: Date | string) => new Date(d).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
 
 function useIndex() {
@@ -51,29 +51,19 @@ function Header() {
 }
 
 function Status({ scan, newest }: { scan: ScanEntry; newest: boolean }) {
-  const late = newest && overdue(scan.at), next = nextScan(), logged = Date.now() - +new Date(scan.at) < 13 * 864e5, day = dayOf(scan);
+  const late = newest && overdue(scan.at), next = nextScan(), day = dayOf(scan);
   return (
     <Section at={scan.id} title={late ? "The daily scan is overdue" : newest ? "Latest scan" : `Scan of ${shortDay(day)}`} className={late ? "border-maybe" : undefined}>
       {late && <p className="mb-2 font-medium text-maybe">The last scan finished {when(scan.at)}, and none has reported since. The jobs on the site are from then. You can <a className={link} href={`${REPO}/actions/workflows/daily.yml`}>start one on GitHub</a>.</p>}
       <p className="text-lg font-semibold"><Outcome scan={scan} /></p>
       <p className="mt-1">{scan.start ? <>Started {when(scan.start)}, finished {dayOf({ at: scan.start }) === day ? clock(scan.at) : when(scan.at)}, took {duration(minutesOf(scan))}.</> : <>Finished {when(scan.at)}.</>}{scan.full && " This was a full scan of every page."}{newest && !late && <> The next one starts at about {clock(next)}.</>}</p>
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-        {logged && <a className={link} href={`${REPO}/blob/data/logs/${day}.md`}>Day's log</a>}
-        {scan.url && <a className={link} href={scan.url}>Full log on GitHub</a>}
-        <a className={link} href={`${REPO}/blob/main/history/README.md`}>History of all scans</a>
-      </p>
+      <ScanLinks scan={scan} />
     </Section>
   );
 }
-function Attention({ scans, scan }: { scans: ScanEntry[]; scan: ScanEntry }) {
-  const list = problems(scans, scan, sourceName), sign = ["✕", "!", "i"], tone = ["bg-no-soft text-no", "bg-maybe-soft text-maybe", "bg-info-soft text-info"], word = ["Important", "Worth a look", "For information"];
-  if (!list.length) return <p>{scan.sources ? "Nothing. Every site worked." : "Details weren't kept for this scan."}</p>;
-  return <ul className="grid gap-2.5">{list.map((p) => <li key={p.text} className="flex gap-2.5"><span className={cn("mt-px grid size-[18px] shrink-0 place-items-center rounded text-xs font-bold", tone[p.level])}><span aria-hidden>{sign[p.level]}</span><span className="sr-only">{word[p.level]}: </span></span><div className="min-w-0"><p className={cn("break-words", p.level === 0 && "font-medium")}>{p.text}</p><p className="text-[13px] text-muted">{p.n > 1 ? `${p.n} scans in a row, since ${shortDay(p.since!)}. ` : "New in this scan. "}{p.help}</p></div></li>)}</ul>;
-}
-
 function Dashboard() {
-  const { path, params } = useRoute(), index = useIndex(), [choosing, setChoosing] = useState(false);
-  const tab = path === "health" ? "health" : "jobs", scans = index.scans;
+  const { path, params } = useRoute("report"), index = useIndex(), [choosing, setChoosing] = useState(false);
+  const tab = path === "health" || path === "jobs" ? path : "report", scans = index.scans;
   const at = scans ? scans.findIndex((s) => s.id === params.get("scan")) : -1, i = scans ? (at < 0 ? scans.length - 1 : at) : -1, scan = scans?.[i];
   const asked = Number(params.get("days")), range = RANGES.includes(asked) ? asked : 30, places = params.get("in") ?? "";
   const picked = useMemo(() => new Set(places.split(",").filter(Boolean)), [places]);
@@ -81,7 +71,7 @@ function Dashboard() {
   const pick = (k: number) => go(tab, { scan: k === scans!.length - 1 ? null : scans![k]!.id });
 
   const withCounts = scans?.filter((s) => s.file && live(s)) ?? [], before = scan && withCounts.filter((s) => s.at < scan.at).at(-1), start = scan && inRange(withCounts, scan, range).find((s) => s.id !== scan.id);
-  const counts = useCounts(tab === "jobs" ? [scan?.file, before?.file, start?.file].filter((f) => f !== undefined) : []);
+  const counts = useCounts((tab === "jobs" ? [scan?.file, before?.file, start?.file] : tab === "report" ? [scan?.file] : []).filter((f) => f !== undefined));
   const pair = (s?: ScanEntry) => { const c = counts.get(s?.file); return s && c ? { day: dayOf(s), counts: c } : undefined; };
   const details: Details = { now: counts.get(scan?.file), before: pair(before), start: pair(start) };
 
@@ -105,18 +95,18 @@ function Dashboard() {
           <Button size="icon" className="size-8" aria-label="Next scan" disabled={i === scans.length - 1} onClick={() => pick(i + 1)}><ChevronRight /></Button>
           {i < scans.length - 1 && <Button size="sm" variant="ghost" onClick={() => pick(scans.length - 1)}>Latest</Button>}
         </div>
-        <div role="group" aria-label="Time range" className="flex gap-1">{RANGES.map((r) => <Button key={r} size="sm" variant={r === range ? "on" : "outline"} aria-pressed={r === range} onClick={() => go(tab, { days: r === 30 ? null : String(r) })}>{r} days</Button>)}</div>
+        {tab !== "report" && <div role="group" aria-label="Time range" className="flex gap-1">{RANGES.map((r) => <Button key={r} size="sm" variant={r === range ? "on" : "outline"} aria-pressed={r === range} onClick={() => go(tab, { days: r === 30 ? null : String(r) })}>{r} days</Button>)}</div>}
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      {tab !== "report" && <div className="grid items-start gap-4 lg:grid-cols-2">
         <Status scan={scan} newest={i === scans.length - 1} />
         <Section at={scan.id} title="Needs attention"><Attention scans={scans} scan={scan} /></Section>
-      </div>
+      </div>}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b">
-        <nav aria-label="Dashboard" className="flex">{([["jobs", "Jobs"], ["health", "Scan health"]] as const).map(([p, l]) => <a key={p} href={`#/${p}${params.size ? `?${params}` : ""}`} aria-current={tab === p ? "page" : undefined} className={cn("-mb-px border-b-2 border-transparent px-3 py-2 font-medium text-muted hover:text-ink", tab === p && "border-accent text-ink")}>{l}</a>)}</nav>
+        <nav aria-label="Dashboard" className="flex">{([["report", "Report"], ["jobs", "Jobs"], ["health", "Scan health"]] as const).map(([p, l]) => <a key={p} href={`#/${p}${params.size ? `?${params}` : ""}`} aria-current={tab === p ? "page" : undefined} className={cn("-mb-px border-b-2 border-transparent px-3 py-2 font-medium text-muted hover:text-ink", tab === p && "border-accent text-ink")}>{l}</a>)}</nav>
         {tab === "jobs" && <div className="flex items-center gap-1 pb-1.5">{picked.size > 0 && <Button size="sm" variant="ghost" onClick={() => go(tab, { in: null })}>Clear</Button>}<Button size="sm" variant={picked.size ? "on" : "outline"} onClick={() => setChoosing(true)}><MapPin />{label}</Button></div>}
       </div>
-      {tab === "jobs" ? <>
-        {counts.failed && <p role="status" className="flex flex-wrap items-center gap-3 rounded-md bg-maybe-soft px-3 py-2 text-maybe">Some of this scan's numbers didn't load.<Button size="sm" onClick={counts.retry}>Try again</Button></p>}
+      {tab !== "health" && counts.failed && <p role="status" className="flex flex-wrap items-center gap-3 rounded-md bg-maybe-soft px-3 py-2 text-maybe">Some of this scan's numbers didn't load.<Button size="sm" onClick={counts.retry}>Try again</Button></p>}
+      {tab === "report" ? <ReportTab scans={scans} scan={scan} newest={i === scans.length - 1} counts={counts.get(scan.file)} loading={counts.loading} at={key + counts.loading} /> : tab === "jobs" ? <>
         {!live(scan) ? <p className="rounded-md bg-soft px-3 py-2">Nothing was published in this scan, so the jobs on the site stayed as they were. Choose another scan to see its numbers, or open Scan health.</p>
           : <div className={cn("transition-opacity", counts.loading && "opacity-60")} aria-busy={counts.loading}><JobsTab view={view} details={details} at={key + counts.loading} /></div>}
       </> : <HealthTab view={view} at={key} onPick={(id) => { pick(scans.findIndex((s) => s.id === id)); document.querySelector("main")?.scrollTo({ top: 0 }); }} />}

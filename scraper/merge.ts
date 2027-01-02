@@ -9,7 +9,7 @@ import { csvObjects } from "./csv.ts";
 import { resolveCompanies } from "./identity.ts";
 import { publishHistory } from "./history.ts";
 import { clean, groupErrors, record, runInfo } from "./log.ts";
-import { check, countJobs, countPages, saveCounts } from "./scans.ts";
+import { check, countJobs, countPages, pickJobs, saveCounts } from "./scans.ts";
 import { store, type Shard } from "./store.ts";
 import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, quietCompanies, SponsorIndex, unreadCompanies, updateBoards } from "./pipeline.ts";
 import { publish } from "./publish.ts";
@@ -43,10 +43,12 @@ function log(stopped?: string) {
     }),
   });
   // The dashboard is an extra. Whatever goes wrong with it, the jobs still go out.
+  let picks: ReturnType<typeof pickJobs> | undefined;
+  if (!stopped) extra("choose new jobs for the daily report", () => { picks = pickJobs(prev, now, who, today); });
   if (!stopped) extra("count this scan for the dashboard", () => {
     const counts = countJobs(prev, now, who), checks = check(counts, run);
     if (checks.length) console.log(`::warning::The scan's numbers don't add up. ${checks.join(" ")}`);
-    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), checks });
+    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), ...(picks && { picks }), checks });
   });
   store.clearPrepareReport();
 }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { publishHistory, update } from "../scraper/history.ts";
 import { recordFailure, save, type RunLog } from "../scraper/log.ts";
-import { check, countJobs, countPages, fileName, saveCounts } from "../scraper/scans.ts";
+import { check, countJobs, countPages, fileName, pickJobs, saveCounts } from "../scraper/scans.ts";
 import { companiesIn, hiringIn, split, total, type ScanCounts, type ScanIndex } from "../shared/scans.ts";
 import type { Board, Job } from "../shared/types.ts";
 
@@ -48,6 +48,23 @@ describe("counting", () => {
     expect(check({ ...counted, changes: false }, { ...log, jobsBefore: 9 })).toEqual([]);
     expect(check(counted, { ...log, countries: { DE: 1 }, sources: [{ source: "lever", siteAfter: 1 }] } as unknown as RunLog)).toHaveLength(2);
   });
+});
+
+describe("new jobs for the report", () => {
+  const good = (id: string, over: Partial<Job> = {}) => job(id, ["DE"], { title: `Job ${id}`, company: `C${id}`, posted: "2026-12-30", url: "https://x.test/" + id, visa: { s: "sponsor" }, ...over });
+  const picked = (now: Job[], prev: Job[] = []) => pickJobs(prev, now, who, "2027-01-02").map((p) => p.title.slice(4));
+  it("takes only new, recent, English ones with good visa signs", () => {
+    expect(picked([good("a"), good("old", { posted: "2026-12-25" }), good("edge", { posted: "2026-12-26" }), good("undated", { posted: undefined }), good("german", { lang: { s: "needed" } }), good("unread", { lang: undefined }), good("task", { task: true }), good("maybe", { visa: { s: "possible" } }), good("before", { visa: { s: "past" } }), good("no", { visa: { s: "none" } }), good("link", { url: "javascript:x" }), good("had")], [good("had")])).toEqual(["a", "edge"]);
+    expect(picked([])).toEqual([]);
+  });
+  it("puts visas in the ad first, then the newest", () => { expect(picked([good("a"), good("b", { posted: "2027-01-01" }), good("c", { posted: "2026-12-28", visa: { s: "stated" } })])).toEqual(["c", "b", "a"]); });
+  it("takes at most two per company, each title once, and ten in all", () => {
+    const same = { company: "Big" };
+    expect(picked([good("1", same), good("2", same), good("3", same)])).toEqual(["1", "2"]);
+    expect(picked([good("1", { ...same, title: "Job x" }), good("2", { ...same, title: "Job X" }), good("3", { ...same, title: "Job y" })])).toEqual(["x", "y"]);
+    expect(picked(Array.from({ length: 15 }, (_, i) => good(String(i))))).toHaveLength(10);
+  });
+  it("keeps only what the report shows", () => { expect(Object.keys(pickJobs([], [good("a")], who, "2027-01-02")[0]!)).toEqual(["title", "company", "places", "visa", "posted", "url"]); });
 });
 
 describe("files", () => {

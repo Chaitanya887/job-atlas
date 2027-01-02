@@ -1,8 +1,12 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Component, useState, type ReactNode } from "react";
 import type { ScanCounts, ScanEntry, ScanIndex } from "../../../shared/scans.ts";
+import { sourceName } from "../../../shared/sources.ts";
 import { cn, fmt } from "../lib.ts";
-import { STATE, type State } from "./model.ts";
+import { shortDay } from "./charts.tsx";
+import { dayOf, problems, STATE, type State } from "./model.ts";
+
+export const REPO = "https://github.com/Chaitanya887/job-atlas";
 
 export const link = "underline hover:text-accent";
 export interface View { scans: ScanEntry[]; scan: ScanEntry; range: number; /** newest first */ picked: Set<string> }
@@ -20,6 +24,22 @@ export function Section({ title, help, children, className, at }: { title: strin
 }
 
 export const StateMark = ({ state, words = true }: { state: State; words?: boolean }) => <span className="inline-flex items-center gap-1.5 whitespace-nowrap"><span aria-hidden className={cn("grid size-[18px] shrink-0 place-items-center rounded text-xs font-bold", STATE[state].tone)}>{STATE[state].sign}</span><span className={words ? "" : "sr-only"}>{STATE[state].label}</span></span>;
+
+export function ScanLinks({ scan }: { scan: ScanEntry }) {
+  const logged = Date.now() - +new Date(scan.at) < 13 * 864e5;
+  return (
+    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+      {logged && <a className={link} href={`${REPO}/blob/data/logs/${dayOf(scan)}.md`}>Day's log</a>}
+      {scan.url && <a className={link} href={scan.url}>Full log on GitHub</a>}
+      <a className={link} href={`${REPO}/blob/main/history/README.md`}>History of all scans</a>
+    </p>
+  );
+}
+export function Attention({ scans, scan }: { scans: ScanEntry[]; scan: ScanEntry }) {
+  const list = problems(scans, scan, sourceName), sign = ["✕", "!", "i"], tone = ["bg-no-soft text-no", "bg-maybe-soft text-maybe", "bg-info-soft text-info"], word = ["Important", "Worth a look", "For information"];
+  if (!list.length) return <p>{scan.sources ? "Nothing. Every site worked." : "Details weren't kept for this scan."}</p>;
+  return <ul className="grid gap-2.5">{list.map((p) => <li key={p.text} className="flex gap-2.5"><span className={cn("mt-px grid size-[18px] shrink-0 place-items-center rounded text-xs font-bold", tone[p.level])}><span aria-hidden>{sign[p.level]}</span><span className="sr-only">{word[p.level]}: </span></span><div className="min-w-0"><p className={cn("break-words", p.level === 0 && "font-medium")}>{p.text}</p><p className="text-[13px] text-muted">{p.n > 1 ? `${p.n} scans in a row, since ${shortDay(p.since!)}. ` : "New in this scan. "}{p.help}</p></div></li>)}</ul>;
+}
 
 export function Tile({ label, value, change, good, note, children }: { label: string; value: string; change?: string; /** whether this change is welcome, unwelcome or neither */ good?: boolean; note?: string; children?: ReactNode }) {
   return <div className="min-w-0 rounded-lg border bg-card p-3.5"><p className="text-[13px] text-muted">{label}</p><p className="mt-0.5 text-2xl font-semibold">{value}</p>{change && <p className={cn("text-[13px]", good === undefined ? "text-muted" : good ? "text-yes" : "text-no")}>{change}</p>}{note && <p className="text-xs text-muted">{note}</p>}{children}</div>;

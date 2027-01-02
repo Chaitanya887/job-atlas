@@ -136,7 +136,7 @@ The browser tests need job data first (see above) and a browser: run `npx playwr
 - [How ads are read](docs/reading-ads.md): the rules and where they fail
 - [Maintaining it](docs/maintaining.md): scans, changes and fixing problems
 - [Decisions](docs/decisions.md): what was chosen, and why
-- [Dashboard](https://chaitanya887.github.io/job-atlas/dashboard/): how the daily scans went, with trends by country and by site
+- [Daily report and dashboard](https://chaitanya887.github.io/job-atlas/dashboard/): how each scan went in plain words, the day's best new jobs, and trends by country and by site
 - [Scan history](history/README.md): jobs added and removed by every scan, per site, with errors and totals per continent
 
 ## Credits

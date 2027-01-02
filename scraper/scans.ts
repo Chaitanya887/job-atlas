@@ -1,7 +1,7 @@
 /** Counts what a scan found, and keeps one file per scan. No packages, so the history step can run without installing any. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DIMS, live, SCAN_FORMAT, type Count, type Dim, type ScanCounts, type ScanEntry, type ScanFacts, type ScanFile, type ScanIndex } from "../shared/scans.ts";
+import { DIMS, live, SCAN_FORMAT, type Count, type Dim, type NewJob, type ScanCounts, type ScanEntry, type ScanFacts, type ScanFile, type ScanIndex } from "../shared/scans.ts";
 import type { Board, Job } from "../shared/types.ts";
 import type { RunLog } from "./log.ts";
 
@@ -32,6 +32,23 @@ export function countJobs(prev: Job[], now: Job[], who: (name: string) => { id: 
   const companies = blank<number>();
   for (const js of Map.groupBy(now, (j) => who(j.company).id).values()) { const k = combo(js.flatMap((j) => j.places.map((p) => p.cc))); companies[k] = (companies[k] ?? 0) + 1; }
   return { v: SCAN_FORMAT, changes: true, places, companies, hiring };
+}
+
+const PICKS = 10, PER_COMPANY = 2, RECENT_DAYS = 7;
+/** New jobs for the daily report: a recent ad in English that offers a visa, or a known sponsor. Few good ones means a short list. */
+export function pickJobs(prev: Job[], now: Job[], who: (name: string) => { id: string; name: string }, today: string): NewJob[] {
+  const had = new Set(prev.map((j) => j.id)), oldest = new Date(+new Date(today) - RECENT_DAYS * 864e5).toISOString().slice(0, 10);
+  const good = now.filter((j) => !had.has(j.id) && !j.task && (j.visa.s === "stated" || j.visa.s === "sponsor") && (j.lang?.s === "english" || j.lang?.s === "plus") && j.posted && j.posted >= oldest && /^https?:\/\//.test(j.url))
+    .sort((a, b) => Number(b.visa.s === "stated") - Number(a.visa.s === "stated") || b.posted!.localeCompare(a.posted!) || a.title.localeCompare(b.title));
+  const out: NewJob[] = [], perCompany = new Map<string, number>(), seen = new Set<string>();
+  for (const j of good) {
+    const { id, name } = who(j.company), n = perCompany.get(id) ?? 0, same = `${id} ${j.title.toLowerCase()}`;
+    if (n >= PER_COMPANY || seen.has(same)) continue;
+    perCompany.set(id, n + 1); seen.add(same);
+    out.push({ title: j.title, company: name, places: j.places, visa: j.visa.s, posted: j.posted!, url: j.url });
+    if (out.length === PICKS) break;
+  }
+  return out;
 }
 
 /** A page that worked before counts as not loading from the failure that makes it due only monthly, like in run.ts. One that never worked counts at once. */

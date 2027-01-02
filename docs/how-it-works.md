@@ -77,13 +77,15 @@ There is no database. [store.ts](../scraper/store.ts) is the only file that know
 
 The [scan history](../history/README.md) is different: it is on `main`, is never deleted, and gets one commit per scan. [history.ts](../scraper/history.ts) copies it from the daily logs. `history/details` holds one file per scan with its jobs counted by location, site, role, level, visa label, language and remote reach. Jobs are counted per combination of countries, so any choice of countries adds up exactly. Until a scan is saved there, its counts wait in `scans/` on the `data` branch, also for 14 days.
 
-[merge.ts](../scraper/merge.ts) turns this into `data/scans` for the dashboard: a list of all scans, and one file for each of the last 90. This runs last, and a failure there never stops the jobs from being published.
+[merge.ts](../scraper/merge.ts) turns this into `data/scans` for the dashboard: a list of all scans, and one file for each of the last 90. That file also holds up to 10 new jobs for the daily report, chosen by `pickJobs` in [scans.ts](../scraper/scans.ts): a recent ad in English that offers a visa, or a known sponsor. This runs last, and a failure there never stops the jobs from being published.
 
 The `data` branch always holds a single commit, which keeps the repository small but means it has no history. Backups cover that: about once a week the run saves a zip under [Releases](https://github.com/Chaitanya887/job-atlas/releases) and keeps the last eight. Full ad texts are not stored, only the sentences used as evidence.
 
 ## The website
 
 There are two pages: the job site, and the [dashboard](https://chaitanya887.github.io/job-atlas/dashboard/) in [web/src/dashboard](../web/src/dashboard). They share styles and small parts but load none of each other's data.
+
+The dashboard opens on the daily report. [report.ts](../web/src/dashboard/report.ts) writes its sentences in the browser from the stored scans, so older scans have a report too, and better wording changes all of them.
 
 The site is static. It loads the job files when opened and does all searching, filtering and ranking in the browser.
 

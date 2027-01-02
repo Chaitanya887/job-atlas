@@ -1,5 +1,7 @@
 /** What is kept about every scan, and how to add it up for any choice of countries. Used by the scraper and by the dashboard. */
 
+import type { Job, VisaStatus } from "./types.ts";
+
 export const SCAN_FORMAT = 1;
 
 /** Total, added and removed. Zeros at the end are left out to keep files small. */
@@ -8,6 +10,9 @@ export type Dim = "site" | "role" | "level" | "visa" | "lang" | "remote";
 export const DIMS: Dim[] = ["site", "role", "level", "visa", "lang", "remote"];
 /** Jobs counted for every combination of countries that occurs, like "DE" or "DE+US". That keeps any choice of countries exact, because a job in two of them is one entry. */
 export type Places = Record<string, { all: Count } & Partial<Record<Dim, Record<string, Count>>>>;
+
+/** A new job worth opening from the daily report. */
+export interface NewJob { title: string; company: string; places: Job["places"]; visa: VisaStatus; posted: string; url: string }
 
 export interface ScanCounts {
   v: number;
@@ -20,6 +25,8 @@ export interface ScanCounts {
   hiring: Record<string, { name: string; jobs: Record<string, number> }>;
   /** Pages known per hiring system: with jobs, quiet, not loading, never read. */
   pages?: Record<string, [jobs: number, quiet: number, failing: number, unread: number]>;
+  /** The day's best new jobs, best first. Missing on scans from before they were recorded. */
+  picks?: NewJob[];
   /** What didn't add up, in words. Normally empty. */
   checks: string[];
 }

@@ -119,7 +119,7 @@ export function problems(scans: ScanEntry[], s: ScanEntry, name: (source: string
     const bits = [real && `${CAUSE[causeOf(real.error)].label.toLowerCase()} on ${real.count.toLocaleString("en")} of ${x.read.toLocaleString("en")} ${x.read === 1 ? "page" : "pages"}`, x.missed && `ran out of time with ${x.missed.toLocaleString("en")} pages unread`, !x.finished && "stopped early"].filter(Boolean).join(", and ");
     out.push({ level: state === "fail" ? 1 : 2, site: x.source, text: `${name(x.source)}: ${bits}.`, help: x.missed ? "Normal while there are many new pages. Pages with jobs are read first, and the rest stay in line." : real && (row.n >= 5 && causeOf(real.error) === "slow" ? "This keeps happening, so it probably won't clear by itself." : CAUSE[causeOf(real.error)].help), ...row });
   }
-  for (const p of s.prepare ?? []) if (!p.ok) out.push({ level: 2, text: `${p.name} couldn't be refreshed${p.result ? `, ${p.result}` : ""}.`, help: /HTTP 40[13]/.test(p.error ?? "") ? CAUSE.refused.help : "It is tried again in the next scan.", ...streak(scans, s, (x) => !!x.prepare?.some((y) => y.name === p.name && !y.ok)) });
+  for (const p of s.prepare ?? []) if (!p.ok && !s.reasons?.some((r) => r.key === `step:${p.name}`)) out.push({ level: 2, text: `${p.name} couldn't be refreshed${p.result ? `, ${p.result}` : ""}.`, help: /HTTP 40[13]/.test(p.error ?? "") ? CAUSE.refused.help : "It is tried again in the next scan.", ...streak(scans, s, (x) => !!x.prepare?.some((y) => y.name === p.name && !y.ok)) });
   return out.sort((a, b) => a.level - b.level);
 }
 
