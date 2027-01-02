@@ -8,7 +8,7 @@ const shift = (day: string, by: number) => new Date(+new Date(day) + by * DAY).t
 /** Drops the parts of a scan the page can't use, so one damaged entry can't spoil the charts of all the others. */
 export const usable = (scans: ScanEntry[]): ScanEntry[] => scans.filter((s) => !!s?.id && !Number.isNaN(Date.parse(s.at))).map((s) => {
   const out = { ...s };
-  for (const k of ["sources", "missing", "reasons", "notes", "prepare", "checks"] as const) if (out[k] !== undefined && !Array.isArray(out[k])) delete out[k];
+  for (const k of ["sources", "missing", "reasons", "notes", "prepare", "checks", "lost"] as const) if (out[k] !== undefined && !Array.isArray(out[k])) delete out[k];
   if (out.sources) out.sources = out.sources.filter((x) => !!x?.source && Array.isArray(x.errors));
   for (const k of ["places", "pages"] as const) if (typeof out[k] !== "object" || !out[k]) delete out[k];
   return out;
@@ -49,8 +49,8 @@ export const byCountry = (places: Record<string, Count>) => [...new Set(Object.k
 
 /* ---------- how a scan went ---------- */
 export type Result = "ok" | "look" | "site" | "none";
-export const resultOf = (s: ScanEntry): Result => (s.published ? (s.reasons?.length || s.checks?.length ? "look" : "ok") : s.saved ? "site" : "none");
-export const RESULT: Record<Result, string> = { ok: "OK", look: "Needs a look", site: "Website not updated", none: "Not published" };
+export const resultOf = (s: ScanEntry): Result => (s.published ? (s.reasons?.length || s.checks?.length || s.lost?.length ? "look" : "ok") : s.saved ? "site" : "none");
+export const RESULT: Record<Result, string> = { ok: "OK", look: "Needs a look", site: "Published late", none: "Not published" };
 export const minutesOf = (s: ScanEntry) => (s.start ? Math.round((+new Date(s.at) - +new Date(s.start)) / 6e4) : undefined);
 export const duration = (m?: number) => (m === undefined ? "–" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`);
 /** Scans start at 00:30 UTC. */
@@ -113,9 +113,12 @@ export interface Problem { level: 0 | 1 | 2; site?: string; text: string; help?:
 export function problems(scans: ScanEntry[], s: ScanEntry, name: (source: string) => string): Problem[] {
   const out: Problem[] = [], told = new Set<string>();
   for (const r of s.reasons ?? []) {
+    // This list comes with the website, so whoever reads it has the website that was published after all.
+    if (r.key === "stopped" && s.saved) { out.push({ level: 2, text: "The first try to publish failed. It was done again by itself, and the website now has this scan's jobs.", help: `Cause: ${r.text.replace(/^.*?wasn't updated: /, "")}`, ...streak(scans, s, (x) => !!x.saved && !x.published) }); continue; }
     const site = /^\w+:(\w+)$/.exec(r.key)?.[1]; if (site) told.add(site);
     out.push({ level: 0, site, text: r.text, ...streak(scans, s, (x) => !!x.reasons?.some((y) => y.key === r.key)) });
   }
+  for (const l of s.lost ?? []) out.push({ level: 0, text: l === "counts" ? "This scan's details couldn't be saved, so the parts by country, company and age are missing." : "The list of new jobs worth a look couldn't be made.", help: "The jobs on the site are fine.", ...streak(scans, s, (x) => !!x.lost?.includes(l)) });
   for (const c of s.checks ?? []) out.push({ level: 0, text: `The numbers don't add up. ${c}`, help: "The jobs on the site are fine, but don't rely on this scan's counts.", ...streak(scans, s, (x) => !!x.checks?.length) });
   for (const x of s.sources ?? []) {
     const state = stateOf(x);

@@ -34,18 +34,29 @@ export function countJobs(prev: Job[], now: Job[], who: (name: string) => { id: 
   return { v: SCAN_FORMAT, changes: true, places, companies, hiring };
 }
 
+/**
+ * The report must not recommend a job on a misread ad. So its visa quote has to make an offer in plain words, and nothing in it may cast doubt:
+ * a refusal, a condition such as staff only or after two years, or the same words about something else. That loses a few good jobs, which are still on the Jobs page.
+ */
+const V = "(?:visas?|immigration|work(?:ing)? (?:permits?|visas?)|h-?1b|e-3|blue ?card)", OFFERED = new RegExp([
+  `\\b${V}\\b[^.;:]{0,45}\\b(?:available|provided|offered|possible|included|supported|considered)\\b`, `\\b(?:we|we're|we'll|will|can|able to|happy to|open to|company|\\w+ (?:sponsors|offers|provides|can|may|will))\\b[^.;]{0,70}\\b(?:sponsor|provid|offer|support|assist|help|cover|arrang|consider)\\w*\\b[^.;]{0,70}\\b${V}\\b`,
+  `\\b${V} (?:sponsorship|sponsoring|support|assistance)\\b[^.;:]{0,40}\\b(?:and|&|with|for|if|where)\\b`, `\\b(?:relocation|moving|including|with|full)\\b[^.;:]{0,60}\\b${V} (?:sponsorship|sponsoring|support|assistance)\\b`, `\\b${V} (?:sponsorship|support)\\W{1,4}(?:yes|available|we )`,
+  `\\bsponsors (?:\\w+ )?${V}`, `\\bopen to ${V}`, "^TokyoDev says", "^The employer told", "ビザ.{0,6}(?:サポート|スポンサー|支援|取得支援)", "(?:비자|취업비자).{0,10}(?:지원|스폰)", "签证(?:支持|协助|办理)",
+].join("|"), "i");
+const DOUBT = /\b(?:no|not|nor|none|only|without|unable|cannot|never|unless|unfortunately|existing|already|ineligible|internal|local candidates|limited|clearance|certif\w*|passports?|travel|students?|internships?|tenure|probation|after|whether|currently|within|employees considered|applicants in the US|continuing|must|kein\w*|nicht|geen|niet|sans|pas|ikke|inte)\b|n['’]t\b|NOT|\b(?:legal|current|US|UK|work) (?:work )?authori[sz]ation (?:to work |in |, )|\brequire \w+ work auth|なし|不可|ません/i;
+const sure = (v: Job["visa"]) => v.s === "sponsor" || (v.s === "stated" && !!v.e && OFFERED.test(v.e) && !DOUBT.test(v.e));
 const PICKS = 10, PER_COMPANY = 2, RECENT_DAYS = 7;
 /** New jobs for the daily report: a recent ad in English that offers a visa, or a known sponsor. Few good ones means a short list. */
 export function pickJobs(prev: Job[], now: Job[], who: (name: string) => { id: string; name: string }, today: string): NewJob[] {
   const had = new Set(prev.map((j) => j.id)), oldest = new Date(+new Date(today) - RECENT_DAYS * 864e5).toISOString().slice(0, 10);
-  const good = now.filter((j) => !had.has(j.id) && !j.task && (j.visa.s === "stated" || j.visa.s === "sponsor") && (j.lang?.s === "english" || j.lang?.s === "plus") && j.posted && j.posted >= oldest && /^https?:\/\//.test(j.url))
+  const good = now.filter((j) => !had.has(j.id) && !j.task && sure(j.visa) && (j.lang?.s === "english" || j.lang?.s === "plus") && j.posted && j.posted >= oldest && /^https?:\/\//.test(j.url))
     .sort((a, b) => Number(b.visa.s === "stated") - Number(a.visa.s === "stated") || b.posted!.localeCompare(a.posted!) || a.title.localeCompare(b.title));
   const out: NewJob[] = [], perCompany = new Map<string, number>(), seen = new Set<string>();
   for (const j of good) {
     const { id, name } = who(j.company), n = perCompany.get(id) ?? 0, same = `${id} ${j.title.toLowerCase()}`;
     if (n >= PER_COMPANY || seen.has(same)) continue;
     perCompany.set(id, n + 1); seen.add(same);
-    out.push({ title: j.title, company: name, places: j.places, visa: j.visa.s, posted: j.posted!, url: j.url });
+    out.push({ title: j.title, company: name, places: j.places, visa: j.visa.s, posted: j.posted!, url: j.url, ...(j.visa.e && { proof: j.visa.e.length > 200 ? j.visa.e.slice(0, 199) + "…" : j.visa.e }) });
     if (out.length === PICKS) break;
   }
   return out;
@@ -68,7 +79,7 @@ export function countPages(boards: Board[]): NonNullable<ScanCounts["pages"]> {
 }
 
 /** Compares the counts with the log's own numbers, which are worked out separately. */
-export function check(c: Pick<ScanCounts, "places" | "changes">, r: Pick<RunLog, "jobsBefore" | "jobsAfter" | "countries" | "sources">): string[] {
+export function check(c: Pick<ScanCounts, "places" | "changes" | "ages">, r: Pick<RunLog, "jobsBefore" | "jobsAfter" | "countries" | "sources">): string[] {
   const out: string[] = [], n = (x: number) => x.toLocaleString("en-US"), sum: Count = [0, 0, 0], sites: Record<string, number> = {}, countries: Record<string, number> = {};
   for (const [k, p] of Object.entries(c.places)) {
     p.all.forEach((x, i) => { sum[i] = (sum[i] ?? 0) + (x ?? 0); });
@@ -77,6 +88,8 @@ export function check(c: Pick<ScanCounts, "places" | "changes">, r: Pick<RunLog,
   }
   if (c.changes && r.jobsBefore + sum[1]! - sum[2]! !== r.jobsAfter) out.push(`${n(r.jobsBefore)} jobs before, plus ${n(sum[1]!)} added, minus ${n(sum[2]!)} removed isn't ${n(r.jobsAfter)}.`);
   if (sum[0] !== r.jobsAfter) out.push(`The locations add up to ${n(sum[0]!)} jobs, not ${n(r.jobsAfter)}.`);
+  const aged = c.ages && Object.values(c.ages).reduce((a, b) => a + b, 0);
+  if (c.changes && aged !== undefined && aged !== sum[1]) out.push(`The added jobs by age add up to ${n(aged)}, not ${n(sum[1]!)}.`);
   const badSites = r.sources.filter((s) => (sites[s.source] ?? 0) !== s.siteAfter).map((s) => s.source);
   if (badSites.length) out.push(`The job counts differ for ${badSites.slice(0, 5).join(", ")}.`);
   const badPlaces = [...new Set([...Object.keys(r.countries), ...Object.keys(countries)])].filter((k) => (r.countries[k] ?? 0) !== (countries[k] ?? 0));
@@ -145,9 +158,13 @@ export function publishScans(out: string, scans: Map<string, ScanFile>, older: H
   const recent = [...scans].slice(-SHOWN), known = new Set(recent.map(([, x]) => x.facts.id));
   rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
   const entries: ScanEntry[] = older.filter((h) => !known.has(h.id));
+  let counted = false, picked = false;
   for (const [f, { facts, counts }] of recent) {
+    // Once recorded, always expected. A gap after that is a fault, and the report must say so.
+    const lost: ScanEntry["lost"] = !live(facts) ? [] : counts ? (picked && !counts.picks ? ["picks"] : []) : counted ? ["counts"] : [];
+    counted ||= !!counts; picked ||= !!counts?.picks;
     if (counts) put(join(out, f), counts);
-    entries.push({ ...facts, ...(counts && { file: f, changes: counts.changes, pages: counts.pages, checks: counts.checks, places: Object.fromEntries(Object.entries(counts.places).map(([k, p]) => [k, p.all])) }) });
+    entries.push({ ...facts, ...(lost.length && { lost }), ...(counts && { file: f, changes: counts.changes, pages: counts.pages, checks: counts.checks, places: Object.fromEntries(Object.entries(counts.places).map(([k, p]) => [k, p.all])) }) });
   }
   put(join(out, "index.json"), { v: SCAN_FORMAT, scans: entries.sort((a, b) => a.at.localeCompare(b.at)) } satisfies ScanIndex);
   return entries.length;

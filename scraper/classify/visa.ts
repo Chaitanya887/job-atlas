@@ -9,6 +9,8 @@ const NO: RegExp[] = [
   new RegExp(`\\b${NEG}\\b[^.;]{0,70}\\b(?:visa|work permit|work authori[sz]ation)?\\s*sponsor(?:ship|ed|s|ing)?\\b`, "i"),
   /\b(?:visa|work permit)? ?sponsorship\b[^.;]{0,50}\b(?:is|are|will)?\s*(?:not|n't|unavailable|cannot|isn't)\b/i,
   /\bno (?:visa|work permit|sponsorship)\b/i,
+  /\bineligible for\b[^.;]{0,40}\b(?:sponsor|visa)/i,
+  /\b(?:visa|sponsorship)(?: \w+){0,2}\s*[:?]\**\s*no\b(?! (?:problem|worries|issue))/i,
   /\b(?:cannot|can't|do not|don't|does not|doesn't|unable to|not able to|won't|will not)\b[^.;]{0,40}\b(?:visas?|work permits?)\b/i,
   /\b(?:not|isn't|aren't|unable|without)\b[^.;,]{0,45}\bvisa (?:support|assistance)\b/i,
   /\bvisa (?:support|assistance)\b[^.;,]{0,15}\b(?:is|are|will|can)(?:n't| not)\b/i,
@@ -39,8 +41,8 @@ const NEG_NEAR = new RegExp(`\\b${NEG}\\b`, "i");
 const QUESTION = /personal information|\?\s*$|^(?:do|will|would|are|have) you\b|\bwill you (?:now|require)|\brequire(?:s|d)? (?:visa )?sponsorship\b/i;
 /** So plain that a second subject in the sentence doesn't matter. */
 const FLAT_NO = /\bwe do not (?:provide|offer) sponsorship\b(?! (?:for|to) (?:every|all|each))/i;
-/** The same words about something else: the payment company, travel visas, certificates, security clearance, or help only for people who have a visa. */
-const NOT_OFFER = /\b(?:Google|OpenAI|Anthropic|Stripe|PayPal|Amazon|Microsoft|KKR|Goldman Sachs|Mastercard)\b[^.;]{0,40} and Visa\b|\btravel visas\b|\bsponsorship (?:for|of) (?:\w+ ){0,2}[Cc]ertif|\b[Cc]learance sponsorship\b|\bsponsorship services\b|\bonly\b[^.;]{0,50}\bwith an existing\b/;
+/** The same words about something else: the payment company, travel visas, certificates, security clearance, or help only for people who have a visa or already work there. */
+const NOT_OFFER = /\b(?:Google|OpenAI|Anthropic|Stripe|PayPal|Amazon|Microsoft|KKR|Goldman Sachs|Mastercard)\b[^.;]{0,40} and Visa\b|\btravel visas\b|\bsponsorship (?:for|of) (?:\w+ ){0,2}[Cc]ertif|\b[Cc]learance sponsorship\b|\bsponsorship services\b|\bonly\b[^.;]{0,50}\bwith an existing\b|\bclearance\b[^.]{0,120}\bsponsorship available\b|\bvisa \w+ for internal (?:candidates|staff|employees)\b|\bstates whether\b[^.;]{0,20}\bvisa\b|\brequire (?:\w+ )?visa support(?: must\b|\))/;
 /** "We prioritise people who don't need a visa" neither offers one nor rules it out. */
 const PREFERS = /\bpriorit\w*\b[^.;]{0,160}\b(?:not require|without)\b[^.;]{0,60}\b(?:visas?|sponsor)/i;
 const CARD = /\b(?:visa (?:card|inc|direct|debit|credit|europe)|mastercard|amex)\b/i;

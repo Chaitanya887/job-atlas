@@ -46,9 +46,9 @@ function log(stopped?: string) {
   let picks: ReturnType<typeof pickJobs> | undefined;
   if (!stopped) extra("choose new jobs for the daily report", () => { picks = pickJobs(prev, now, who, today); });
   if (!stopped) extra("count this scan for the dashboard", () => {
-    const counts = countJobs(prev, now, who), checks = check(counts, run);
+    const counts = { ...countJobs(prev, now, who), ages: agesOf(prev, now, today) }, checks = check(counts, run);
     if (checks.length) console.log(`::warning::The scan's numbers don't add up. ${checks.join(" ")}`);
-    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), ages: agesOf(prev, now, today), ...(picks && { picks }), checks });
+    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), ...(picks && { picks }), checks });
   });
   store.clearPrepareReport();
 }

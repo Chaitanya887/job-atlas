@@ -51,20 +51,25 @@ describe("counting", () => {
 });
 
 describe("new jobs for the report", () => {
-  const good = (id: string, over: Partial<Job> = {}) => job(id, ["DE"], { title: `Job ${id}`, company: `C${id}`, posted: "2026-12-30", url: "https://x.test/" + id, visa: { s: "sponsor" }, ...over });
+  const good = (id: string, over: Partial<Job> = {}) => job(id, ["DE"], { title: `Job ${id}`, company: `C${id}`, posted: "2026-12-30", url: "https://x.test/" + id, visa: { s: "sponsor", e: "UK register" }, ...over });
   const picked = (now: Job[], prev: Job[] = []) => pickJobs(prev, now, who, "2027-01-02").map((p) => p.title.slice(4));
   it("takes only new, recent, English ones with good visa signs", () => {
     expect(picked([good("a"), good("old", { posted: "2026-12-25" }), good("edge", { posted: "2026-12-26" }), good("undated", { posted: undefined }), good("german", { lang: { s: "needed" } }), good("unread", { lang: undefined }), good("task", { task: true }), good("maybe", { visa: { s: "possible" } }), good("before", { visa: { s: "past" } }), good("no", { visa: { s: "none" } }), good("link", { url: "javascript:x" }), good("had")], [good("had")])).toEqual(["a", "edge"]);
     expect(picked([])).toEqual([]);
   });
-  it("puts visas in the ad first, then the newest", () => { expect(picked([good("a"), good("b", { posted: "2027-01-01" }), good("c", { posted: "2026-12-28", visa: { s: "stated" } })])).toEqual(["c", "b", "a"]); });
+  it("puts visas in the ad first, then the newest", () => { expect(picked([good("a"), good("b", { posted: "2027-01-01" }), good("c", { posted: "2026-12-28", visa: { s: "stated", e: "We sponsor visas." } })])).toEqual(["c", "b", "a"]); });
+  it("leaves out an ad when its visa wording is at all doubtful", () => {
+    const says = (e?: string) => picked([good("a", { visa: { s: "stated", ...(e && { e }) } })]).length;
+    for (const e of ["Visa sponsorship is available.", "ビザサポートあり", "We’ll sponsor your visa to move to the US.", "Relocation and visa support.", "Visa sponsorship: Yes", "Hybrid office policy, with visa sponsorship available", "Niantic Spatial sponsors work visas for many roles.", "TokyoDev says people can apply for this job from abroad, which normally means the company arranges the visa."]) expect([e, says(e)]).toEqual([e, 1]);
+    for (const e of [undefined, "We don’t sponsor visas.", "This position isNOTeligible for Visa sponsorship.", "Visa support only for internal staff.", "Geen visumsponsoring.", "Visa help if you have an existing permit.", "Clearance will be available.", "**VISA Sponsorship:**", "Visa Sponsorship", "We’re already helping customers, including Google, and Visa, go to market.", "This position is ineligible for visa sponsorship.", "Visa sponsorship and relocation support for a move to NYC (after 2 years' tenure)", "We simplify complex processes, including passports and travel visas.", "ビザサポートなし", "We will consider sponsoring visas for applicants in the US that need work authorization.", "We require US work authorization, but are open to O-1 visa sponsorship."]) expect([e, says(e)]).toEqual([e, 0]);
+  });
   it("takes at most two per company, each title once, and ten in all", () => {
     const same = { company: "Big" };
     expect(picked([good("1", same), good("2", same), good("3", same)])).toEqual(["1", "2"]);
     expect(picked([good("1", { ...same, title: "Job x" }), good("2", { ...same, title: "Job X" }), good("3", { ...same, title: "Job y" })])).toEqual(["x", "y"]);
     expect(picked(Array.from({ length: 15 }, (_, i) => good(String(i))))).toHaveLength(10);
   });
-  it("keeps only what the report shows", () => { expect(Object.keys(pickJobs([], [good("a")], who, "2027-01-02")[0]!)).toEqual(["title", "company", "places", "visa", "posted", "url"]); });
+  it("keeps only what the report shows", () => { expect(Object.keys(pickJobs([], [good("a")], who, "2027-01-02")[0]!)).toEqual(["title", "company", "places", "visa", "posted", "url", "proof"]); });
 });
 
 describe("how new the added jobs are", () => {
@@ -73,6 +78,11 @@ describe("how new the added jobs are", () => {
     const x = agesOf([at("had", "2027-01-01")], [at("had", "2027-01-01"), at("a", "2027-01-02"), at("b", "2026-12-26"), at("c", "2026-12-25"), at("d", "2026-12-03"), at("e", "2026-12-02"), at("f", "2026-10-04"), at("g", "2025-01-01"), at("h")], "2027-01-02");
     expect(x).toEqual({ week: 2, month: 2, quarter: 2, older: 1, undated: 1 });
   });
+});
+
+it("notices when the added jobs by age don't add up", () => {
+  const run = { jobsBefore: 3, jobsAfter: 4, countries: { DE: 3, US: 2, JP: 1, RM: 1 }, sources: [{ source: "lever", siteAfter: 4 }] } as unknown as RunLog, ages = { week: 2, month: 0, quarter: 0, older: 0, undated: 0 };
+  expect(check({ ...counted, ages }, run)).toEqual([]); expect(check({ ...counted, ages: { ...ages, week: 1 } }, run)).toEqual(["The added jobs by age add up to 1, not 2."]);
 });
 
 describe("files", () => {

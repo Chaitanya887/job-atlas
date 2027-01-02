@@ -23,12 +23,17 @@ describe("what to do", () => {
   it("also counts numbers that don't add up", () => expect(answer(3, { checks: ["1 isn't 2."] }).answer).toBe("Not yet"));
   it("sends you to the right page when nothing was published", () => {
     const stop = { published: false, reasons: [{ key: "stopped", text: "Nothing new was published: x" }] };
-    expect(answer(3, stop)).toMatchObject({ answer: "Yes", open: "scan", text: expect.stringContaining("start another scan") });
-    expect(answer(1, stop, stop).text).toContain("failure number 2 in a row");
-    expect(answer(3, { ...stop, saved: true })).toMatchObject({ answer: "Yes", open: "site" });
+    expect(answer(3, stop)).toMatchObject({ answer: "Not yet", text: expect.stringContaining("once more by itself") });
+    const [all, s] = after(3, stop), again = { ...s, id: "again", at: s.at.replace("T01", "T03") }; expect(todo([...all, again], again, false)).toMatchObject({ answer: "Yes", open: "scan" });
   });
+  it("doesn't say the website is behind when it was published at the second try", () => {
+    const [all, s] = after(3, { published: false, saved: true, reasons: [{ key: "stopped", text: "The new data was saved, but the website wasn't updated: this step failed: deploy" }] });
+    expect(todo(all, s, false).answer).toBe("No"); expect(headline(s, false)).toEqual({ tone: "good", text: "The scan went well, but was published a little late" });
+    expect(problems(all, s, (x) => x)).toMatchObject([{ level: 2, help: "Cause: this step failed: deploy" }]); expect(summary(s)).toContain("the website now lists 1,000");
+  });
+  it("never says all is well when a part is missing", () => { const [all, s] = after(3, { lost: ["picks"] }); expect(headline(s, false).tone).toBe("look"); expect(todo(all, s, false).answer).toBe("Not yet"); expect(problems(all, s, (x) => x)[0]!.text).toContain("couldn't be made"); });
   it("puts an overdue scan before everything else", () => { expect(answer(3, {}, {}, true)).toMatchObject({ answer: "Yes", open: "scan" }); expect(headline(scan(1), true).text).toBe("The daily scan is overdue"); });
-  it("names the result", () => expect([scan(1), scan(1, flag), scan(1, { published: false, saved: true }), scan(1, { published: false })].map((s) => headline(s, false).tone)).toEqual(["good", "look", "bad", "bad"]));
+  it("names the result", () => expect([scan(1), scan(1, flag), scan(1, { published: false, saved: true }), scan(1, { published: false })].map((s) => headline(s, false).tone)).toEqual(["good", "look", "good", "bad"]));
 });
 
 describe("numbers", () => {
@@ -45,11 +50,11 @@ describe("numbers", () => {
 describe("the added jobs", () => {
   it("says how they compare with other days", () => {
     expect(usual(...after(5, { added: 61 }))).toBe("About as many as usual: a typical scan adds about 100.");
-    expect(usual(...after(5, { added: 59 }))).toBe("Fewer than usual: a typical scan adds about 100. No job site failed, so it was probably a quiet day for hiring.");
+    expect(usual(...after(5, { added: 59 }))).toBe("Fewer than usual: a typical scan adds about 100. No job site failed.");
     expect(usual(...after(5, { added: 1300 }, { added: 640 }))).toBe("More than usual: a typical scan adds about 640.");
     expect(usual(...after(2, { added: 1 }))).toBeUndefined(); // too few scans to know
   });
-  it("doesn't blame a quiet day when a site failed", () => {
+  it("doesn't say no site failed when one did", () => {
     for (const bad of [{ sources: [src({ read: 1, failed: 1 })] }, { missing: ["ashby"] }]) expect(usual(...after(5, { added: 5, ...bad }))).toBe("Fewer than usual: a typical scan adds about 100.");
   });
   it("shows when they were posted and what they offer, counting only added jobs", () => {

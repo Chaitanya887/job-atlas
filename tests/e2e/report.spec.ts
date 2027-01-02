@@ -10,7 +10,7 @@ async function altered(page: Page, change: (scans: any[]) => any) {
 }
 
 const report = (page: Page) => page.getByRole("article", { name: "Daily report" });
-const PICK = { title: "Product Security Engineer", company: "Rapyuta Robotics", places: [{ cc: "JP", name: "Tokyo" }], visa: "stated", posted: "2026-12-30", url: "https://jobs.example.com/1" };
+const PICK = { title: "Product Security Engineer", company: "Rapyuta Robotics", places: [{ cc: "JP", name: "Tokyo" }], visa: "stated", posted: "2026-12-30", url: "https://jobs.example.com/1", proof: "We sponsor your visa." };
 /** Gives the newest scan a list of new jobs, whatever the real one has. */
 const withPicks = (page: Page, picks: object[]) => page.route(/scans\/\d{4}-.*\.json/, async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), picks } }));
 
@@ -35,7 +35,7 @@ test("the report shows every part, in both themes, without scrolling sideways", 
   for (const width of [page.viewportSize()!.width, 360]) {
     await page.setViewportSize({ width, height: 800 }); await page.goto(HOME); await page.reload();
     for (const p of ["The numbers", "New jobs worth a look", "Country by country", "Site by site", "Problems"]) await expect(report(page).getByRole("heading", { name: p, exact: true })).toBeVisible();
-    await expect(report(page).getByRole("link", { name: PICK.title })).toHaveAttribute("href", PICK.url); await expect(report(page).getByText("and 2 more", { exact: false })).toBeVisible();
+    await expect(report(page).getByRole("link", { name: PICK.title })).toHaveAttribute("href", PICK.url); await expect(report(page).getByText("and 2 more", { exact: false })).toBeVisible(); await expect(report(page).getByText("The ad says: “We sponsor your visa.”")).toBeVisible();
     await expect(page.getByText("This part couldn't be shown")).toHaveCount(0);
     while (await report(page).getByRole("button", { name: /^Show all \d+$/ }).count()) await report(page).getByRole("button", { name: /^Show all \d+$/ }).first().click();
     expect(await page.evaluate(() => { const m = document.querySelector("main")!; return [document.documentElement.scrollWidth - innerWidth, m.scrollWidth - m.clientWidth, ...[...m.querySelectorAll('[role="region"]')].map((t) => t.scrollWidth - t.clientWidth)]; })).toEqual([0, 0, 0, 0]); // no table hides a column either
@@ -67,9 +67,9 @@ test("the report says what to do after a failed and an overdue scan", async ({ p
   await altered(page, (s) => [...s, { id: "9-1", at: new Date().toISOString(), published: false, full: false, stopped: "x", jobsBefore: 0, jobsAfter: 0, companies: 0, sources: [], missing: [], notes: [], reasons: [{ key: "stopped", text: "Nothing was published: this step failed: prepare" }] }]);
   await page.goto(HOME);
   await expect(report(page).getByRole("heading", { name: "The scan failed, so nothing new was published" })).toBeVisible(); await expect(report(page).getByText(/It still has the [\d,]+ jobs from/)).toBeVisible();
-  await expect(report(page).getByText("this step failed: prepare")).toBeVisible(); await expect(report(page).getByRole("link", { name: "Start a scan on GitHub" })).toHaveAttribute("href", /daily\.yml$/);
+  await expect(report(page).getByText("this step failed: prepare")).toBeVisible();
   await page.unroute(INDEX); await altered(page, (s) => { const by = Date.now() - 40 * 36e5 - +new Date(s.at(-1).at); for (const x of s) { x.at = new Date(+new Date(x.at) + by).toISOString(); if (x.start) x.start = new Date(+new Date(x.start) + by).toISOString(); } });
-  await page.reload(); await expect(report(page).getByRole("heading", { name: "The daily scan is overdue" })).toBeVisible(); await expect(report(page).getByRole("heading", { name: "Do you need to do anything? Yes." })).toBeVisible();
+  await page.reload(); await expect(report(page).getByRole("heading", { name: "The daily scan is overdue" })).toBeVisible(); await expect(report(page).getByRole("heading", { name: "Do you need to do anything? Yes." })).toBeVisible(); await expect(report(page).getByRole("link", { name: "Start a scan on GitHub" })).toHaveAttribute("href", /daily\.yml$/);
 });
 
 test("the report copes with missing data", async ({ page }) => {

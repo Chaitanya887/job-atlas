@@ -8,13 +8,25 @@ The site needs no routine work. This page is for changing it, or for when someth
 |---|---|---|
 | [Daily scan](../.github/workflows/daily.yml) | 00:30 UTC daily (6:00 am in India), started by cron-job.org, or by hand | Scans, stores the data and publishes |
 | [Publish site](../.github/workflows/site.yml) | A push to `main` that changes `web/`, `shared/`, `data/` or `scraper/`, or by hand | Rebuilds the site from stored data, without scanning |
+| [Check the report](../.github/workflows/check.yml) | After every scan and every rebuild, and five times a day | Compares the published report with the stored data and repairs it. Starts the day's scan if it is missing |
 | [Tests](../.github/workflows/ci.yml) | Every push to `main` and every pull request | Type check, unit tests and build |
 
 ### The daily timer
 
-GitHub's own schedule started runs 6 to 8 hours late, so a job on [cron-job.org](https://cron-job.org) starts the scan instead. There is no second timer: if it fails, that day has no scan until someone starts one by hand.
+GitHub's own schedule started runs 6 to 8 hours late, so a job on [cron-job.org](https://cron-job.org) starts the scan instead. If it fails, [Check the report](#a-correct-report-every-day) starts the scan later that day.
 
 It sends `POST https://api.github.com/repos/Chaitanya887/job-atlas/actions/workflows/daily.yml/dispatches` with the body `{"ref":"main"}` and the header `Authorization: Bearer <key>`. The key is a fine-grained GitHub token for this repository only, with **Actions: Read and write**. It is stored only on cron-job.org. An answer of 200 or 204 means the scan started; 401 means the key is wrong, expired or deleted.
+
+### A correct report every day
+
+[Check the report](../.github/workflows/check.yml) needs nobody. It works in two steps:
+
+1. **Is today's scan there?** [watch.ts](../scraper/watch.ts) starts one if the timer didn't, or once more if it failed. Two scans a day is the limit, so job sites aren't read over and over.
+2. **Is the page right?** [check-page.ts](../scraper/check-page.ts) opens the published report in a browser. It counts the jobs again from the stored data: in total, by country, by site and by age, and looks up every recommended job. If anything differs, the site is rebuilt and checked again, at most three times a day.
+
+If the page is still wrong after that, the run fails with a list of what differs, and someone has to look. To run it on your computer: `STATE_DIR=<stored data> PW_CHANNEL=msedge npx tsx scraper/check-page.ts`.
+
+GitHub starts its own timed runs hours late at times, so a scan started as a backup can come in the afternoon.
 
 ## Does my change need a scan?
 
@@ -90,8 +102,8 @@ Add a company to [well-known.txt](../data/well-known.txt) to keep it out.
 The [daily report](https://chaitanya887.github.io/job-atlas/report/) opens from the newspaper icon on the site, and is ready at about 7:05 am in India. Its first question is whether you need to do anything:
 
 - **No:** nothing was flagged.
-- **Not yet:** there is a new problem. Most clear by themselves, so look again the next day.
-- **Yes:** nothing was published, the scan is overdue, or the same problem was flagged three scans in a row. It says what to do.
+- **Not yet:** there is a new problem, or a failed scan is about to be tried again. Most clear by themselves, so look again the next day.
+- **Yes:** two scans failed on one day, the scan is overdue, or the same problem was flagged three scans in a row. It says what to do.
 
 The report follows fixed rules in [report.ts](../web/src/report/report.ts), so it can't explain something it has no rule for.
 

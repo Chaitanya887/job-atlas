@@ -1,0 +1,37 @@
+name: Check the report
+# Opens the published report after every scan and every rebuild, and compares it with the stored data.
+# Starts the day's scan itself when the outside timer didn't, or once more when it failed.
+on:
+  workflow_run: { workflows: ["Daily scan", "Publish site"], types: [completed] }
+  # GitHub starts these hours late at times, so there are several. Each takes a minute or two.
+  schedule: [{ cron: "23 2,5,8,11,15 * * *" }]
+  workflow_dispatch:
+concurrency: { group: check, cancel-in-progress: false }
+permissions: { contents: read, actions: write } # actions: to start a scan or a rebuild
+defaults: { run: { shell: bash } }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - name: Load stored data
+        run: mkdir -p state && git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C state
+      - name: Decide what is needed
+        id: watch
+        run: node --experimental-strip-types scraper/watch.ts state/logs
+      - if: steps.watch.outputs.next == 'check'
+        run: npm ci
+      - name: Compare the published report with the stored data
+        id: page
+        if: steps.watch.outputs.next == 'check'
+        continue-on-error: true # the next step repairs it
+        run: npx tsx scraper/check-page.ts
+        env: { PW_CHANNEL: chrome } # already on GitHub's machines
+      - name: Rebuild the page if it was wrong
+        if: steps.page.outcome == 'failure'
+        run: node --experimental-strip-types scraper/watch.ts state/logs --repair

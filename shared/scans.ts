@@ -12,7 +12,7 @@ export const DIMS: Dim[] = ["site", "role", "level", "visa", "lang", "remote"];
 export type Places = Record<string, { all: Count } & Partial<Record<Dim, Record<string, Count>>>>;
 
 /** A new job worth opening from the daily report. */
-export interface NewJob { title: string; company: string; places: Job["places"]; visa: VisaStatus; posted: string; url: string }
+export interface NewJob { title: string; company: string; places: Job["places"]; visa: VisaStatus; posted: string; url: string; /** the ad's own words about the visa, or the list the sponsor is on */ proof?: string }
 
 /** How long before the scan the added jobs were posted. A page read for the first time also brings old ads, so "added" isn't "newly posted". */
 export type Ages = Record<"week" | "month" | "quarter" | "older" | "undated", number>;
@@ -53,6 +53,7 @@ export interface ScanEntry extends Partial<ScanFacts> {
   /** its own file, when there is one with job counts */ file?: string;
   /** false when added and removed are unknown */ changes?: boolean;
   places?: Record<string, Count>; pages?: ScanCounts["pages"]; checks?: string[];
+  /** parts that earlier scans have and this one should have too, but couldn't be made or saved */ lost?: ("counts" | "picks")[];
 }
 export interface ScanIndex { v: number; scans: ScanEntry[] }
 

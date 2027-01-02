@@ -13,17 +13,19 @@ const earlier = (scans: ScanEntry[], s: ScanEntry) => scans.filter((x) => x.at <
 export type Tone = "good" | "look" | "bad";
 export function headline(s: ScanEntry, late: boolean): { tone: Tone; text: string } {
   if (late) return { tone: "bad", text: "The daily scan is overdue" };
-  return { ok: { tone: "good" as const, text: "The scan went well" }, look: { tone: "look" as const, text: "The scan worked, but something needs a look" }, site: { tone: "bad" as const, text: "The new jobs were saved, but the website wasn't updated" }, none: { tone: "bad" as const, text: "The scan failed, so nothing new was published" } }[resultOf(s)];
+  const result = resultOf(s), flagged = (s.reasons ?? []).some((r) => r.key !== "stopped") || !!s.checks?.length || !!s.lost?.length;
+  return { ok: { tone: "good" as const, text: "The scan went well" }, look: { tone: "look" as const, text: "The scan worked, but something needs a look" }, site: { tone: "good" as const, text: "The scan went well, but was published a little late" }, none: { tone: "bad" as const, text: "The scan failed, so nothing new was published" } }[result === "site" && flagged ? "look" : result];
 }
 
 /* ---------- do you need to do anything? ---------- */
 /** A problem flagged this many scans in a row probably won't clear by itself. */
 const STUCK = 3;
-export interface Todo { answer: "No" | "Not yet" | "Yes"; text: string; /** a page on GitHub that helps */ open?: "scan" | "site" }
+export interface Todo { answer: "No" | "Not yet" | "Yes"; text: string; /** links to the page on GitHub that starts a scan */ open?: "scan" }
 export function todo(scans: ScanEntry[], s: ScanEntry, late: boolean): Todo {
-  if (late) return { answer: "Yes", text: "No scan has reported for more than a day. Start one by hand. If that works, check the timer that starts it each morning.", open: "scan" };
+  if (late) return { answer: "Yes", text: "No scan has finished for more than a day, and the backup didn't help either. Start one by hand. If that works, check the timer that starts it each morning.", open: "scan" };
   const result = resultOf(s), flagged = problems(scans, s, sourceName).filter((p) => p.level === 0), worst = flagged.reduce<Problem | undefined>((a, p) => (!a || p.n > a.n ? p : a), undefined);
-  if (result === "site") return { answer: "Yes", text: "Start “Publish site” by hand, which puts the saved jobs on the website in a few minutes.", open: "site" };
+  // The checker tries a failed scan once more the same day, see scraper/watch.ts.
+  if (result === "none" && scans.filter((x) => x.at.slice(0, 10) === s.at.slice(0, 10)).length < 2) return { answer: "Not yet", text: "The scan is tried once more by itself, which takes about an hour and a half. Look again after that." };
   if (result === "none") return { answer: "Yes", text: worst && worst.n >= 2 ? `This is failure number ${worst.n} in a row, so it needs a fix. The reason is under Problems.` : "Read the reason under Problems, then start another scan by hand. If that fails too, it needs a fix.", open: "scan" };
   if (!worst) return { answer: "No", text: "No problem needs your attention." };
   return worst.n >= STUCK ? { answer: "Yes", text: `One problem has been there for ${worst.n} scans in a row, so it probably needs a fix: ${worst.text.replace(/\.$/, "")}.` }
@@ -55,8 +57,8 @@ const UNUSUAL = 0.4, USUAL_FROM = 7;
 export function usual(scans: ScanEntry[], s: ScanEntry): string | undefined {
   const past = earlier(scans, s).filter(live).map((x) => x.added).filter((x) => x !== undefined).slice(-USUAL_FROM);
   if (s.added === undefined || past.length < 3) return undefined;
-  const mid = median(past), broken = !s.sources || pagesOf(s).failedSites > 0, normal = `a typical scan adds about ${about(mid)}`;
-  return s.added < mid * (1 - UNUSUAL) ? `Fewer than usual: ${normal}.${broken ? "" : " No job site failed, so it was probably a quiet day for hiring."}`
+  const mid = median(past), normal = `a typical scan adds about ${about(mid)}`;
+  return s.added < mid * (1 - UNUSUAL) ? `Fewer than usual: ${normal}.${s.sources && !pagesOf(s).failedSites ? " No job site failed." : ""}`
     : s.added > mid * (1 + UNUSUAL) ? `More than usual: ${normal}.` : `About as many as usual: ${normal}.`;
 }
 

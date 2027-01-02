@@ -10,15 +10,16 @@ import { ages, countries, headline, nextReport, numbers, offers, summary, todo, 
 
 const TONE = { good: ["✓", "bg-yes-soft text-yes"], look: ["!", "bg-maybe-soft text-maybe"], bad: ["✕", "bg-no-soft text-no"] } as const;
 const ANSWER = { No: "text-yes", "Not yet": "text-maybe", Yes: "text-no" } as const;
-const PAGE = { scan: ["daily.yml", "Start a scan on GitHub"], site: ["site.yml", "Open “Publish site” on GitHub"] } as const;
 /** Rounded up to five minutes, because it is only a guide. */
 const clock = (d: Date) => new Date(Math.ceil(+d / 3e5) * 3e5).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
 const Note = ({ children }: { children: ReactNode }) => <p className="text-[13px] text-muted">{children}</p>;
 const ALL = new Set<string>();
+/** Reasons that come from the job site rather than the ad's text, so they aren't shown as a quote. */
+const OURS = /^(?:TokyoDev says|The employer told) /;
 
 function Next({ scans, scan }: { scans: ScanEntry[]; scan: ScanEntry }) {
   const { at, state } = nextReport(scans, scan);
-  return <p className={cn("text-[13px]", state === "later" ? "text-muted" : "font-medium text-maybe")}>{state === "later" ? `The next report comes ${at.toDateString() === new Date().toDateString() ? "today" : "tomorrow"} at about ${clock(at)}.` : state === "running" ? `Today's scan should be running now. Its report comes at about ${clock(at)}.` : `Today's report was expected at about ${clock(at)}, so the scan is late. This is the one before.`}</p>;
+  return <p className={cn("text-[13px]", state === "later" ? "text-muted" : "font-medium text-maybe")}>{state === "later" ? `The next report comes ${at.toDateString() === new Date().toDateString() ? "today" : "tomorrow"} at about ${clock(at)}.` : state === "running" ? `Today's scan should be running now. Its report comes at about ${clock(at)}.` : `Today's report was expected at about ${clock(at)}, so the scan is late. If the timer didn't start it, a backup does later today. This is the report before.`}</p>;
 }
 
 function Added({ scans, scan, counts }: { scans: ScanEntry[]; scan: ScanEntry; counts?: ScanCounts }) {
@@ -38,11 +39,12 @@ function Added({ scans, scan, counts }: { scans: ScanEntry[]; scan: ScanEntry; c
 function Picks({ list }: { list: NewJob[] }) {
   return (
     <>
-      <Note>{list.length ? `Added in this scan, posted within the last week, in English, and either the ad offers a visa or the company is a known sponsor.${list.length < 5 ? ` Only ${list.length} matched this time.` : ""} Check the ad before you rely on it.` : "No added job matched this time: posted within the last week, in English, and with a visa in the ad or a known sponsor."}</Note>
+      <Note>{list.length ? `Added in this scan, posted within the last week, in English, and either the ad offers a visa or the company is a known sponsor.${list.length < 5 ? ` Only ${list.length} matched this time.` : ""} Under each job is the reason it's here, so you can judge it yourself.` : "No added job matched this time: posted within the last week, in English, and with a visa in the ad or a known sponsor."}</Note>
       <ul className="mt-2 divide-y">{list.map((j) => { const at = place(j); return (
         <li key={j.url} className="py-2">
           <div className="flex items-start justify-between gap-3"><a className={`min-w-0 font-medium break-words ${link} no-underline hover:underline`} href={j.url} target="_blank" rel="noopener noreferrer">{j.title}</a><span className="shrink-0"><VisaBadge visa={{ s: j.visa }} /></span></div>
           <p className="text-[13px] break-words text-muted">{j.company} · {at.slice(0, 3).join("; ")}{at.length > 3 && ` and ${at.length - 3} more`} · posted {shortDay(j.posted)}</p>
+          {j.proof && <p className="mt-0.5 text-[13px] break-words">{j.visa === "stated" ? <>{OURS.test(j.proof) ? j.proof : `The ad says: “${j.proof}”`}</> : <>On this list: {j.proof}</>}</p>}
         </li>); })}</ul>
       <p className="mt-2"><a className={link} href="../#/jobs?visa=stated,sponsor">See all jobs with these visa signs</a></p>
     </>
@@ -112,7 +114,7 @@ export function Report({ scans, scan, newest, counts, before, loading, at }: { s
       <section aria-label="Result" className="rounded-lg border bg-card p-4">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded text-sm font-bold", TONE[head.tone][1])}>{TONE[head.tone][0]}</span>{head.text}</h2>
         {!loading && <p className="mt-2 text-[15px] leading-relaxed">{summary(scan, hiring)}</p>}
-        {act && <div className="mt-3 rounded-md bg-soft px-3 py-2.5"><h3 className="font-semibold">Do you need to do anything? <span className={ANSWER[act.answer]}>{act.answer}.</span></h3><p className="mt-0.5 break-words">{act.text}{act.open && <> <a className={link} href={`${REPO}/actions/workflows/${PAGE[act.open][0]}`}>{PAGE[act.open][1]}</a></>}</p></div>}
+        {act && <div className="mt-3 rounded-md bg-soft px-3 py-2.5"><h3 className="font-semibold">Do you need to do anything? <span className={ANSWER[act.answer]}>{act.answer}.</span></h3><p className="mt-0.5 break-words">{act.text}{act.open && <> <a className={link} href={`${REPO}/actions/workflows/daily.yml`}>Start a scan on GitHub</a></>}</p></div>}
         <div className="mt-3"><Note>{late ? "The last scan finished" : "Finished"} {when(scan.at)}{scan.start && <>, and took {duration(minutesOf(scan))}</>}.{scan.full && " It was a full scan of every page."}</Note>{newest && !late && <Next scans={scans} scan={scan} />}</div>
       </section>
       <Section at={at} title="The numbers">
@@ -121,7 +123,7 @@ export function Report({ scans, scan, newest, counts, before, loading, at }: { s
           : <p>Nothing changed on the site.{last && ` It still has the ${num(last.jobsAfter)} jobs from ${shortDay(dayOf(last))}.`}</p>}
       </Section>
       {ok && scan.added !== undefined && <Section at={at} title={`The ${fmt(scan.added)} added jobs`}><Added scans={scans} scan={scan} counts={counts} /></Section>}
-      {ok && <Section at={at} title="New jobs worth a look">{counts?.picks ? <Picks list={counts.picks} /> : <p className="text-muted">{loading ? "Loading…" : scan.file && !counts ? "These didn't load." : "This scan is from before new jobs were listed here."}</p>}</Section>}
+      {ok && <Section at={at} title="New jobs worth a look">{counts?.picks ? <Picks list={counts.picks} /> : <p className="text-muted">{loading ? "Loading…" : scan.lost?.length ? "The list couldn't be made for this scan." : scan.file && !counts ? "These didn't load." : "This scan is from before new jobs were listed here."}</p>}</Section>}
       {ok && scan.places && <Section at={at} title="Country by country"><Countries scans={scans} scan={scan} counts={counts} /></Section>}
       {!!scan.sources?.length && <Section at={at} title="Site by site" help="The job sites and hiring systems that were read, and what came from each."><Sites scan={scan} /></Section>}
       <Section at={at} title="Problems">{!!scan.sources?.length && <Loaded scan={scan} />}<Attention scans={scans} scan={scan} />{queue.length > 0 && <div className="mt-4"><h3 className="font-medium">Still catching up</h3><ul className="mt-1 grid list-disc gap-1.5 pl-5">{queue.map((x) => <li key={x}>{x}</li>)}</ul></div>}</Section>
