@@ -1,5 +1,5 @@
 /** Turns a scan into the sentences of the daily report. No screen code, so every rule can be tested. */
-import { countryName } from "../../../shared/countries.ts";
+import { countryName, REMOTE_CODE } from "../../../shared/countries.ts";
 import { sourceName } from "../../../shared/sources.ts";
 import { hiringIn, live, total, type ScanCounts, type ScanEntry } from "../../../shared/scans.ts";
 import { byCountry, problems, resultOf, siteState, type Problem } from "../dashboard/model.ts";
@@ -65,6 +65,15 @@ export function changed(scans: ScanEntry[], s: ScanEntry, counts?: ScanCounts): 
     if (!moves.length) out.push("No country changed much.");
   }
   return out;
+}
+
+/** Every country, also the ones that stayed the same, so nothing seems to be missing. Jobs that name no country are their own line. */
+export interface CountryRow { cc: string; name: string; jobs: number; added?: number; removed?: number }
+export function countries(scans: ScanEntry[], s: ScanEntry): { rows: CountryRow[]; all: number; moved?: number } {
+  const before = earlier(scans, s).filter((x) => live(x) && x.places).at(-1);
+  const rows = byCountry({ ...before?.places, ...s.places }).map((cc): CountryRow => { const [jobs, added, removed] = total(s.places ?? {}, new Set([cc])); return { cc, name: countryName(cc), jobs, ...(s.changes && { added, removed }) }; });
+  const real = rows.filter((r) => r.cc !== REMOTE_CODE);
+  return { rows, all: real.length, ...(s.changes && { moved: real.filter((r) => r.added || r.removed).length }) };
 }
 
 /* ---------- still catching up ---------- */

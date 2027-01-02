@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScanCounts, ScanEntry, ScanSource } from "../shared/scans.ts";
 import { problems } from "../web/src/dashboard/model.ts";
-import { changed, headline, nextReport, numbers, todo, waiting } from "../web/src/report/report.ts";
+import { changed, countries, headline, nextReport, numbers, todo, waiting } from "../web/src/report/report.ts";
 
 const src = (over: Partial<ScanSource> = {}): ScanSource => ({ source: "workable", due: 100, read: 100, failed: 0, missed: 0, found: 1, siteBefore: 1, siteAfter: 1, added: 9, minutes: 1, finished: true, errors: [], ...over });
 const scan = (day: number, over: Partial<ScanEntry> = {}): ScanEntry => ({ id: `${day}`, at: `2026-12-${String(day).padStart(2, "0")}T01:34:00.000Z`, start: `2026-12-${String(day).padStart(2, "0")}T00:30:00.000Z`, published: true, jobsBefore: 900, jobsAfter: 1000, added: 100, removed: 5, companies: 50, changes: true, places: { DE: [500], US: [400], "DE+US": [100] }, sources: [src()], reasons: [], ...over });
@@ -54,6 +54,16 @@ describe("what changed", () => {
     expect(changed(...after(1, { places: now }, { places: was }), counts)).toEqual(["Canada +100, to 1,100. Most new jobs: Bolt 12.", "South Africa is new, with 60 jobs. Most new jobs: Bolt 12, Acme 9.", "Sweden −50, to 950."]);
   });
   it("names at most three that grew", () => { const p = (x: number) => Object.fromEntries(["CA", "ZA", "SE", "DE", "FR"].map((c) => [c, [x]])) as unknown as ScanEntry["places"]; expect(changed(...after(1, { places: p(200) }, { places: p(100) }))).toHaveLength(3); });
+});
+
+describe("every country", () => {
+  const places = { DE: [500, 4, 1], "DE+US": [100, 2, 0], US: [400, 0, 0], FR: [9, 0, 0], RM: [7, 1, 0] } as ScanEntry["places"];
+  it("lists them all, counts a shared job in each, and says how many changed", () => {
+    const x = countries(...after(1, { places }, { places: { ...places, QA: [3] } as ScanEntry["places"] }));
+    expect(Object.fromEntries(x.rows.map((r) => [r.cc, [r.jobs, r.added, r.removed]]))).toEqual({ DE: [600, 6, 1], US: [500, 2, 0], FR: [9, 0, 0], RM: [7, 1, 0], QA: [0, 0, 0] });
+    expect([x.moved, x.all]).toEqual([2, 4]); // jobs that name no country aren't a country
+  });
+  it("says so when changes weren't recorded", () => { const s = scan(1, { places, changes: false }), x = countries([s], s); expect(x.moved).toBeUndefined(); expect(x.rows[0]!.added).toBeUndefined(); });
 });
 
 describe("still catching up", () => {

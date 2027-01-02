@@ -34,7 +34,7 @@ test("the report shows every part, in both themes, without scrolling sideways", 
   await withPicks(page, [PICK, { ...PICK, url: "https://jobs.example.com/2", visa: "sponsor", title: "Averyveryverylongtitlewithoutanyspaces".repeat(4), places: ["DE", "FR", "GB", "US", "JP"].map((cc) => ({ cc, name: "" })) }]);
   for (const width of [page.viewportSize()!.width, 360]) {
     await page.setViewportSize({ width, height: 800 }); await page.goto(HOME); await page.reload();
-    for (const p of ["The numbers", "Problems", "New jobs worth a look"]) await expect(report(page).getByRole("heading", { name: p, exact: true })).toBeVisible();
+    for (const p of ["The numbers", "Every country", "Problems", "New jobs worth a look"]) await expect(report(page).getByRole("heading", { name: p, exact: true })).toBeVisible();
     await expect(report(page).getByRole("link", { name: PICK.title })).toHaveAttribute("href", PICK.url); await expect(report(page).getByText("and 2 more", { exact: false })).toBeVisible();
     await expect(page.getByText("This part couldn't be shown")).toHaveCount(0);
     expect(await page.evaluate(() => { const m = document.querySelector("main")!; return [document.documentElement.scrollWidth - innerWidth, m.scrollWidth - m.clientWidth]; })).toEqual([0, 0]);
@@ -47,6 +47,12 @@ test("the report of an earlier scan opens with the arrow, and doesn't ask for an
   await expect(asks).toBeVisible(); const jobs = await report(page).locator("dd").first().innerText();
   await page.getByRole("button", { name: "Previous scan" }).click(); await expect(asks).toHaveCount(0); await expect(report(page).locator("dd").first()).not.toHaveText(jobs);
   await page.reload(); await expect(asks).toHaveCount(0); await page.getByRole("button", { name: "Latest" }).click(); await expect(asks).toBeVisible();
+});
+
+test("the report lists every country, not only the ones that changed most", async ({ page }) => {
+  await page.goto(HOME); const box = report(page).getByRole("region", { name: "Every country", exact: true }).last(), rows = box.locator("tbody tr");
+  await expect(rows).toHaveCount(10); await report(page).getByRole("button", { name: /^Show all \d+$/ }).click(); expect(await rows.count()).toBeGreaterThan(60);
+  await expect(report(page).getByText(/^\d+ of \d+ countries had jobs added or removed/)).toBeVisible();
 });
 
 test("the report's link opens the jobs with good visa signs", async ({ page }) => {

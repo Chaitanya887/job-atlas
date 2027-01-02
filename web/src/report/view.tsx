@@ -1,11 +1,11 @@
 import { live, type NewJob, type ScanCounts, type ScanEntry } from "../../../shared/scans.ts";
 import { sourceName } from "../../../shared/sources.ts";
-import { cn, overdue, place, when } from "../lib.ts";
+import { cn, fmt, overdue, place, when } from "../lib.ts";
 import { VisaBadge } from "../ui.tsx";
 import { num, shortDay, signed } from "../dashboard/charts.tsx";
 import { dayOf, duration, minutesOf, problems } from "../dashboard/model.ts";
-import { Attention, link, REPO, ScanLinks, Section } from "../dashboard/parts.tsx";
-import { changed, headline, nextReport, numbers, todo, waiting } from "./report.ts";
+import { Attention, link, REPO, ScanLinks, Section, Table } from "../dashboard/parts.tsx";
+import { changed, countries, headline, nextReport, numbers, todo, waiting } from "./report.ts";
 
 const TONE = { good: ["✓", "bg-yes-soft text-yes"], look: ["!", "bg-maybe-soft text-maybe"], bad: ["✕", "bg-no-soft text-no"] } as const;
 const ANSWER = { No: "text-yes", "Not yet": "text-maybe", Yes: "text-no" } as const;
@@ -32,6 +32,21 @@ function Picks({ list }: { list: NewJob[] }) {
   );
 }
 
+function Countries({ scans, scan }: { scans: ScanEntry[]; scan: ScanEntry }) {
+  const { rows, all, moved } = countries(scans, scan);
+  return (
+    <>
+      <p className="mb-2 text-[13px] text-muted">{moved === undefined ? "This scan didn't record what was added and removed." : `${moved} of ${all} countries had jobs added or removed.${moved < all ? " The rest stayed the same." : ""}`} A job open in several countries counts in each.</p>
+      <Table label="Every country" rows={rows} id={(r) => r.cc} first={moved === undefined ? "-jobs" : "-added"} limit={10} columns={[
+        { key: "name", label: "Country", left: true, value: (r) => r.name, show: (r) => r.name },
+        { key: "added", label: "Added", value: (r) => r.added, show: (r) => signed(r.added) },
+        { key: "removed", label: "Removed", value: (r) => r.removed, show: (r) => (r.removed === undefined ? "–" : signed(-r.removed)) },
+        { key: "jobs", label: "Jobs now", value: (r) => r.jobs, show: (r) => fmt(r.jobs) },
+      ]} />
+    </>
+  );
+}
+
 export function Report({ scans, scan, newest, counts, loading, at }: { scans: ScanEntry[]; scan: ScanEntry; newest: boolean; counts?: ScanCounts; loading: boolean; at: string }) {
   const late = newest && overdue(scan.at), head = headline(scan, late), act = newest ? todo(scans, scan, late) : undefined, ok = live(scan);
   const news = ok ? changed(scans, scan, counts) : [], queue = waiting(scans, scan), calm = problems(scans, scan, sourceName).every((p) => p.level === 2);
@@ -48,7 +63,8 @@ export function Report({ scans, scan, newest, counts, loading, at }: { scans: Sc
         {ok ? <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">{numbers(scans, scan).map((x) => <div key={x.label}><dt className="text-[13px] text-muted">{x.label}</dt><dd className="text-xl font-semibold tabular-nums">{num(x.value)}{x.change !== undefined && <span className="ml-1.5 text-[13px] font-normal text-muted">{signed(x.change)}</span>}</dd></div>)}</dl>
           : <p>Nothing changed on the site.{last && ` It still has the ${num(last.jobsAfter)} jobs from ${shortDay(dayOf(last))}.`}</p>}
       </Section>
-      {news.length > 0 && <Section at={at} title="What changed"><Lines list={news} /></Section>}
+      {news.length > 0 && <Section at={at} title="Biggest changes" help="Countries are named here when they moved by at least 20 jobs and by 2% of their size. All of them are in the list below."><Lines list={news} /></Section>}
+      {ok && scan.places && <Section at={at} title="Every country"><Countries scans={scans} scan={scan} /></Section>}
       {queue.length > 0 && <Section at={at} title="Still catching up"><Lines list={queue} /></Section>}
       <Section at={at} title="Problems">{calm && !!scan.sources && <p className="mb-2.5">None that need you.</p>}{(!calm || !scan.sources || problems(scans, scan, sourceName).length > 0) && <Attention scans={scans} scan={scan} />}</Section>
       {ok && <Section at={at} title="New jobs worth a look">{counts?.picks ? <Picks list={counts.picks} /> : <p className="text-muted">{loading ? "Loading…" : scan.file && !counts ? "These didn't load." : "This scan is from before new jobs were listed here."}</p>}</Section>}
