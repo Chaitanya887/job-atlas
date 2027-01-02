@@ -14,6 +14,8 @@ const NO: RegExp[] = [
   /\bvisa (?:support|assistance)\b[^.;,]{0,15}\b(?:is|are|will|can)(?:n't| not)\b/i,
   /\bnot (?:support|offer|provid|sponsor)\w*\b[^.;,]{0,40}\bvisas?\b|\bunable to (?:support|sponsor|offer|provide)\b[^.;]{0,45}\bvisas?\b/i,
   /\bno\b[^.;,]{0,20}\bvisas? (?:is|are) (?:provided|offered|available)\b/i,
+  /\bonly\b[^.;]{0,60}\bcandidates with an? (?:\w+ ){0,3}visa will be considered\b/i,
+  /\bvisum\w*\b[^.;]{0,50}\bleider nicht\b|\bgeen\b[^.;]{0,40}\bvisum/i,
   /\b(?:kein(?:e|en)?)\b[^.;]{0,40}\b(?:visum|visa|visumssponsoring|sponsoring)/i,
   /ビザ(?:の)?(?:サポート|スポンサー)[^。]{0,15}(?:なし|不可|ありません|できません|行っておりません)/,
 ];
@@ -35,6 +37,10 @@ const YES_RELOCATION = /\brelocation (?:package|assistance|support|bonus|allowan
 const NEG_NEAR = new RegExp(`\\b${NEG}\\b`, "i");
 /** Application-form questions and conditions, not offers. */
 const QUESTION = /personal information|\?\s*$|^(?:do|will|would|are|have) you\b|\bwill you (?:now|require)|\brequire(?:s|d)? (?:visa )?sponsorship\b/i;
+/** So plain that a second subject in the sentence doesn't matter. */
+const FLAT_NO = /\bwe do not (?:provide|offer) sponsorship\b(?! (?:for|to) (?:every|all|each))/i;
+/** The same words about something else: the payment company, travel visas, certificates, security clearance, or help only for people who have a visa. */
+const NOT_OFFER = /\b(?:Google|OpenAI|Anthropic|Stripe|PayPal|Amazon|Microsoft|KKR|Goldman Sachs|Mastercard)\b[^.;]{0,40} and Visa\b|\btravel visas\b|\bsponsorship (?:for|of) (?:\w+ ){0,2}[Cc]ertif|\b[Cc]learance sponsorship\b|\bsponsorship services\b|\bonly\b[^.;]{0,50}\bwith an existing\b/;
 /** "We prioritise people who don't need a visa" neither offers one nor rules it out. */
 const PREFERS = /\bpriorit\w*\b[^.;]{0,160}\b(?:not require|without)\b[^.;]{0,60}\b(?:visas?|sponsor)/i;
 const CARD = /\b(?:visa (?:card|inc|direct|debit|credit|europe)|mastercard|amex)\b/i;
@@ -52,8 +58,8 @@ export function classifyVisa(ad: string): Visa {
   for (const raw of sentences(text)) {
     if (!new RegExp(VISA, "i").test(raw) && !/visum|sponsor|ビザ|비자|签证|簽證|工作證|umzug|relocat|arbeitserlaubnis/i.test(raw)) continue;
     const e = raw.length > 260 ? around(raw) : raw;
-    if (!NOT_NO.test(raw) && NO.some((r) => r.test(raw)) && !/\?\s*$/.test(raw)) return { s: "none", e };
-    if (QUESTION.test(raw) || PREFERS.test(raw)) continue;
+    if ((FLAT_NO.test(raw) || !NOT_NO.test(raw)) && NO.some((r) => r.test(raw)) && !/\?\s*$/.test(raw)) return { s: "none", e };
+    if (QUESTION.test(raw) || PREFERS.test(raw) || NOT_OFFER.test(raw)) continue;
     if (!yes && !CARD.test(raw) && YES_VISA.some((r) => r.test(raw))) yes = e;
     if (!move && YES_RELOCATION.test(raw) && !/\bmay include\b/i.test(raw) && !NEG_NEAR.test(raw)) move = e;
   }
@@ -66,7 +72,7 @@ export function classifyVisa(ad: string): Visa {
 export function recheckVisa(v: Visa): Visa {
   if (v.s !== "stated" || !v.e) return v;
   const again = classifyVisa(v.e);
-  return again.s === "none" ? again : PREFERS.test(tidy(v.e)) ? { s: "unknown" } : v;
+  return again.s === "none" ? again : PREFERS.test(tidy(v.e)) || NOT_OFFER.test(tidy(v.e)) ? { s: "unknown" } : v;
 }
 
 function around(s: string): string {

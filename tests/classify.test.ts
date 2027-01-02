@@ -120,11 +120,15 @@ describe("visa", () => {
     "We don’t offer visa sponsorship.", "We can’t provide visa sponsorship for this role.", "This position isNOTeligible for Visa sponsorship.", "This position is not eligible for visa support.",
     "Visa support will not be provided.", "H1B/Visa support is not currently available for this specific position.", "Citizens only, as no work/H1B visa is provided.", "Only Permanent Residents may apply, we are not supporting Employment Visa",
     "All candidates must be authorized to work in the US, as we are unable to sponsor or transfer Visas at this time.", "Our company is currently unable to support any application for work-related visa",
+    "Note: Only candidates with an appropriate Canadian work visa will be considered for this position.", "Eine Unterstützung bei Visum oder Umzug können wir leider nicht anbieten.", "Houd er rekening mee dat wij voor deze functie geen visumsponsoring aanbieden.",
+    "We do not provide sponsorship or hire students who are currently on OPT, F-1 or J-1 student visas.",
   ])("none, also with curly apostrophes, lost spaces and other wording: %s", (t) => expect(classifyVisa(t).s).toBe("none"));
   it.each([
     "We will be prioritising applicants who have a current right to work in Singapore, and do not require OKX's sponsorship of a visa.", "We are prioritizing candidates who are eligible to work in Sweden without visa sponsorship.",
+    "We're helping thousands of customers, including OpenAI, Google, and Visa, with data and support.", "We simplify passports, travel visas and vehicle registrations with full support.", "We invest in you, offering sponsorship for AWS Certifications.",
+    "Clearance sponsorship will be available.", "We provide data-driven marketing and sponsorship services.", "We're only able to support relocation with an existing EU work visa for this role.",
   ])("neither an offer nor a refusal: %s", (t) => expect(classifyVisa(t).s).toBe("unknown"));
-  it.each(["Visa sponsorship available; relocation not available.", "We sponsor visas: you don’t need to be in the UK today, you just need to be willing to move.", "We can sponsor visas but please note we aren't able to support remote working outside of the UK at the moment"])("still an offer: %s", (t) => expect(classifyVisa(t).s).toBe("stated"));
+  it.each(["Visa sponsorship available; relocation not available.", "Visa sponsorship available (including takeover of an existing Dutch visa; no relocation support)", "We do sponsor and take over sponsorship of employment visas for this role.", "We sponsor visas: you don’t need to be in the UK today, you just need to be willing to move.", "We can sponsor visas but please note we aren't able to support remote working outside of the UK at the moment"])("still an offer: %s", (t) => expect(classifyVisa(t).s).toBe("stated"));
   it("corrects a stored offer by its quote, and leaves everything else alone", () => {
     expect(recheckVisa({ s: "stated", e: "We don’t offer visa sponsorship." }).s).toBe("none");
     expect(recheckVisa({ s: "stated", e: "We will be prioritising applicants who do not require sponsorship of a visa." })).toEqual({ s: "unknown" });
