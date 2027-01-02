@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScanCounts, ScanEntry, ScanSource } from "../shared/scans.ts";
 import { problems } from "../web/src/dashboard/model.ts";
-import { changed, headline, nextReport, numbers, todo, waiting } from "../web/src/dashboard/report.ts";
+import { changed, headline, nextReport, numbers, todo, waiting } from "../web/src/report/report.ts";
 
 const src = (over: Partial<ScanSource> = {}): ScanSource => ({ source: "workable", due: 100, read: 100, failed: 0, missed: 0, found: 1, siteBefore: 1, siteAfter: 1, added: 9, minutes: 1, finished: true, errors: [], ...over });
 const scan = (day: number, over: Partial<ScanEntry> = {}): ScanEntry => ({ id: `${day}`, at: `2026-12-${String(day).padStart(2, "0")}T01:34:00.000Z`, start: `2026-12-${String(day).padStart(2, "0")}T00:30:00.000Z`, published: true, jobsBefore: 900, jobsAfter: 1000, added: 100, removed: 5, companies: 50, changes: true, places: { DE: [500], US: [400], "DE+US": [100] }, sources: [src()], reasons: [], ...over });

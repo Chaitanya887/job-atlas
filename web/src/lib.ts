@@ -162,9 +162,9 @@ const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string =>
 const subscribe = (f: () => void) => { addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); };
 /** A mistyped "%" in the address must not break the page. */
 const decoded = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
-export function useRoute(home = "jobs") {
+export function useRoute() {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
-  return useMemo(() => { const [path = "", q = ""] = hash.replace(/^#\/?/, "").split("?"); return { path: decoded(path) || home, params: new URLSearchParams(q) }; }, [hash, home]);
+  return useMemo(() => { const [path = "", q = ""] = hash.replace(/^#\/?/, "").split("?"); return { path: decoded(path) || "jobs", params: new URLSearchParams(q) }; }, [hash]);
 }
 export function setParams(path: string, params: URLSearchParams, push = false) {
   const q = params.toString();

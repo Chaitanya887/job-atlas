@@ -87,17 +87,17 @@ Add a company to [well-known.txt](../data/well-known.txt) to keep it out.
 
 ### Start with the daily report
 
-The [daily report](https://chaitanya887.github.io/job-atlas/dashboard/) opens from the chart icon on the site, and is ready at about 7:05 am in India. Its first question is whether you need to do anything:
+The [daily report](https://chaitanya887.github.io/job-atlas/report/) opens from the newspaper icon on the site, and is ready at about 7:05 am in India. Its first question is whether you need to do anything:
 
 - **No:** nothing was flagged.
 - **Not yet:** there is a new problem. Most clear by themselves, so look again the next day.
 - **Yes:** nothing was published, the scan is overdue, or the same problem was flagged three scans in a row. It says what to do.
 
-The report follows fixed rules in [report.ts](../web/src/dashboard/report.ts), so it can't explain something it has no rule for.
+The report follows fixed rules in [report.ts](../web/src/report/report.ts), so it can't explain something it has no rule for.
 
 ### Then the dashboard
 
-It is on the same page, under **Jobs** and **Scan health**. **Needs attention** lists what went wrong and for how long. **Scan health** shows every site, why pages failed, and how reliable each site has been. **Jobs** shows what was added and removed, by location, kind and site. It says when a scan is overdue, and a failed scan shows up with its reason.
+The [dashboard](https://chaitanya887.github.io/job-atlas/dashboard/) opens from the chart icon next to it. **Needs attention** lists what went wrong and for how long. **Scan health** shows every site, why pages failed, and how reliable each site has been. **Jobs** shows what was added and removed, by location, kind and site. It says when a scan is overdue, and a failed scan shows up with its reason.
 
 If it says its data is missing, the jobs aren't affected. Look for "Couldn't write the dashboard's data" in the last run under **Actions**.
 

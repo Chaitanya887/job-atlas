@@ -2,9 +2,9 @@ import { live, type NewJob, type ScanCounts, type ScanEntry } from "../../../sha
 import { sourceName } from "../../../shared/sources.ts";
 import { cn, overdue, place, when } from "../lib.ts";
 import { VisaBadge } from "../ui.tsx";
-import { num, shortDay, signed } from "./charts.tsx";
-import { dayOf, duration, minutesOf, problems } from "./model.ts";
-import { Attention, link, REPO, ScanLinks, Section } from "./parts.tsx";
+import { num, shortDay, signed } from "../dashboard/charts.tsx";
+import { dayOf, duration, minutesOf, problems } from "../dashboard/model.ts";
+import { Attention, link, REPO, ScanLinks, Section } from "../dashboard/parts.tsx";
 import { changed, headline, nextReport, numbers, todo, waiting } from "./report.ts";
 
 const TONE = { good: ["✓", "bg-yes-soft text-yes"], look: ["!", "bg-maybe-soft text-maybe"], bad: ["✕", "bg-no-soft text-no"] } as const;
@@ -32,12 +32,12 @@ function Picks({ list }: { list: NewJob[] }) {
   );
 }
 
-export function ReportTab({ scans, scan, newest, counts, loading, at }: { scans: ScanEntry[]; scan: ScanEntry; newest: boolean; counts?: ScanCounts; loading: boolean; at: string }) {
+export function Report({ scans, scan, newest, counts, loading, at }: { scans: ScanEntry[]; scan: ScanEntry; newest: boolean; counts?: ScanCounts; loading: boolean; at: string }) {
   const late = newest && overdue(scan.at), head = headline(scan, late), act = newest ? todo(scans, scan, late) : undefined, ok = live(scan);
   const news = ok ? changed(scans, scan, counts) : [], queue = waiting(scans, scan), calm = problems(scans, scan, sourceName).every((p) => p.level === 2);
   const last = scans.filter((s) => s.at < scan.at && live(s)).at(-1);
   return (
-    <article aria-label="Daily report" aria-busy={loading} className="grid w-full max-w-3xl gap-4">
+    <article aria-label="Daily report" aria-busy={loading} className="grid gap-4">
       <section aria-label="Result" className="rounded-lg border bg-card p-4">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded text-sm font-bold", TONE[head.tone][1])}>{TONE[head.tone][0]}</span>{head.text}</h2>
         <p className="mt-1">{late ? "The last one finished" : "Finished"} {when(scan.at)}{scan.start && <>. It took {duration(minutesOf(scan))}</>}.{scan.full && " It was a full scan of every page."}</p>
@@ -52,7 +52,7 @@ export function ReportTab({ scans, scan, newest, counts, loading, at }: { scans:
       {queue.length > 0 && <Section at={at} title="Still catching up"><Lines list={queue} /></Section>}
       <Section at={at} title="Problems">{calm && !!scan.sources && <p className="mb-2.5">None that need you.</p>}{(!calm || !scan.sources || problems(scans, scan, sourceName).length > 0) && <Attention scans={scans} scan={scan} />}</Section>
       {ok && <Section at={at} title="New jobs worth a look">{counts?.picks ? <Picks list={counts.picks} /> : <p className="text-muted">{loading ? "Loading…" : scan.file && !counts ? "These didn't load." : "This scan is from before new jobs were listed here."}</p>}</Section>}
-      <ScanLinks scan={scan} />
+      <div><a className={link} href={`../dashboard/#/jobs?scan=${encodeURIComponent(scan.id)}`}>Charts and details of this scan</a><ScanLinks scan={scan} /></div>
     </article>
   );
 }

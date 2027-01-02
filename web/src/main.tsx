@@ -1,4 +1,4 @@
-import { ChartColumn, Moon, Sun } from "lucide-react";
+import { ChartColumn, Moon, Newspaper, Sun } from "lucide-react";
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { CompaniesPage, CompanyPage } from "./companies.tsx";
@@ -28,8 +28,9 @@ function App() {
         <a href="#/jobs" aria-label="Job Atlas" className="mr-1 py-3 text-base font-bold tracking-tight whitespace-nowrap sm:mr-4"><span className="max-[400px]:hidden">Job </span>Atlas</a>
         <nav aria-label="Main" className="flex">{NAV.map(([p, l]) => <a key={p} href={`#/${p}`} aria-current={page === p ? "page" : undefined} className={cn("border-b-2 border-transparent px-1.5 py-3 font-medium text-muted hover:text-ink sm:px-3", page === p && "border-accent text-ink")}>{l}</a>)}</nav>
         {data.meta && <Updated at={data.meta.updatedAt} className="ml-auto hidden sm:block" />}
-        <a href="./dashboard/" aria-label="Daily report and dashboard" title="Daily report and dashboard" className={cn(buttonClass({ variant: "ghost", size: "icon" }), "ml-auto shrink-0 sm:ml-1")}><ChartColumn /></a>
-        <Button variant="ghost" size="icon" className="shrink-0" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
+        <a href="./report/" aria-label="Daily report" title="Daily report" className={cn(buttonClass({ variant: "ghost", size: "icon" }), "ml-auto shrink-0 max-[400px]:w-7 sm:ml-1")}><Newspaper /></a>
+        <a href="./dashboard/" aria-label="Scan dashboard" title="Scan dashboard" className={cn(buttonClass({ variant: "ghost", size: "icon" }), "shrink-0 max-[400px]:w-7")}><ChartColumn /></a>
+        <Button variant="ghost" size="icon" className="shrink-0 max-[400px]:w-7" onClick={flip} aria-label={dark ? "Use light theme" : "Use dark theme"}>{dark ? <Sun /> : <Moon />}</Button>
       </header>
       {data.meta && <Updated at={data.meta.updatedAt} className="shrink-0 border-b bg-card px-4 py-1 sm:hidden" />}
       <Notices data={data} unsaved={unsaved} />

@@ -83,9 +83,9 @@ The `data` branch always holds a single commit, which keeps the repository small
 
 ## The website
 
-There are two pages: the job site, and the [dashboard](https://chaitanya887.github.io/job-atlas/dashboard/) in [web/src/dashboard](../web/src/dashboard). They share styles and small parts but load none of each other's data.
+There are three pages: the job site, the [dashboard](https://chaitanya887.github.io/job-atlas/dashboard/) in [web/src/dashboard](../web/src/dashboard), and the [daily report](https://chaitanya887.github.io/job-atlas/report/) in [web/src/report](../web/src/report), which reads the same scans as the dashboard. They share styles and small parts but the job site loads none of the scans' data.
 
-The dashboard opens on the daily report. [report.ts](../web/src/dashboard/report.ts) writes its sentences in the browser from the stored scans, so older scans have a report too, and better wording changes all of them.
+[report.ts](../web/src/report/report.ts) writes the report's sentences in the browser from the stored scans, so older scans have a report too, and better wording changes all of them.
 
 The site is static. It loads the job files when opened and does all searching, filtering and ranking in the browser.
 

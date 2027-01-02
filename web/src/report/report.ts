@@ -2,7 +2,7 @@
 import { countryName } from "../../../shared/countries.ts";
 import { sourceName } from "../../../shared/sources.ts";
 import { hiringIn, live, total, type ScanCounts, type ScanEntry } from "../../../shared/scans.ts";
-import { byCountry, problems, resultOf, siteState, type Problem } from "./model.ts";
+import { byCountry, problems, resultOf, siteState, type Problem } from "../dashboard/model.ts";
 
 const n = (x: number) => x.toLocaleString("en"), signed = (x: number) => (x > 0 ? `+${n(x)}` : x < 0 ? `−${n(-x)}` : "0");
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
