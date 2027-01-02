@@ -51,7 +51,7 @@ function Dashboard() {
   if (!scans || !scan) return <NoScans index={index} what="dashboard" />;
   const key = [scan.id, range, places, tab].join("|"), view = { scans, scan, range, picked };
   return (
-    <main className="h-full overflow-y-auto"><div className="mx-auto grid max-w-7xl gap-4 px-4 py-5">
+    <main className="relative h-full overflow-y-auto"><div className="mx-auto grid max-w-7xl gap-4 px-4 py-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ScanPicker scans={scans} i={i} onPick={pick} />
         <div role="group" aria-label="Time range" className="flex gap-1">{RANGES.map((r) => <Button key={r} size="sm" variant={r === range ? "on" : "outline"} aria-pressed={r === range} onClick={() => go(tab, { days: r === 30 ? null : String(r) })}>{r} days</Button>)}</div>

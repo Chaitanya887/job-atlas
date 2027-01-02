@@ -97,3 +97,10 @@ test("says what happened to every page", async ({ page }) => {
   await page.goto(HOME); const box = report(page).getByRole("region", { name: "Problems" });
   for (const x of ["Read", "Didn't load", "Not reached in time"]) await expect(box.locator("dt").filter({ hasText: x })).toBeVisible();
 });
+
+test("only the content scrolls: there is no empty space below the report or the dashboard", async ({ page }) => {
+  for (const [at, ready] of [["./report/", "Site by site"], ["./dashboard/", "What kind of jobs"], ["./dashboard/#/health", "All scans"], ["./#/overview", "Daily scans"]] as const) {
+    await page.goto(at); await expect(page.getByRole("heading", { name: ready, exact: true })).toBeVisible({ timeout: 20_000 }); await page.waitForLoadState("networkidle");
+    expect([at, await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)]).toEqual([at, 0]);
+  }
+});

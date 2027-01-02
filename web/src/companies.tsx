@@ -88,7 +88,7 @@ export function CompanyPage({ data, id }: { data: Data; id: string }) {
   if (!c) return <Empty title="Company not found"><p>It may have no open tech jobs any more.</p><a className={buttonClass({ className: "mt-3" })} href="#/companies">All companies</a></Empty>;
   const waiting = data.us === "loading" && jobs.length < c.open;
   return (
-    <main className="h-full overflow-y-auto"><div className="mx-auto max-w-4xl px-4 py-6">
+    <main className="relative h-full overflow-y-auto"><div className="mx-auto max-w-4xl px-4 py-6">
       <button type="button" onClick={() => (history.length > 1 ? history.back() : (location.hash = "#/companies"))} className="mb-5 inline-flex items-center gap-1.5 text-muted hover:text-accent"><ArrowLeft className="size-4" />Back</button>
       <div className="flex flex-wrap items-start gap-4">
         <Logo name={c.name} website={c.website} className="size-12 text-lg" />

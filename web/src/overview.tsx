@@ -9,7 +9,7 @@ export function OverviewPage({ data }: { data: Data }) {
   const max = Math.max(1, ...Object.values(m.byCountry).map((c) => c.jobs));
   const codes = [...COUNTRIES.map((c) => c.code), "RM"];
   return (
-    <main className="h-full overflow-y-auto"><div className="mx-auto max-w-5xl px-4 py-7">
+    <main className="relative h-full overflow-y-auto"><div className="mx-auto max-w-5xl px-4 py-7">
       <h1 className="text-2xl font-semibold">What's covered</h1>
       <p className="mt-1.5 max-w-[70ch] text-muted">{fmt(m.jobs)} tech jobs at {fmt(m.companies)} companies{m.byCountry.US && `, including ${fmt(m.byCountry.US.jobs)} jobs in the US`}, from {fmt(m.boardsTracked)} company job boards. Last updated {when(m.updatedAt)}.</p>
       <div className="mt-7 grid gap-x-10 md:grid-cols-2">
