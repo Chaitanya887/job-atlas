@@ -39,6 +39,8 @@ async function main(logs: string, repair: boolean) {
     start("site.yml"); console.log("::warning::The report page was wrong or out of date. It is being rebuilt, and checked again after that."); return;
   }
   let { next, why } = look();
+  // The run that started this may need a moment to end.
+  for (let i = 0; next === "wait" && i < 8; i++) { await new Promise((r) => setTimeout(r, 15_000)); ({ next, why } = look()); }
   // A site or GitHub itself may be down for a moment, so a second try waits a little. Someone may start one by hand meanwhile.
   if (next === "scan" && /failed/.test(why)) { await new Promise((r) => setTimeout(r, 10 * 6e4)); ({ next, why } = look()); }
   console.log(`${next}: ${why}`);

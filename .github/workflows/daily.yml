@@ -169,3 +169,14 @@ jobs:
       - name: Show the failure on the dashboard
         if: ${{ !cancelled() }}
         run: gh workflow run site.yml --ref main
+
+  # GitHub starts "Check the report" after this by itself, but not when a workflow rather than a person started this run.
+  check:
+    needs: [publish, log-failure]
+    if: ${{ always() && github.triggering_actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - run: gh workflow run check.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }

@@ -33,3 +33,14 @@ jobs:
       - id: second
         if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v5
+
+  # GitHub starts "Check the report" after this by itself, but not when a workflow rather than a person started this run.
+  check:
+    needs: publish
+    if: ${{ always() && github.triggering_actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - run: gh workflow run check.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env: { GH_TOKEN: "${{ github.token }}" }
