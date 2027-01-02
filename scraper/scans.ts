@@ -1,7 +1,7 @@
 /** Counts what a scan found, and keeps one file per scan. No packages, so the history step can run without installing any. */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DIMS, live, SCAN_FORMAT, type Count, type Dim, type NewJob, type ScanCounts, type ScanEntry, type ScanFacts, type ScanFile, type ScanIndex } from "../shared/scans.ts";
+import { DIMS, live, SCAN_FORMAT, type Ages, type Count, type Dim, type NewJob, type ScanCounts, type ScanEntry, type ScanFacts, type ScanFile, type ScanIndex } from "../shared/scans.ts";
 import type { Board, Job } from "../shared/types.ts";
 import type { RunLog } from "./log.ts";
 
@@ -47,6 +47,15 @@ export function pickJobs(prev: Job[], now: Job[], who: (name: string) => { id: s
     perCompany.set(id, n + 1); seen.add(same);
     out.push({ title: j.title, company: name, places: j.places, visa: j.visa.s, posted: j.posted!, url: j.url });
     if (out.length === PICKS) break;
+  }
+  return out;
+}
+
+export function agesOf(prev: Job[], now: Job[], today: string): Ages {
+  const had = new Set(prev.map((j) => j.id)), out: Ages = { week: 0, month: 0, quarter: 0, older: 0, undated: 0 };
+  for (const j of now) if (!had.has(j.id)) {
+    const days = j.posted ? (+new Date(today) - +new Date(j.posted.slice(0, 10))) / 864e5 : NaN;
+    out[Number.isNaN(days) ? "undated" : days <= 7 ? "week" : days <= 30 ? "month" : days <= 90 ? "quarter" : "older"]++;
   }
   return out;
 }
@@ -108,7 +117,7 @@ export function gather(details: string, runs: RunLog[], counts: string): Map<str
   const out = new Map<string, ScanFile>();
   for (const f of list(details)) { const x = open<ScanFile>(join(details, f)); if (x?.facts?.at) out.set(f, x); }
   for (const r of runs) {
-    const f = fileName(r), old = out.get(f), c = live(r) ? open<ScanCounts>(join(counts, f)) ?? old?.counts : undefined;
+    const f = fileName(r), old = out.get(f), kept = live(r) ? open<ScanCounts>(join(counts, f)) : undefined, c = kept ? { ...old?.counts, ...kept } : live(r) ? old?.counts : undefined;
     // Older logs lack what was added and removed. They must not replace a file that has it.
     if (old && !r.continents && live(r)) continue;
     out.set(f, { v: SCAN_FORMAT, facts: factsOf(r), ...(c && { counts: c }) });

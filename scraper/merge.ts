@@ -9,7 +9,7 @@ import { csvObjects } from "./csv.ts";
 import { resolveCompanies } from "./identity.ts";
 import { publishHistory } from "./history.ts";
 import { clean, groupErrors, record, runInfo } from "./log.ts";
-import { check, countJobs, countPages, pickJobs, saveCounts } from "./scans.ts";
+import { agesOf, check, countJobs, countPages, pickJobs, saveCounts } from "./scans.ts";
 import { store, type Shard } from "./store.ts";
 import { buildCompanies, checkDrop, distrustEmptyFeeds, mergeJobs, quietCompanies, SponsorIndex, unreadCompanies, updateBoards } from "./pipeline.ts";
 import { publish } from "./publish.ts";
@@ -48,7 +48,7 @@ function log(stopped?: string) {
   if (!stopped) extra("count this scan for the dashboard", () => {
     const counts = countJobs(prev, now, who), checks = check(counts, run);
     if (checks.length) console.log(`::warning::The scan's numbers don't add up. ${checks.join(" ")}`);
-    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), ...(picks && { picks }), checks });
+    saveCounts(store.scans, run, { ...counts, pages: countPages(boards), ages: agesOf(prev, now, today), ...(picks && { picks }), checks });
   });
   store.clearPrepareReport();
 }

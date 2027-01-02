@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { publishHistory, update } from "../scraper/history.ts";
 import { recordFailure, save, type RunLog } from "../scraper/log.ts";
-import { check, countJobs, countPages, fileName, pickJobs, saveCounts } from "../scraper/scans.ts";
+import { agesOf, check, countJobs, countPages, fileName, pickJobs, saveCounts } from "../scraper/scans.ts";
 import { companiesIn, hiringIn, split, total, type ScanCounts, type ScanIndex } from "../shared/scans.ts";
 import type { Board, Job } from "../shared/types.ts";
 
@@ -65,6 +65,14 @@ describe("new jobs for the report", () => {
     expect(picked(Array.from({ length: 15 }, (_, i) => good(String(i))))).toHaveLength(10);
   });
   it("keeps only what the report shows", () => { expect(Object.keys(pickJobs([], [good("a")], who, "2027-01-02")[0]!)).toEqual(["title", "company", "places", "visa", "posted", "url"]); });
+});
+
+describe("how new the added jobs are", () => {
+  it("counts every added job once, by the day it was posted", () => {
+    const at = (id: string, posted?: string) => job(id, ["DE"], { posted });
+    const x = agesOf([at("had", "2027-01-01")], [at("had", "2027-01-01"), at("a", "2027-01-02"), at("b", "2026-12-26"), at("c", "2026-12-25"), at("d", "2026-12-03"), at("e", "2026-12-02"), at("f", "2026-10-04"), at("g", "2025-01-01"), at("h")], "2027-01-02");
+    expect(x).toEqual({ week: 2, month: 2, quarter: 2, older: 1, undated: 1 });
+  });
 });
 
 describe("files", () => {

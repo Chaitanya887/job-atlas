@@ -14,6 +14,9 @@ export type Places = Record<string, { all: Count } & Partial<Record<Dim, Record<
 /** A new job worth opening from the daily report. */
 export interface NewJob { title: string; company: string; places: Job["places"]; visa: VisaStatus; posted: string; url: string }
 
+/** How long before the scan the added jobs were posted. A page read for the first time also brings old ads, so "added" isn't "newly posted". */
+export type Ages = Record<"week" | "month" | "quarter" | "older" | "undated", number>;
+
 export interface ScanCounts {
   v: number;
   /** false when only totals are known, not what was added and removed */
@@ -27,6 +30,8 @@ export interface ScanCounts {
   pages?: Record<string, [jobs: number, quiet: number, failing: number, unread: number]>;
   /** The day's best new jobs, best first. Missing on scans from before they were recorded. */
   picks?: NewJob[];
+  /** Missing on scans from before it was recorded. Adds up to the jobs added. */
+  ages?: Ages;
   /** What didn't add up, in words. Normally empty. */
   checks: string[];
 }

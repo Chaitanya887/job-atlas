@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScanCounts, ScanEntry, ScanSource } from "../shared/scans.ts";
 import { problems } from "../web/src/dashboard/model.ts";
-import { changed, countries, headline, nextReport, numbers, todo, waiting } from "../web/src/report/report.ts";
+import { ages, countries, headline, nextReport, numbers, offers, summary, todo, usual, waiting } from "../web/src/report/report.ts";
 
 const src = (over: Partial<ScanSource> = {}): ScanSource => ({ source: "workable", due: 100, read: 100, failed: 0, missed: 0, found: 1, siteBefore: 1, siteAfter: 1, added: 9, minutes: 1, finished: true, errors: [], ...over });
 const scan = (day: number, over: Partial<ScanEntry> = {}): ScanEntry => ({ id: `${day}`, at: `2026-12-${String(day).padStart(2, "0")}T01:34:00.000Z`, start: `2026-12-${String(day).padStart(2, "0")}T00:30:00.000Z`, published: true, jobsBefore: 900, jobsAfter: 1000, added: 100, removed: 5, companies: 50, changes: true, places: { DE: [500], US: [400], "DE+US": [100] }, sources: [src()], reasons: [], ...over });
@@ -32,28 +32,30 @@ describe("what to do", () => {
 });
 
 describe("numbers", () => {
-  it("compares with the scan before", () => expect(numbers(...after(1, { companies: 60 })).map((x) => [x.value, x.change])).toEqual([[1000, 100], [100, undefined], [5, undefined], [60, 10]]));
-  it("leaves out what it doesn't know", () => { const s: ScanEntry = { id: "1", at: "2026-12-01T01:00:00Z", published: true, jobsAfter: 7 }; expect(numbers([s], s).map((x) => [x.value, x.change])).toEqual([[7, undefined], [undefined, undefined], [undefined, undefined], [undefined, undefined]]); expect(changed([s], s)).toEqual([]); expect(waiting([s], s)).toEqual([]); });
-  it("compares with the last scan that reached the site", () => { const a = scan(1, { companies: 40 }), b = scan(2, { published: false, companies: 0 }), c = scan(3); expect(numbers([a, b, c], c)[3]!.change).toBe(10); });
+  const values = (x: ReturnType<typeof numbers>) => x.map((y) => [y.value, y.change]);
+  it("compares with the scan before", () => expect(values(numbers(...after(1, {}), 60, 50))).toEqual([[1000, 100], [100, undefined], [5, undefined], [60, 10]]));
+  it("leaves out what it doesn't know", () => { const s: ScanEntry = { id: "1", at: "2026-12-01T01:00:00Z", published: true, jobsAfter: 7 }; expect(values(numbers([s], s))).toEqual([[7, undefined], [undefined, undefined], [undefined, undefined], [undefined, undefined]]); expect(usual([s], s)).toBeUndefined(); expect(waiting([s], s)).toEqual([]); expect(summary(s)).toBe("The website now lists 7 tech jobs."); expect(ages()).toBeUndefined(); expect(offers()).toBeUndefined(); });
+  it("sums the scan up in plain words", () => {
+    const s = scan(1, { sources: [src({ read: 90, failed: 5 }), src({ source: "deel", due: 2, read: 2, failed: 2 })] });
+    expect(summary(s, 40)).toBe("This scan read 85 hiring pages on 1 job site. It added 100 jobs and removed 5, so the website now lists 1,000 tech jobs at 40 companies.");
+    expect(summary({ ...s, published: false })).toContain("Nothing new reached the website");
+  });
 });
 
-describe("what changed", () => {
-  it("mentions a quiet or busy day only when it is far from usual", () => {
-    expect(changed(...after(5, { added: 61 }))).toEqual(["No country changed much."]);
-    expect(changed(...after(5, { added: 59 }))[0]).toBe("Fewer new jobs than usual: 59, usually about 100. No site failed, so it was probably a quiet day for hiring.");
-    expect(changed(...after(5, { added: 1300, sources: [src({ source: "lever", added: 2 }), src({ added: 900 })] }, { added: 640 }))[0]).toBe("More new jobs than usual: 1,300, usually about 640. Workable added the most (900).");
-    expect(changed(...after(2, { added: 1 }))).toEqual(["No country changed much."]); // too few scans to know what is usual
+describe("the added jobs", () => {
+  it("says how they compare with other days", () => {
+    expect(usual(...after(5, { added: 61 }))).toBe("About as many as usual: a typical scan adds about 100.");
+    expect(usual(...after(5, { added: 59 }))).toBe("Fewer than usual: a typical scan adds about 100. No job site failed, so it was probably a quiet day for hiring.");
+    expect(usual(...after(5, { added: 1300 }, { added: 640 }))).toBe("More than usual: a typical scan adds about 640.");
+    expect(usual(...after(2, { added: 1 }))).toBeUndefined(); // too few scans to know
   });
   it("doesn't blame a quiet day when a site failed", () => {
-    expect(changed(...after(5, { added: 5, sources: [src({ read: 1, failed: 1 })] }))[0]).toBe("Fewer new jobs than usual: 5, usually about 100.");
-    expect(changed(...after(5, { added: 5, missing: ["ashby"] }))[0]).not.toContain("quiet");
+    for (const bad of [{ sources: [src({ read: 1, failed: 1 })] }, { missing: ["ashby"] }]) expect(usual(...after(5, { added: 5, ...bad }))).toBe("Fewer than usual: a typical scan adds about 100.");
   });
-  it("lists the countries that moved most, with who added the jobs there", () => {
-    const counts = { changes: true, hiring: { a: { name: "Acme", jobs: { ZA: 9 } }, b: { name: "Bolt", jobs: { "CA+ZA": 12 } } } } as unknown as ScanCounts;
-    const was = { CA: [1000], SE: [1000], US: [30000], DE: [100] } as ScanEntry["places"], now = { CA: [1100], ZA: [60], SE: [950], US: [30200], DE: [119] } as ScanEntry["places"];
-    expect(changed(...after(1, { places: now }, { places: was }), counts)).toEqual(["Canada +100, to 1,100. Most new jobs: Bolt 12.", "South Africa is new, with 60 jobs. Most new jobs: Bolt 12, Acme 9.", "Sweden −50, to 950."]);
+  it("shows when they were posted and what they offer, counting only added jobs", () => {
+    const c = { changes: true, ages: { week: 3, month: 0, quarter: 1, older: 2, undated: 0 }, places: { DE: { all: [9, 5], lang: { english: [8, 4], needed: [1, 1] }, visa: { stated: [3, 1], none: [6, 4] } }, RM: { all: [2, 1], lang: { plus: [2, 1] }, remote: { india: [2, 1] } } } } as unknown as ScanCounts;
+    expect(ages(c)!.map((x) => x.jobs)).toEqual([3, 0, 1, 2]); expect(offers(c)!.map((x) => x.jobs)).toEqual([5, 1, 1]);
   });
-  it("names at most three that grew", () => { const p = (x: number) => Object.fromEntries(["CA", "ZA", "SE", "DE", "FR"].map((c) => [c, [x]])) as unknown as ScanEntry["places"]; expect(changed(...after(1, { places: p(200) }, { places: p(100) }))).toHaveLength(3); });
 });
 
 describe("every country", () => {
@@ -63,22 +65,26 @@ describe("every country", () => {
     expect(Object.fromEntries(x.rows.map((r) => [r.cc, [r.jobs, r.added, r.removed]]))).toEqual({ DE: [600, 6, 1], US: [500, 2, 0], FR: [9, 0, 0], RM: [7, 1, 0], QA: [0, 0, 0] });
     expect([x.moved, x.all]).toEqual([2, 4]); // jobs that name no country aren't a country
   });
+  it("names who added most in a country, also through a job shared with another", () => {
+    const counts = { changes: true, hiring: { a: { name: "Acme", jobs: { US: 1 } }, b: { name: "Bolt", jobs: { "DE+US": 2 } } } } as unknown as ScanCounts, s = scan(1, { places });
+    expect(countries([s], s, counts).rows.find((r) => r.cc === "US")!.top).toEqual(["Bolt (2)", "Acme (1)"]); expect(countries([s], s, counts).rows.find((r) => r.cc === "FR")!.top).toBeUndefined();
+  });
   it("says so when changes weren't recorded", () => { const s = scan(1, { places, changes: false }), x = countries([s], s); expect(x.moved).toBeUndefined(); expect(x.rows[0]!.added).toBeUndefined(); });
 });
 
 describe("still catching up", () => {
   const queue = (...missed: number[]) => { const all = missed.map((m, i) => scan(i + 1, { sources: [src({ missed: m })] })); return waiting(all, all.at(-1)!); };
   it("says how long it will take", () => {
-    expect(queue(2528, 2508, 2077, 1639, 1270, 925)).toEqual(["Workable: 925 pages waiting, down from 1,270. About 3 more days at this pace."]);
-    expect(queue(100, 50, 10)).toEqual(["Workable: 10 pages waiting, down from 50. About 1 more day at this pace."]);
-    expect(queue(1000, 999)).toEqual(["Workable: 999 pages waiting, down from 1,000. More than a month at this pace."]);
+    expect(queue(2528, 2508, 2077, 1639, 1270, 925)).toEqual(["Workable: 925 pages still to read, down from 1,270. About 3 more days at this pace."]);
+    expect(queue(100, 50, 10)).toEqual(["Workable: 10 pages still to read, down from 50. About 1 more day at this pace."]);
+    expect(queue(1000, 999)).toEqual(["Workable: 999 pages still to read, down from 1,000. More than a month at this pace."]);
   });
   it("says when it stalls, starts or ends", () => {
     expect(queue(50, 50)[0]).toContain("the same as last time. It isn't shrinking"); expect(queue(50, 60)[0]).toContain("up from 50. It isn't shrinking");
-    expect(queue(10, 50, 40)).toEqual(["Workable: 40 pages waiting, down from 50."]); // slower overall than it looks, so no promise
+    expect(queue(10, 50, 40)).toEqual(["Workable: 40 pages still to read, down from 50."]); // slower overall than it looks, so no promise
     expect(queue(0, 5)[0]).toContain("stay in line"); expect(queue(5)[0]).toContain("stay in line"); expect(queue(5, 0)[0]).toContain("done"); expect(queue(0, 0)).toEqual([]);
   });
-  it("doesn't compare with a full scan", () => { const a = scan(1, { full: true, sources: [src({ missed: 9000 })] }), b = scan(2, { sources: [src({ missed: 10 })] }); expect(waiting([a, b], b)[0]).toBe("Workable: 10 pages waiting. They stay in line for the next scans."); });
+  it("doesn't compare with a full scan", () => { const a = scan(1, { full: true, sources: [src({ missed: 9000 })] }), b = scan(2, { sources: [src({ missed: 10 })] }); expect(waiting([a, b], b)[0]).toBe("Workable: 10 pages still to read. They stay in line for the next scans."); });
 });
 
 describe("the next report", () => {

@@ -83,6 +83,11 @@ export const STATE: Record<State, { label: string; sign: string; tone: string }>
   ok: { label: "Worked", sign: "✓", tone: "bg-yes-soft text-yes" }, part: { label: "Partly failed", sign: "!", tone: "bg-maybe-soft text-maybe" },
   fail: { label: "Failed", sign: "✕", tone: "bg-no-soft text-no" }, none: { label: "Not run", sign: "–", tone: "bg-soft text-muted" },
 };
+/** Everything a scan set out to read, in pages. A site that is read as one list counts as one page. */
+export function pagesOf(s: ScanEntry) {
+  const add = (f: (x: ScanSource) => number) => (s.sources ?? []).reduce((n, x) => n + f(x), 0);
+  return { due: add((x) => x.due), loaded: add((x) => x.read - x.failed), failed: add((x) => x.failed), gone: causes(s).gone ?? 0, missed: add((x) => x.missed), sites: (s.sources?.length ?? 0) + (s.missing?.length ?? 0), failedSites: (s.sources ?? []).filter((x) => stateOf(x) === "fail").length + (s.missing?.length ?? 0) };
+}
 /** Pages that are gone are normal, so they alone don't make a site look broken. */
 export function stateOf(s?: ScanSource): State {
   if (!s) return "none";

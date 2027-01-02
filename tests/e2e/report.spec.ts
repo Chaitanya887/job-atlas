@@ -34,10 +34,11 @@ test("the report shows every part, in both themes, without scrolling sideways", 
   await withPicks(page, [PICK, { ...PICK, url: "https://jobs.example.com/2", visa: "sponsor", title: "Averyveryverylongtitlewithoutanyspaces".repeat(4), places: ["DE", "FR", "GB", "US", "JP"].map((cc) => ({ cc, name: "" })) }]);
   for (const width of [page.viewportSize()!.width, 360]) {
     await page.setViewportSize({ width, height: 800 }); await page.goto(HOME); await page.reload();
-    for (const p of ["The numbers", "Every country", "Problems", "New jobs worth a look"]) await expect(report(page).getByRole("heading", { name: p, exact: true })).toBeVisible();
+    for (const p of ["The numbers", "New jobs worth a look", "Country by country", "Site by site", "Problems"]) await expect(report(page).getByRole("heading", { name: p, exact: true })).toBeVisible();
     await expect(report(page).getByRole("link", { name: PICK.title })).toHaveAttribute("href", PICK.url); await expect(report(page).getByText("and 2 more", { exact: false })).toBeVisible();
     await expect(page.getByText("This part couldn't be shown")).toHaveCount(0);
-    expect(await page.evaluate(() => { const m = document.querySelector("main")!; return [document.documentElement.scrollWidth - innerWidth, m.scrollWidth - m.clientWidth]; })).toEqual([0, 0]);
+    while (await report(page).getByRole("button", { name: /^Show all \d+$/ }).count()) await report(page).getByRole("button", { name: /^Show all \d+$/ }).first().click();
+    expect(await page.evaluate(() => { const m = document.querySelector("main")!; return [document.documentElement.scrollWidth - innerWidth, m.scrollWidth - m.clientWidth, ...[...m.querySelectorAll('[role="region"]')].map((t) => t.scrollWidth - t.clientWidth)]; })).toEqual([0, 0, 0, 0]); // no table hides a column either
   }
   await page.getByRole("button", { name: /^Use (dark|light) theme/ }).click(); await expect(report(page).getByRole("heading", { name: "The numbers" })).toBeVisible();
 });
@@ -50,14 +51,14 @@ test("the report of an earlier scan opens with the arrow, and doesn't ask for an
 });
 
 test("the report lists every country, not only the ones that changed most", async ({ page }) => {
-  await page.goto(HOME); const box = report(page).getByRole("region", { name: "Every country", exact: true }).last(), rows = box.locator("tbody tr");
-  await expect(rows).toHaveCount(10); await report(page).getByRole("button", { name: /^Show all \d+$/ }).click(); expect(await rows.count()).toBeGreaterThan(60);
+  await page.goto(HOME); const box = report(page).getByRole("region", { name: "Country by country" }), rows = box.locator("tbody tr");
+  await expect(rows).toHaveCount(10); await box.getByRole("button", { name: /^Show all \d+$/ }).click(); expect(await rows.count()).toBeGreaterThan(60);
   await expect(report(page).getByText(/^\d+ of \d+ countries had jobs added or removed/)).toBeVisible();
 });
 
 test("the report's link opens the jobs with good visa signs", async ({ page }) => {
   await withPicks(page, []); await page.goto(HOME);
-  await expect(report(page).getByText(/^No new job matched this time/)).toBeVisible();
+  await expect(report(page).getByText(/^No added job matched this time/)).toBeVisible();
   await report(page).getByRole("link", { name: "See all jobs with these visa signs" }).click();
   await expect(page.getByText(/^[\d,]+ jobs$/).first()).toBeVisible(); expect(page.url()).toContain("visa=stated,sponsor");
 });
@@ -83,4 +84,16 @@ test("the report copes with missing data", async ({ page }) => {
 test("every button in the top bar fits on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 }); await page.goto("./");
   for (const b of [page.getByRole("link", { name: "Daily report" }), page.getByRole("link", { name: "Scan dashboard" }), page.getByRole("button", { name: /^Use (dark|light) theme/ })]) { const box = (await b.boundingBox())!; expect(box.x + box.width).toBeLessThanOrEqual(360); }
+});
+
+test("the added jobs are split by age, and the parts add up to the total in the summary", async ({ page }) => {
+  await page.goto(HOME); const box = report(page).getByRole("region", { name: /^The [\d,]+ added jobs$/ }), n = (s: string) => Number(s.replace(/\D/g, ""));
+  await expect(box.getByText("In the last 7 days")).toBeVisible(); const all = n(await box.getByRole("heading").first().innerText());
+  expect((await box.locator("table td:last-child").allInnerTexts()).reduce((sum, x) => sum + n(x), 0)).toBe(all);
+  await expect(report(page).getByText(new RegExp(`It added ${all.toLocaleString("en")} jobs and removed`))).toBeVisible();
+});
+
+test("says what happened to every page", async ({ page }) => {
+  await page.goto(HOME); const box = report(page).getByRole("region", { name: "Problems" });
+  for (const x of ["Read", "Didn't load", "Not reached in time"]) await expect(box.locator("dt").filter({ hasText: x })).toBeVisible();
 });

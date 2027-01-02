@@ -1,10 +1,10 @@
 /** Turns a scan into the sentences of the daily report. No screen code, so every rule can be tested. */
 import { countryName, REMOTE_CODE } from "../../../shared/countries.ts";
 import { sourceName } from "../../../shared/sources.ts";
-import { hiringIn, live, total, type ScanCounts, type ScanEntry } from "../../../shared/scans.ts";
-import { byCountry, problems, resultOf, siteState, type Problem } from "../dashboard/model.ts";
+import { hiringIn, live, split, total, type Ages, type Dim, type ScanCounts, type ScanEntry } from "../../../shared/scans.ts";
+import { byCountry, pagesOf, problems, resultOf, type Problem } from "../dashboard/model.ts";
 
-const n = (x: number) => x.toLocaleString("en"), signed = (x: number) => (x > 0 ? `+${n(x)}` : x < 0 ? `−${n(-x)}` : "0");
+const n = (x: number) => x.toLocaleString("en");
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 /** For numbers that are only a rough guide. */
 const about = (x: number) => n(x >= 1000 ? Math.round(x / 100) * 100 : x >= 100 ? Math.round(x / 10) * 10 : x);
@@ -25,53 +25,58 @@ export function todo(scans: ScanEntry[], s: ScanEntry, late: boolean): Todo {
   const result = resultOf(s), flagged = problems(scans, s, sourceName).filter((p) => p.level === 0), worst = flagged.reduce<Problem | undefined>((a, p) => (!a || p.n > a.n ? p : a), undefined);
   if (result === "site") return { answer: "Yes", text: "Start “Publish site” by hand, which puts the saved jobs on the website in a few minutes.", open: "site" };
   if (result === "none") return { answer: "Yes", text: worst && worst.n >= 2 ? `This is failure number ${worst.n} in a row, so it needs a fix. The reason is under Problems.` : "Read the reason under Problems, then start another scan by hand. If that fails too, it needs a fix.", open: "scan" };
-  if (!worst) return { answer: "No", text: "Everything that matters worked." };
+  if (!worst) return { answer: "No", text: "No problem needs your attention." };
   return worst.n >= STUCK ? { answer: "Yes", text: `One problem has been there for ${worst.n} scans in a row, so it probably needs a fix: ${worst.text.replace(/\.$/, "")}.` }
     : { answer: "Not yet", text: "Look again tomorrow. Most problems like this clear by themselves. If it's still there on the third day, this will say so." };
 }
 
 /* ---------- the numbers ---------- */
-export interface Number { label: string; value?: number; change?: number }
-export function numbers(scans: ScanEntry[], s: ScanEntry): Number[] {
-  const before = earlier(scans, s).filter(live).at(-1), old = s.jobsBefore ?? before?.jobsAfter;
+/** The whole scan in two sentences, for someone who has never seen the site. */
+export function summary(s: ScanEntry, companies?: number): string {
+  const p = pagesOf(s), read = p.sites ? `This scan read ${n(p.loaded)} hiring pages on ${n(p.sites - p.failedSites)} job ${p.sites - p.failedSites === 1 ? "site" : "sites"}. ` : "";
+  if (!live(s)) return `${read}Nothing new reached the website, so it still shows the jobs from the scan before.`;
+  const now = `the website now lists ${n(s.jobsAfter)} tech jobs${companies ? ` at ${n(companies)} companies` : ""}`;
+  return s.added === undefined || s.removed === undefined ? `${read}T${now.slice(1)}.` : `${read}It added ${n(s.added)} jobs and removed ${n(s.removed)}, so ${now}.`;
+}
+
+export interface Number { label: string; help: string; value?: number; change?: number }
+export function numbers(scans: ScanEntry[], s: ScanEntry, companies?: number, companiesBefore?: number): Number[] {
+  const old = s.jobsBefore ?? earlier(scans, s).filter(live).at(-1)?.jobsAfter;
   return [
-    { label: "Jobs on the site", value: s.jobsAfter, change: old === undefined ? undefined : s.jobsAfter - old },
-    { label: "Added", value: s.added }, { label: "Removed", value: s.removed },
-    { label: "Companies", value: s.companies || undefined, change: s.companies && before?.companies ? s.companies - before.companies : undefined },
+    { label: "Jobs on the site", help: "Open tech jobs in the countries we cover", value: s.jobsAfter, change: old === undefined ? undefined : s.jobsAfter - old },
+    { label: "Added", help: "Weren't on the site before", value: s.added },
+    { label: "Removed", help: "Closed, or no longer listed", value: s.removed },
+    { label: "Companies hiring", help: "With at least one open job", value: companies, change: companies !== undefined && companiesBefore !== undefined ? companies - companiesBefore : undefined },
   ];
 }
 
-/* ---------- what changed ---------- */
-const UNUSUAL = 0.4, USUAL_FROM = 7, MOVED = { jobs: 20, share: 0.02, each: 3 };
-/** What a place's line says after its number: who added most there. */
-const hirers = (counts: ScanCounts | undefined, cc: string) => { const top = counts?.changes ? hiringIn(counts, new Set([cc]), 3) : []; return top.length ? ` Most new jobs: ${top.map((c) => `${c.name} ${n(c.jobs)}`).join(", ")}.` : ""; };
-
-export function changed(scans: ScanEntry[], s: ScanEntry, counts?: ScanCounts): string[] {
-  const out: string[] = [], past = earlier(scans, s).filter(live), usual = past.map((x) => x.added).filter((x) => x !== undefined).slice(-USUAL_FROM);
-  if (s.added !== undefined && usual.length >= 3) {
-    const mid = median(usual), broken = !s.sources || !!s.missing?.length || s.sources.some((x) => siteState(s, x.source) === "fail");
-    if (s.added < mid * (1 - UNUSUAL)) out.push(`Fewer new jobs than usual: ${n(s.added)}, usually about ${about(mid)}.${broken ? "" : " No site failed, so it was probably a quiet day for hiring."}`);
-    else if (s.added > mid * (1 + UNUSUAL)) {
-      const top = [...(s.sources ?? [])].filter((x) => x.added).sort((a, b) => b.added! - a.added!)[0];
-      out.push(`More new jobs than usual: ${n(s.added)}, usually about ${about(mid)}.${top ? ` ${sourceName(top.source)} added the most (${n(top.added!)}).` : ""}`);
-    }
-  }
-  const before = past.filter((x) => x.places).at(-1);
-  if (s.places && before?.places) {
-    const moves = byCountry({ ...before.places, ...s.places }).map((cc) => { const only = new Set([cc]), now = total(s.places!, only)[0], was = total(before.places!, only)[0]; return { cc, now, was, by: now - was }; })
-      .filter((m) => Math.abs(m.by) >= MOVED.jobs && Math.abs(m.by) >= m.was * MOVED.share).sort((a, b) => Math.abs(b.by) - Math.abs(a.by));
-    for (const m of [...moves.filter((m) => m.by > 0).slice(0, MOVED.each), ...moves.filter((m) => m.by < 0).slice(0, MOVED.each)])
-      out.push(`${countryName(m.cc)} ${m.was ? `${signed(m.by)}, to ${n(m.now)}` : `is new, with ${n(m.now)} jobs`}.${m.by > 0 ? hirers(counts, m.cc) : ""}`);
-    if (!moves.length) out.push("No country changed much.");
-  }
-  return out;
+const UNUSUAL = 0.4, USUAL_FROM = 7;
+/** How the added jobs compare with other days. Nothing is said before there are enough scans to know. */
+export function usual(scans: ScanEntry[], s: ScanEntry): string | undefined {
+  const past = earlier(scans, s).filter(live).map((x) => x.added).filter((x) => x !== undefined).slice(-USUAL_FROM);
+  if (s.added === undefined || past.length < 3) return undefined;
+  const mid = median(past), broken = !s.sources || pagesOf(s).failedSites > 0, normal = `a typical scan adds about ${about(mid)}`;
+  return s.added < mid * (1 - UNUSUAL) ? `Fewer than usual: ${normal}.${broken ? "" : " No job site failed, so it was probably a quiet day for hiring."}`
+    : s.added > mid * (1 + UNUSUAL) ? `More than usual: ${normal}.` : `About as many as usual: ${normal}.`;
 }
 
+/* ---------- how new the added jobs are ---------- */
+const AGE: [keyof Ages, string][] = [["week", "In the last 7 days"], ["month", "8 to 30 days ago"], ["quarter", "1 to 3 months ago"], ["older", "More than 3 months ago"], ["undated", "No date in the ad"]];
+export const ages = (c?: ScanCounts) => (c?.ages ? AGE.map(([key, label]) => ({ key, label, jobs: c.ages![key] ?? 0 })).filter((x) => x.jobs || x.key !== "undated") : undefined);
+const some = (c: ScanCounts, dim: Dim, keys: string[]) => { const x = split(c.places, dim, new Set()); return keys.reduce((sum, k) => sum + (x[k]?.[1] ?? 0), 0); };
+/** What the added jobs offer. The same groups as on the dashboard. */
+export const offers = (c?: ScanCounts) => (c?.changes ? [
+  { label: "English is enough", jobs: some(c, "lang", ["english", "plus"]) },
+  { label: "A visa is likely", help: "The ad offers one, or the company sponsors now or did before", jobs: some(c, "visa", ["stated", "sponsor", "past"]) },
+  { label: "Remote, and open to people in India", jobs: some(c, "remote", ["worldwide", "asia", "india"]) },
+] : undefined);
+
+/* ---------- country by country ---------- */
 /** Every country, also the ones that stayed the same, so nothing seems to be missing. Jobs that name no country are their own line. */
-export interface CountryRow { cc: string; name: string; jobs: number; added?: number; removed?: number }
-export function countries(scans: ScanEntry[], s: ScanEntry): { rows: CountryRow[]; all: number; moved?: number } {
+export interface CountryRow { cc: string; name: string; jobs: number; added?: number; removed?: number; /** who added most there, most first */ top?: string[] }
+export function countries(scans: ScanEntry[], s: ScanEntry, counts?: ScanCounts): { rows: CountryRow[]; all: number; moved?: number } {
   const before = earlier(scans, s).filter((x) => live(x) && x.places).at(-1);
-  const rows = byCountry({ ...before?.places, ...s.places }).map((cc): CountryRow => { const [jobs, added, removed] = total(s.places ?? {}, new Set([cc])); return { cc, name: countryName(cc), jobs, ...(s.changes && { added, removed }) }; });
+  const rows = byCountry({ ...before?.places, ...s.places }).map((cc): CountryRow => { const [jobs, added, removed] = total(s.places ?? {}, new Set([cc])); return { cc, name: countryName(cc), jobs, ...(s.changes && { added, removed }), ...(counts?.changes && added && { top: hiringIn(counts, new Set([cc]), 3).map((c) => `${c.name} (${n(c.jobs)})`) }) }; });
   const real = rows.filter((r) => r.cc !== REMOTE_CODE);
   return { rows, all: real.length, ...(s.changes && { moved: real.filter((r) => r.added || r.removed).length }) };
 }
@@ -85,8 +90,8 @@ export function waiting(scans: ScanEntry[], s: ScanEntry): string[] {
   const past = earlier(scans, s).filter((x) => x.sources?.length && !x.full).map(rows), out: string[] = [];
   for (const [source, now] of rows(s)) {
     const row = past.map((x) => x.get(source)).filter((x) => x !== undefined).slice(-PACE), was = row.at(-1), name = sourceName(source);
-    if (!now) { if (was && !s.full) out.push(`${name}: done. The ${n(was)} pages that were waiting have been read.`); continue; }
-    const start = `${name}: ${n(now)} ${now === 1 ? "page" : "pages"} waiting`;
+    if (!now) { if (was && !s.full) out.push(`${name}: done. No pages are waiting any more.`); continue; }
+    const start = `${name}: ${n(now)} ${now === 1 ? "page" : "pages"} still to read`;
     if (!was || s.full) { out.push(`${start}. They stay in line for the next scans.`); continue; }
     const pace = (row[0]! - now) / row.length, days = Math.ceil(now / pace);
     out.push(now < was ? `${start}, down from ${n(was)}.${pace > 0 ? ` ${days > 30 ? "More than a month" : `About ${days} more ${days === 1 ? "day" : "days"}`} at this pace.` : ""}`
